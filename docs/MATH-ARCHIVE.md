@@ -1,0 +1,57 @@
+# The math archive
+
+[Browse the archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html) to find files in [blakestone-x/math](https://github.com/blakestone-x/math). Each edition lists all files tracked at one commit of the public `main` branch, grouped by directory. It includes root files, working notes, manuscripts, source code and supporting data. A file count measures paths. One result can span many files, and one manuscript can discuss several questions.
+
+**Unreviewed · pending independent verification.** The archive reports what the authors published. Indexing a file never changes a catalog status, records a review or establishes priority. Even a claim described as proved in a manuscript needs [independent review](REVIEWS.md). The same [standards](../PRINCIPLES.md) apply to every contributor. There is no paid placement or commercial priority.
+
+## Read and cite a file
+
+Use the file link pinned to the displayed commit. Record the authors credited in the work, its title, the exact path and the full commit ID. Include the SHA-256 digest when citing particular bytes. A link to `main` can point to different text after a refresh.
+
+For eligible `.md`, `.txt`, `.lean` and `.tex` files, the reader requests the selected source from GitHub and checks its SHA-256 digest against the index before displaying it as plain text. The reader does not execute code, compile proofs or run TeX. Other files remain accessible through their source links. Requests to GitHub are subject to its [privacy policy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+A matching digest connects the displayed bytes to this edition. It cannot authenticate the publisher or validate the mathematics. The index is a snapshot of paths and metadata. Earlier paths removed from main are kept as archived entries with their last visible version. Other branches, issues and release attachments are outside this feed. Keep a permitted copy of any artifact needed for long-term reproducibility. External files can become unavailable.
+
+## Refresh the index
+
+The [workflow](../.github/workflows/math-feed.yml) is scheduled to check public `main` every 15 minutes. GitHub can delay or skip scheduled runs. Check the [run history](https://github.com/blakestone-x/Finish-Math-Responsibly/actions/workflows/math-feed.yml) and compare the displayed commit with [upstream history](https://github.com/blakestone-x/math/commits/main/). To request a refresh, choose **Run workflow** on the site's `main` branch. Publishing requires Actions to be enabled and the publication job to have permission to update the branch.
+
+To build locally, start in a trusted Finish Math Responsibly checkout with Git and Python 3.11 or later. Use a fresh destination for the bare clone. The [indexer](../tools/math_feed.py) reads Git objects without running programs from the source repository.
+
+```sh
+git clone --bare --single-branch --branch main --no-tags https://github.com/blakestone-x/math.git /tmp/math.git
+git -C /tmp/math.git rev-parse HEAD
+python3 -I tools/math_feed.py --repo /tmp/math.git --dist dist
+python3 -I tools/math_feed.py --check --dist dist
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open the [local archive](http://127.0.0.1:8000/math.html). To check a saved edition offline, run just the `--check` command. Publish [the JSON manifest](../dist/math-feed.json) and [the compressed index](../dist/math-feed.json.gz) together. For a static mirror, follow the [deployment instructions](DEPLOYMENT.md). If a build fails, keep the last complete edition while investigating the failure.
+
+## Check a source independently
+
+Compare the commit printed above with the revision you are checking. To inspect a particular file from that revision without checking it out, substitute its full commit ID and exact path in this example.
+
+```sh
+revision=1b62f9a27e0386c7d7b84fb21606c5edc7583b07
+git -C /tmp/math.git cat-file blob "$revision:README.md" | sha256sum
+git -C /tmp/math.git cat-file blob "$revision:LICENSE" | cmp - notices/math-APACHE-2.0.txt
+```
+
+For the [example README](https://github.com/blakestone-x/math/blob/1b62f9a27e0386c7d7b84fb21606c5edc7583b07/README.md), the expected SHA-256 is `18f4dcadf71586b92fcc5ea4cd5a1717be1841a6e555e60d905b4379355ba521`. The license comparison should exit successfully with no output. If the source commit is missing from your clone, obtain it from a trusted archive before attempting the comparison.
+
+## Credit and corrections
+
+Text excerpts are credited to the authors of [blakestone-x/math](https://github.com/blakestone-x/math). Finish Math Responsibly groups files and extracts text for discovery. Read the complete source for context and individual credits. The [source license](https://github.com/blakestone-x/math/blob/1b62f9a27e0386c7d7b84fb21606c5edc7583b07/LICENSE) at the example revision is [Apache License 2.0](../notices/math-APACHE-2.0.txt). That tree contained no separate `NOTICE` file. Check later revisions for new terms and notices. Preexisting materials retain their own licenses and attribution requirements. See [source credits](../NOTICE.md).
+
+[Report a missing file, credit or correction](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml) with the source name, pinned URL, affected revision and supporting evidence. Follow the [privacy guidance](../PRIVACY.md) for sensitive information.
+
+## Export format
+
+The manifest gives the public source, branch tip, source commit time in Unix seconds, file counts, compressed byte length and SHA-256. The compressed JSON contains three collections.
+
+- `commits` gives the main branch's first-parent history in newest-first order. Each row stores the full Git commit ID, Git timestamp and a shortened subject. Commit dates are separate from mathematical priority.
+- `files` has one row per exact path. Its columns are path, SHA-256 of the latest available content, byte length, edits and extracted title. Edits index the commit list, newest first. A negative edit `-i-1` marks deletion at index `i`. For a deleted file, follow the first nonnegative edit to recover its last visible content. A rename may appear as a deletion and an addition.
+- `cards` groups current files by top-level directory, including the empty name for root documents. Signals refer to the entry text. A shared catalog identifier suggests a related problem. It cannot establish that two formulations agree.
+
+Source history is checked against the previous main revision. A rewrite, incomplete clone, unsupported entry or changed license stops the import for review. The checked public edition remains accessible. To preserve citations, carry forward old file links and dispositions if the source ever needs a new history baseline.

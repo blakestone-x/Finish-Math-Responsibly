@@ -1,0 +1,138 @@
+name: Index public math submissions
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/math-feed.yml
+      - tools/math_feed.py
+      - tools/math_cards.py
+      - tools/math_links.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: math-feed-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: sh
+
+jobs:
+  build:
+    if: github.repository == 'blakestone-x/Finish-Math-Responsibly' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      changed: ${{ steps.index.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Confirm public visibility and index the bare main branch
+        id: index
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_ALLOW_PROTOCOL: https
+        run: |
+          set -eu
+          curl --disable --fail --silent --show-error --retry 3 --max-time 30 \
+            --output "$RUNNER_TEMP/source.json" https://api.github.com/repos/blakestone-x/math
+          jq -e '.full_name == "blakestone-x/math" and .private == false and .visibility == "public"' \
+            "$RUNNER_TEMP/source.json" >/dev/null
+
+          # Full ancestry lets the importer reject rewrites. Never check out submissions.
+          timeout 600 git clone --bare --single-branch --branch main --no-tags \
+            -c http.followRedirects=false -c credential.helper= \
+            https://github.com/blakestone-x/math.git "$RUNNER_TEMP/math.git"
+          test "$(git --git-dir="$RUNNER_TEMP/math.git" symbolic-ref HEAD)" = refs/heads/main
+          python3 -I tools/math_feed.py --repo "$RUNNER_TEMP/math.git" --dist dist
+          python3 -I tools/math_feed.py --check --dist dist
+          git add -- dist/math-feed.json.gz dist/math-feed.json
+          if git diff --cached --quiet; then
+            echo 'The public math feed is unchanged.'
+          else
+            test "$?" = 1 || exit 1
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.index.outputs.changed == 'true'
+        with:
+          name: math-feed
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            dist/math-feed.json.gz
+            dist/math-feed.json
+
+  publish:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && github.repository == 'blakestone-x/Finish-Math-Responsibly' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: math-feed
+          path: ${{ runner.temp }}/math-feed
+      - name: Validate on current main and publish only the feed pair
+        run: |
+          set -eu
+          snapshot="$RUNNER_TEMP/math-feed"
+          for name in math-feed.json.gz math-feed.json; do
+            test -f "$snapshot/$name"
+            test -s "$snapshot/$name"
+            test ! -L "$snapshot/$name"
+          done
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          previous=
+          for attempt in 1 2 3; do
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            base=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+            if test "$base" = "$previous"; then
+              echo '::error::Publication failed without a concurrent change to main.'
+              exit 1
+            fi
+            # Accept unrelated commits, including catalog updates. Never replace an
+            # edition that the build did not see or publish with a stale importer.
+            git diff --quiet --no-ext-diff --no-textconv "$GITHUB_SHA" "$base" -- \
+              dist/math-feed.json.gz dist/math-feed.json .github/workflows/math-feed.yml \
+              tools/math_feed.py tools/math_cards.py tools/math_links.py || {
+                test "$?" = 1 || exit 1
+                echo '::notice::Feed or importer changed on main. Deferring to the next build.'
+                exit 0
+              }
+            git checkout --detach "$base"
+            test ! -L dist
+            for name in math-feed.json.gz math-feed.json; do
+              test ! -L "dist/$name"
+              install -m 0644 "$snapshot/$name" "dist/$name"
+            done
+            python3 -I tools/math_feed.py --check --dist dist
+            git add -- dist/math-feed.json.gz dist/math-feed.json
+            if git diff --cached --quiet; then
+              echo 'The public math feed is unchanged.'
+              exit 0
+            fi
+            git commit -m 'Index public submissions from blakestone-x/math' -- \
+              dist/math-feed.json.gz dist/math-feed.json
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            echo "Publication attempt $attempt failed. Checking for concurrent changes."
+            previous=$base
+          done
+          echo '::error::Could not publish a fast-forward update after three attempts.'
+          exit 1
