@@ -66,14 +66,20 @@
     files.sort((a,b)=>a.latest-b.latest||a.path.localeCompare(b.path));
     return {meta:m,commits,changes,cards,groups,paths,files,related};
   }
-  async function fetchPart(base,suffix){
-    const r=await fetch(base+'math-feed.json'+suffix,{credentials:'omit',cache:'no-cache',
+  // Share one manifest cache entry per minute. Each compressed payload gets its
+  // own cache key so the previous edition cannot shadow a new digest.
+  function partURL(base,suffix,digest) {
+    const key=!base?'':suffix?'?sha256='+digest:'?minute='+Math.floor(Date.now()/60000);
+    return base+'math-feed.json'+suffix+key;
+  }
+  async function fetchPart(base,suffix,digest){
+    const r=await fetch(partURL(base,suffix,digest),{credentials:'omit',cache:'no-cache',
       signal:AbortSignal.timeout(base?13000:28000),referrerPolicy:'no-referrer'});
     if(!r.ok)throw Error('Archive unavailable');
     return suffix? r.arrayBuffer():metadata(await r.json());
   }
   async function open(base,m){
-    const bytes=await fetchPart(base,'.gz');
+    const bytes=await fetchPart(base,'.gz',m.sha256);
     assert(bytes.byteLength===m.size);
     const sum=await crypto.subtle.digest('SHA-256',bytes);
     assert(Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('')===m.sha256);
@@ -81,26 +87,33 @@
     const data=unpack(m,await new Response(stream).json());
     return Object.assign(data,{base});
   }
-  let initial, newer;
+  let initial, newer, checkedMinute, adopted;
   function load() {
+    if(adopted)return Promise.resolve(adopted);
     if(!initial)initial=fetchPart('','').then(m=>open('',m)).catch(async()=>open(remote,await fetchPart(remote,'')));
     return initial;
   }
   // Never replace a snapshot with an older branch, even if a commit date is skewed.
   async function latest() {
     const current=await load();
-    if(current.base)return current;
-    if(!newer)newer=(async()=>{
-      const meta=await fetchPart(remote,'');
-      if(meta.sha256===current.meta.sha256)return current;
-      const incoming=await open(remote,meta);
-      const delta=incoming.commits.length-current.commits.length;
-      assert(delta>=0 && incoming.commits[delta][0]===current.meta.revision);
-      return incoming;
-    })();
+    const minute=Math.floor(Date.now()/60000);
+    if(!newer||checkedMinute!==minute){
+      checkedMinute=minute;
+      newer=(async()=>{
+        const previous=adopted||current;
+        const meta=await fetchPart(remote,'');
+        if(meta.sha256===previous.meta.sha256)return previous;
+        const incoming=await open(remote,meta);
+        const baseline=adopted||current;
+        const delta=incoming.commits.length-baseline.commits.length;
+        assert(delta>=0 && incoming.commits[delta][0]===baseline.meta.revision);
+        adopted=incoming;
+        return adopted;
+      })();
+    }
     return newer;
   }
-  const api={load,latest,unpack,norm,count,pathURL,validPath};
+  const api={load,latest,unpack,norm,count,pathURL,validPath,partURL};
   if(typeof module!=='undefined')module.exports=api;
   else window.FmrArchive=api;
 })();

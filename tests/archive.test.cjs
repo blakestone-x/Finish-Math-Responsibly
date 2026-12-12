@@ -37,13 +37,14 @@ function fixture(sha1='a',prior=[],title='entry') {
   return {body,meta:{schema:1,source:'blakestone-x/math',revision,committed:100,
     size:body.length,sha256:sha(body),counts:{commits:commits.length,active:1,archived:0,folders:0}},commits};
 }
-function runtime(local,incoming){
+function runtime(local,incoming,requests=[],clock=Date){
   const window={};
   runInNewContext(readFileSync(require.resolve('../dist/math-data.js'),'utf8'),
-    {window,Response,AbortSignal,crypto:webcrypto,Blob,DecompressionStream,
+    {window,Response,AbortSignal,crypto:webcrypto,Blob,DecompressionStream,Date:clock,
       fetch:async url=>{
+        requests.push(url);
         const v=url.startsWith('https://')?incoming:local;
-        return new Response(url.endsWith('.gz')?v.body:JSON.stringify(v.meta));
+        return new Response(url.split('?')[0].endsWith('.gz')?v.body:JSON.stringify(v.meta));
       }});
   return window.FmrArchive;
 }
@@ -52,6 +53,26 @@ test('a new source commit updates the site without redeployment even with the sa
   const browser=runtime(old,incoming);
   assert.equal((await browser.load()).meta.revision,old.meta.revision);
   assert.equal((await browser.latest()).cards[0].title,'updated');
+});
+test('refresh bypasses stale pairs, shares checks and rejects rollback after adopting a newer edition',async()=>{
+  const old=fixture(),incoming=fixture('b',old.commits,'updated'),log=[];
+  let time=60000;
+  const browser=runtime(old,incoming,log,{now:()=>time});
+  await Promise.all([browser.latest(),browser.latest()]);
+  assert.deepEqual(log.slice(0,2),['math-feed.json','math-feed.json.gz']);
+  assert.equal(log.length,4);
+  assert.ok(log[2].endsWith('math-feed.json?minute=1'));
+  assert.ok(log[3].endsWith('math-feed.json.gz?sha256='+incoming.meta.sha256));
+  const next=fixture('c',incoming.commits,'next edition');
+  time+=60000;
+  Object.assign(incoming,old);
+  await assert.rejects(browser.latest());
+  assert.equal((await browser.load()).meta.revision,"b".repeat(40));
+  time+=60000;
+  Object.assign(incoming,next);
+  assert.equal((await browser.latest()).meta.revision,next.meta.revision);
+  assert.ok(log.at(-2).endsWith('?minute=3'));
+  assert.ok(log.at(-1).endsWith('?sha256='+next.meta.sha256));
 });
 test('a stale, diverging or corrupted remote cannot replace an intact bundled snapshot',async()=>{
   const old=fixture(),current=fixture('b',old.commits),broken=fixture('c',current.commits);

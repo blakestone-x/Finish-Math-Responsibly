@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {load,latest,norm,pathURL,count}=window.FmrArchive;
+  const {load,latest,norm,pathURL,count,partURL}=window.FmrArchive;
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const n=v=>Number(v).toLocaleString('en-US');
@@ -216,8 +216,8 @@
     const p=query();
     paused=false;
     $('version').innerHTML=revision(0);
-    $('manifest').href=data.base+'math-feed.json';
-    $('compressed').href=data.base+'math-feed.json.gz';
+    $('manifest').href=partURL(data.base,'');
+    $('compressed').href=partURL(data.base,'.gz',data.meta.sha256);
     if(p.file&&data.paths.has(p.file))viewFile(data.paths.get(p.file));
     else if(p.file || (p.folder!==undefined&&!data.groups.has(p.folder))){
       $('work').innerHTML='<p class="ar-no">'+(ready?'No matching item in this edition. '+a('math.html','Browse the archive'):'Checking the latest edition for this item…')+'</p>';
@@ -232,14 +232,13 @@
     history.pushState(null,'',link.href);
     render();scrollTo(0,0);$('content').focus({preventScroll:true});
   });
-  async function run(){
-    data=await load();
-    render();
+  async function checkUpdate(background=false){
     try{
       const next=await latest();
       ready=true;
       if(next!==data){
         if(paused||document.activeElement?.matches('input,select,button')||
+           (background&&(query().file||scrollY>0||document.activeElement?.matches('a,summary')))||
            (query().file && data.paths.has(query().file) && data.paths.get(query().file)?.sha256!==next.paths.get(query().file)?.sha256)){
           $('sync').innerHTML='A newer edition is available. <button id="refresh">Load updated archive</button>';
           $('refresh').onclick=()=>{data=next;render();$('sync').textContent='Showing the newer GitHub edition.';};
@@ -251,9 +250,18 @@
       $('sync').textContent='Checked against the public GitHub index. The scheduled import checks main every 15 minutes. GitHub may delay runs.';
     }catch{
       ready=true;
-      $('sync').textContent='Showing the bundled edition. A newer GitHub snapshot could not be confirmed.';
+      if(!$('refresh'))$('sync').textContent='Showing the last checked edition. A newer GitHub snapshot could not be confirmed.';
       if(query().file&&!data.paths.has(query().file)||query().folder!==undefined&&!data.groups.has(query().folder))render();
     }
+  }
+  async function run(){
+    data=await load();
+    render();
+    await checkUpdate();
+    // Keep an open archive current without moving someone who is reading.
+    const updateIfVisible=()=>{if(!document.hidden)checkUpdate(true);};
+    setInterval(updateIfVisible, 15*60*1000);
+    document.addEventListener('visibilitychange',updateIfVisible);
   }
   run().catch(()=>{
     $('work').innerHTML='<p class="ar-no">The archive did not load or pass its integrity checks. '+a(root,'Browse the public source')+' or reload to retry.</p>';
