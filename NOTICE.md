@@ -12,3 +12,5 @@ Our index builds on [Left to Solve](https://lefttosolve.com) by Guillaume Baud a
 * Independent submissions remain the work of their authors. The contribution form requests licenses for linked artifacts. Publishing an index entry confers no rights in a manuscript.
 
 For missing attribution, corrections or removal requests, [open a correction](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml) with the record ID. Avoid posting sensitive details publicly. No upstream organization is represented as endorsing this project.
+
+The locally served [KaTeX library and typefaces](dist/vendor/README.md) retain their own MIT and SIL Open Font licenses.
