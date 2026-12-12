@@ -119,3 +119,97 @@ test('terminal actions require the correct actor and number of approvals', () =>
   assert.throws(()=>check(null,finish(2,'withdraw',actors[1]),ids));
   assert.throws(()=>check(null,finish(1,'retract',actors[0]),ids));
 });
+
+function team(n=3) {
+  const next = snapshot(n, {
+    participants:[actors[0], 'CoAuthor'],
+    conflicts:['COAUTHOR', 'Adviser', actors[0].toUpperCase()]
+  });
+  next.ledger.claims[0].events[0].excluded_ids = {coauthor:51,adviser:52};
+  return next;
+}
+
+test('recorder exclusions are deduplicated across both lists and stay outside the FMR v1 digest', async () => {
+  globalThis.crypto ??= require('node:crypto').webcrypto;
+  const receipts = require('../dist/submit.js');
+  const next = team(), claim = next.ledger.claims[0];
+  const event = claim.events[0], saved = structuredClone(event);
+  assert.equal(check(team(1),next,ids),true);
+  assert.equal(check(next,team(5),ids),true);
+  const {at,actor_id,url,excluded_ids,...payload} = event;
+  const encoded = await receipts.encode(payload);
+  assert.equal(claim.submission,hash(payload));
+  assert.equal(encoded.digest,claim.submission);
+  assert.deepEqual(await receipts.readPublishedSubmission(event), {original:payload,digest:encoded.digest});
+  assert.equal((await receipts.readSubmission(encoded.comment)).submission,encoded.digest);
+  assert.deepEqual(event,saved);
+  assert.equal(Object.hasOwn(claim,'excluded_ids'),false);
+  await assert.rejects(receipts.encode({...payload,excluded_ids}), /unexpected event fields/);
+  await assert.rejects(receipts.readPublishedSubmission({...event,extra:'x'}), /unexpected event fields/);
+  await assert.rejects(receipts.readPublishedSubmission(claim.events[1]), /Expected a published submission/);
+  const altered = team();
+  altered.ledger.claims[0].events[0].excluded_ids.adviser = 53;
+  assert.equal(check(null,altered,ids),true);
+  assert.throws(()=>check(next,altered,ids), /history was removed or altered/);
+});
+
+test('solo and non-submit events forbid exclusion metadata even when empty', () => {
+  for (const value of [null,{},undefined,{adviser:52}]) {
+    for (let i=0;i<steps.length;i++) {
+      reject(c=>{c.events[i].excluded_ids=value;},steps.length);
+    }
+  }
+  const solo = snapshot(1,{conflicts:[actors[0].toUpperCase()]});
+  assert.equal(check(null,solo,ids),true);
+  solo.ledger.claims[0].events[0].excluded_ids = {};
+  assert.throws(()=>check(null,solo,ids));
+});
+
+test('each non-author needs exactly one lowercase exclusion with a distinct safe account ID', () => {
+  for (const data of [{participants:[actors[0],'Helper']},{conflicts:['Helper']}]) {
+    const next = snapshot(1,data);
+    assert.throws(()=>check(null,next,ids),/missing excluded IDs/);
+    next.ledger.claims[0].events[0].excluded_ids = {helper:Number.MAX_SAFE_INTEGER};
+    assert.equal(check(null,next,ids),true);
+  }
+  for (const invalid of [
+    undefined,null,[],[51,52],true,51,'adviser',{}, {coauthor:51},
+    {coauthor:51,adviser:52,extra:53}, {CoAuthor:51,adviser:52},
+    {coauthor:51,extra:52}, {coauthor:51,fixtureauthor:52},
+    {coauthor:51,adviser:51}, {coauthor:1,adviser:52},
+    ...[0,-1,1.5,true,'51',null,undefined,{},[51],Infinity,NaN,Number.MAX_SAFE_INTEGER+1]
+      .map(coauthor=>({coauthor,adviser:52}))
+  ]) {
+    const next = team(1);
+    next.ledger.claims[0].events[0].excluded_ids = invalid;
+    assert.throws(()=>check(null,next,ids), /excluded/);
+  }
+});
+
+test('approval eligibility follows both account ID and name across aliases', () => {
+  for (const i of [1,2]) {
+    for (const user of [51,52]) {
+      const next = team();
+      next.ledger.claims[0].events[i].actor_id = user;
+      assert.throws(()=>check(null,next,ids), /ineligible review/);
+    }
+    const next = team(), claim = next.ledger.claims[0], approval = claim.events[i];
+    approval.actor = 'ADVISER';
+    claim.approvals[approval.type] = 'adviser';
+    assert.throws(()=>check(null,next,ids), /ineligible review/);
+  }
+  const changed = team(3);
+  changed.ledger.claims[0].excluded_ids = {coauthor:51,adviser:52};
+  assert.throws(()=>check(null,changed,ids), /claim does not match/);
+});
+
+test('the original exclusion map applies to a fresh reviewer after reopening', () => {
+  const prior = team(5), next = team(5), claim = next.ledger.claims[0];
+  const review = {...claim.events[1], actor:'NewReviewer', actor_id:91, round:2,
+    url:base+claim.id.slice(4)+'#issuecomment-91', at:'2020-01-01T00:00:05Z'};
+  claim.events.push(review);
+  Object.assign(claim,{status:'in_review',approvals:{statement:'newreviewer'},novelty:review.novelty,updated:review.at});
+  assert.equal(check(prior,next,ids),true);
+  review.actor_id=51;
+  assert.throws(()=>check(prior,next,ids), /ineligible review/);
+});

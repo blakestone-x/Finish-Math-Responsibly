@@ -19,7 +19,18 @@ window.FmrReview = (() => {
   const newest = (a, b) => String(b.updated || b.at).localeCompare(String(a.updated || a.at));
   const count = (n, one, many) => num(n) + ' ' + (n === 1 ? one : many);
   const actor = name => href('#person/' + enc(name), '@' + name);
-  const personList = names => names?.length ? names.map(actor).join(', ') : 'None listed';
+  function account(name, id) {
+    return actor(name) + (Number.isSafeInteger(id) && id > 0 ? ' (GitHub ID ' + id + ')' : ' (ID unavailable)');
+  }
+  function personList(names, first) {
+    if (!names?.length) return 'None listed';
+    return names.map(name => {
+      const key = name.toLowerCase();
+      const id = key === first.actor.toLowerCase() ? first.actor_id :
+        Object.hasOwn(first.excluded_ids || {}, key) ? first.excluded_ids[key] : null;
+      return account(name, id);
+    }).join(', ');
+  }
 
   function status(value) {
     const [name, color] = Object.hasOwn(states, value) ? states[value] : ['Unknown', ''];
@@ -47,19 +58,21 @@ window.FmrReview = (() => {
   }
 
   function history(claim) {
+    const first = claim.events[0];
     const log = claim.events.map(e => {
       const details = [e.notes, e.method && 'Method · ' + e.method, e.novelty && 'Novelty · ' + e.novelty,
         e.prior_work, 'AI assistance · ' + e.ai].filter(Boolean);
       return `<li><time datetime="${esc(e.at)}">${esc(e.at)}</time>
-        <h3>${esc(steps[e.type])} · ${actor(e.actor)}</h3>
+        <h3>${esc(steps[e.type])} · ${account(e.actor, e.actor_id)}</h3>
         <p class="small">Round ${esc(e.round)} · ${href(e.url, 'GitHub receipt')}
           ${e.evidence ? ' · ' + href(e.evidence, 'Full report') : ''}</p>
         ${details.map(text => '<p>' + esc(text) + '</p>').join('')}</li>`;
     });
     return `<details><summary>Files, credits and ${count(log.length, 'receipt', 'receipts')}</summary>
       <p>${esc(claim.credits)}</p>
-      <p class="small">Participants · ${personList(claim.participants)}<br>
-        Declared conflicts · ${personList(claim.conflicts)}</p>
+      <p class="small">Participants · ${personList(claim.participants, first)}<br>
+        Declared conflicts · ${personList(claim.conflicts, first)}</p>
+      <p class="small">These accounts cannot approve the claim. The ledger records their GitHub IDs at intake. Account IDs sit outside the submission digest.</p>
       <span class="labels">Submission SHA-256</span><code>${esc(claim.submission)}</code>
       <span class="labels">${href(claim.statement, 'Statement')} · SHA-256</span><code>${esc(claim.statement_sha256)}</code>
       <span class="labels">${href(claim.artifact, 'Artifact')} · SHA-256</span><code>${esc(claim.artifact_sha256)}</code>
@@ -303,7 +316,9 @@ window.FmrReview = (() => {
         <h3>Argument</h3>
         <p>A different person checks every deduction and counterexample. For machine checks, compare the target and reproduce the result with pinned tools.</p>
         ${builder('proof', 'Prepare an argument review', null, 'btn')}
-        <p>Both reviewers must be independent humans. Disclose AI assistance and step aside from approvals if you have a conflict.</p>
+        <p>Both reviewers must be independent humans. Disclose AI assistance and step aside if you have a conflict.</p>
+        <h3>Who can approve?</h3>
+        <p>Participants and declared conflicts cannot approve, even under a new login. The ledger checks GitHub account IDs as well as names. A steward still has to check for shared interests and alternate accounts.</p>
         <p>Only a proof or disproof with both approvals and a finding of new work can count as verified. A formalization or partial result can earn reviewed status.</p>`) +
       block('Found a problem?', `<p>Anyone can raise a specific objection. A recorded challenge suspends verification. The author can answer on the same files and start a fresh round.</p>
         <div class="flex">${builder('challenge', 'Prepare a challenge', null, 'btn')}

@@ -98,9 +98,12 @@ window.FmrContinuity = (() => {
   };
   function receipt(e, id, seen, identity) {
     require(Object.hasOwn(extra, e.type), 'unknown receipt type');
-    fields(e, (common + ' ' + extra[e.type] + ' actor_id url at').split(' '));
+    const keys = (common + ' ' + extra[e.type] + ' actor_id url at').split(' ');
+    if (e.type === 'submit' && Object.hasOwn(e, 'excluded_ids')) keys.push('excluded_ids');
+    fields(e, keys);
     identity(e);
-    const {at, actor_id, url, ...payload} = e;
+    // Account IDs are recorder metadata. The FMR v1 receipt text stays unchanged.
+    const {at, actor_id, url, excluded_ids, ...payload} = e;
     const match = typeof url === 'string' && comment.exec(url);
     require(match && id === 'FMR-' + match[1] && e.id === id && !seen.has(match[2]), 'wrong or duplicate receipt');
     seen.add(match[2]);
@@ -119,6 +122,20 @@ window.FmrContinuity = (() => {
           'invalid attribution');
       }
       require(e.participants.map(lower).includes(lower(e.actor)), 'missing author');
+      const excluded = new Set([...e.participants,...e.conflicts].map(lower));
+      excluded.delete(lower(e.actor));
+      require(Object.hasOwn(e, 'excluded_ids') === (excluded.size > 0), 'unexpected or missing excluded IDs');
+      if (excluded.size) {
+        require(excluded_ids && typeof excluded_ids === 'object' && !Array.isArray(excluded_ids) &&
+          Object.keys(excluded_ids).length === excluded.size, 'invalid excluded ID map');
+        const used = new Set([actor_id]);
+        for (const name of excluded) {
+          const id = excluded_ids[name];
+          require(Object.hasOwn(excluded_ids, name) && Number.isSafeInteger(id) && id > 0 &&
+            !used.has(id), 'invalid or duplicate excluded account');
+          used.add(id);
+        }
+      }
     } else link(e.evidence);
     const json = JSON.stringify(payload, Object.keys(payload).sort());
     require([...json].length + 85 <= 60000, 'oversized receipt');
@@ -135,6 +152,7 @@ window.FmrContinuity = (() => {
       case 'proof':
         require(['submitted','in_review'].includes(c.status) && e.human === true && e.independent === true &&
           ![...c.participants,...c.conflicts].map(lower).includes(actor) &&
+          !Object.values(c.events[0].excluded_ids ?? {}).includes(e.actor_id) &&
           !Object.hasOwn(c.approvals,e.type) && !reviewers.includes(actor), 'ineligible review');
         if (e.type === 'statement') {
           require(['known','new','uncertain'].includes(e.novelty), 'invalid novelty');

@@ -19,7 +19,8 @@ RECEIPT = re.compile(
 )
 LOGIN = re.compile(r"[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}", re.ASCII | re.I)
 HASH = re.compile("[a-f0-9]{64}")
-METADATA = {"at", "url", "actor_id"}
+REQUIRED_METADATA = {"at", "url", "actor_id"}
+METADATA = REQUIRED_METADATA | {"excluded_ids"}
 COMMON = {"id", "type", "actor", "round", "statement_sha256", "artifact_sha256", "ai"}
 REVIEW = {"independent", "human", "notes", "evidence", "submission"}
 FIELDS = {
@@ -113,33 +114,90 @@ class NoRedirect(HTTPRedirectHandler):
         raise ValueError("GitHub redirected the receipt request")
 
 
-def fetch_comment(comment_id):
+def github_json(path):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "FMR-review-ledger"}
     if token := os.getenv("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {token}"
-    req = Request(f"https://api.github.com/repos/{REPO}/issues/comments/{int(comment_id)}",
-                  headers=headers)
+    req = Request(f"https://api.github.com/{path}", headers=headers)
     with build_opener(NoRedirect).open(req, timeout=20) as response:
         return json.load(response)
 
 
-def record(url):
+def fetch_comment(comment_id):
+    return github_json(f"repos/{REPO}/issues/comments/{int(comment_id)}")
+
+
+def fetch_user(login):
+    require(isinstance(login, str) and LOGIN.fullmatch(login), "invalid GitHub login")
+    return github_json(f"users/{login}")
+
+
+def safe_id(value):
+    # Published IDs are compared as exact integers by browser clients.
+    return type(value) is int and 0 < value < 2**53
+
+
+def account_id(user, login):
+    require(isinstance(user, dict) and user.get("type") == "User"
+            and isinstance(user.get("login"), str) and LOGIN.fullmatch(user["login"])
+            and user["login"].lower() == login.lower(), "wrong GitHub user")
+    require(safe_id(user.get("id")), "invalid GitHub account ID")
+    return user["id"]
+
+
+def exclusions(event):
+    if event["type"] != "submit":
+        return set()
+    return {name.lower() for name in event["participants"] + event["conflicts"]} - {
+        event["actor"].lower()}
+
+
+def check_exclusions(event):
+    names = exclusions(event)
+    if not names:
+        require("excluded_ids" not in event, "unexpected excluded_ids")
+        return
+    ids = event.get("excluded_ids")
+    require(isinstance(ids, dict) and ids.keys() == names, "missing or unexpected excluded_ids")
+    require(all(safe_id(value) for value in ids.values()), "invalid excluded account ID")
+    require(len(set(ids.values())) == len(ids) and event["actor_id"] not in ids.values(),
+            "duplicate or author ID in excluded_ids")
+
+
+def resolve_exclusion(login, resolved):
+    # A single replay can cover many claims with the same collaborators.
+    # Never reuse a lookup across separate publication attempts.
+    if login not in resolved:
+        try:
+            resolved[login] = account_id(fetch_user(login), login)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise ValueError(f"cannot confirm excluded GitHub account @{login}") from error
+    return resolved[login]
+
+
+def record(url, *, resolved=None):
     match = RECEIPT.fullmatch(url)
     require(match, "expected a public issue comment in this repository")
     comment = fetch_comment(match[2])
     require(comment["html_url"].lower() == url.lower(), "wrong GitHub receipt link")
     require(comment["created_at"] == comment["updated_at"], "receipt was edited")
     user = comment["user"]
-    require(user and user["type"] == "User", "receipt requires a GitHub user account")
     body = comment["body"].replace("\r\n", "\n").strip()
     lines = body.split("\n")
     require(len(lines) == 5, "expected the complete generated receipt comment")
     event = parse(lines[3])
     validate(event)
     require(receipt(event) == body, "comment differs from signed-off payload")
-    require(user["login"].lower() == event["actor"].lower(), "wrong GitHub author")
+    actor_id = account_id(user, event["actor"])
     require(event["id"] == f"FMR-{match[1]}", "wrong issue number")
-    return dict(event, at=comment["created_at"], actor_id=user["id"], url=url)
+    recorded = dict(event, at=comment["created_at"], actor_id=actor_id, url=url)
+    # Derive bindings from GitHub, never from user-provided receipt fields.
+    if names := exclusions(event):
+        if resolved is None:
+            resolved = {}
+        recorded["excluded_ids"] = {name: resolve_exclusion(name, resolved) for name in sorted(names)}
+    check_exclusions(recorded)
+    return recorded
 
 
 def transition(claim, event):
@@ -154,7 +212,11 @@ def transition(claim, event):
     if kind in ("statement", "proof"):
         require(state in ("submitted", "in_review"), "claim closed to reviews")
         excluded = claim["participants"] + claim["conflicts"]
-        require(actor not in {name.lower() for name in excluded}, "conflicted reviewer")
+        # Some draft-only callers have no receipt metadata yet. Replay validates
+        # recorded identities before calling transition, including in later rounds.
+        bound = claim["events"][0].get("excluded_ids", {}) if claim["events"] else {}
+        require(actor not in {name.lower() for name in excluded}
+                and event.get("actor_id") not in bound.values(), "conflicted reviewer")
         require(kind not in claim["approvals"], "duplicate review role")
         require(actor not in claim["approvals"].values(), "one reviewer cannot fill both roles")
         claim["approvals"][kind] = actor
@@ -185,10 +247,11 @@ def transition(claim, event):
 
 def replay(events, ids=None, online=False):
     claims, logins, accounts, comments = {}, {}, {}, set()
+    resolved = {}
     for line, event in enumerate(events, 1):
         try:
             validate(payload(event))
-            require(METADATA <= event.keys(), "missing receipt metadata")
+            require(REQUIRED_METADATA <= event.keys(), "missing receipt metadata")
             stamp = datetime.strptime(event["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
             require(event["at"] == stamp.isoformat().replace("+00:00", "Z")
                     and stamp <= datetime.now(timezone.utc), "invalid receipt time")
@@ -198,11 +261,15 @@ def replay(events, ids=None, online=False):
             require(match[2] not in comments, "duplicate receipt")
             comments.add(match[2])
             user, login = event["actor_id"], event["actor"].lower()
-            require(type(user) is int and user > 0, "invalid GitHub account ID")
+            require(safe_id(user), "invalid GitHub account ID")
+            check_exclusions(event)
             require(logins.setdefault(login, user) == user and accounts.setdefault(user, login) == login,
                     "inconsistent GitHub identity")
             if online:
-                require(record(event["url"]) == event, "receipt mismatch")
+                checked = record(event["url"], resolved=resolved)
+                require(checked.get("excluded_ids") == event.get("excluded_ids"),
+                        "receipt mismatch for excluded GitHub account IDs")
+                require(checked == event, "receipt mismatch")
             if event["type"] == "submit":
                 require(cid not in claims, "duplicate claim")
                 require(ids is None or event["problem"] in ids, "unknown problem")

@@ -183,6 +183,15 @@ const receipts = (() => {
     return {json, digest, comment};
   }
 
+  // Only use this on the first event of a ledger replayed by FmrContinuity.
+  // User drafts and pasted comments still go through strict encode().
+  async function readPublishedSubmission(event) {
+    const {at, actor_id, url, excluded_ids, ...original} = event;
+    requireField(original.type === 'submit', 'Expected a published submission.');
+    const {digest} = await encode(original);
+    return {original, digest};
+  }
+
   async function readComment(raw) {
     const body = raw.replace(/\r\n/g, '\n').trim();
     requireField(body.length <= 120000, 'Receipt exceeds the 60,000-character limit.');
@@ -225,7 +234,7 @@ const receipts = (() => {
   }
 
   return {repo, roles, fields, issue, approving, requireField, checkHash, fixedVersion, checkContext,
-    sha256, encode, readComment, readSubmission, credit, recordCommand};
+    sha256, encode, readComment, readSubmission, readPublishedSubmission, credit, recordCommand};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = receipts;
@@ -259,7 +268,7 @@ if (typeof document !== 'undefined') {
   }
 
   const {repo, roles, fields, issue, approving, requireField, fixedVersion, checkHash, checkContext,
-    sha256, encode, readComment, readSubmission, credit, recordCommand} = receipts;
+    sha256, encode, readComment, readSubmission, readPublishedSubmission, credit, recordCommand} = receipts;
   const query = new URLSearchParams(location.search);
   const files = ['statement', 'artifact'];
   const purposes = {
@@ -468,9 +477,8 @@ if (typeof document !== 'undefined') {
       // Recompute the original event, even for a reopened claim. The round
       // on the summary may have advanced while the submit digest stays fixed.
       if (live) {
-        const {at, actor_id, url, ...original} = live.events[0];
-        const {digest} = await encode(original);
-        requireField(original.type === 'submit' && original.id === live.id && digest === live.submission &&
+        const {original, digest} = await readPublishedSubmission(live.events[0]);
+        requireField(original.id === live.id && digest === live.submission &&
           (!pasted || pasted.submission === digest) &&
           ['problem','artifact','statement','artifact_sha256','statement_sha256'].every(k => original[k] === live[k]),
           'The original submission differs from the published claim. Check the ledger before continuing.');

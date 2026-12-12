@@ -17,6 +17,7 @@ from tools import review
 ROOT = Path(__file__).resolve().parents[1]
 NODE = shutil.which("node")
 PROBLEM = "fixture:counterexample"
+EXCLUDED = {"helper": 11, "labmate": 12}
 STATEMENT = "For all integers n ≥ 1, n² > n.\r\n".encode()
 ARTIFACT = "At n = 1, n² = n, contradicting strict inequality.\n".encode()
 
@@ -190,20 +191,36 @@ class SubmissionRoundTrip(unittest.TestCase):
         stamp = f"2020-01-01T00:00:0{number}Z"
         comment = dict(html_url=url, body=draft["comment"], created_at=stamp, updated_at=stamp,
                        user=dict(type="User", login=event["actor"], id=number))
-        with patch.object(review, "fetch_comment", return_value=comment):
-            return review.record(url)
+        def user(login):
+            return dict(type="User", login=login, id=EXCLUDED[login.lower()])
+
+        with patch.object(review, "fetch_comment", return_value=comment), \
+                patch.object(review, "fetch_user", side_effect=user) as fetch_user:
+            record = review.record(url)
+        lookups = [call.args[0].lower() for call in fetch_user.call_args_list]
+        self.assertCountEqual(lookups, record.get("excluded_ids", {}).keys())
+        return record
 
     def test_export_record_and_replay(self):
         recorded = []
         for i, draft in enumerate(self.exports, 1):
             event = review.parse(draft["event"])
+            self.assertNotIn("excluded_ids", event)
+            self.assertNotIn("excluded_ids", draft["comment"])
             self.assertEqual(draft["comment"], review.receipt(event))
             self.assertEqual(event["statement_sha256"], hashlib.sha256(STATEMENT).hexdigest())
             self.assertEqual(event["artifact_sha256"], hashlib.sha256(ARTIFACT).hexdigest())
             recorded.append(self.record(draft, i))
             self.assertEqual(review.payload(recorded[-1]), event)
+            self.assertEqual(review.receipt(recorded[-1]), draft["comment"])
+            if i == 1:
+                self.assertEqual(recorded[-1]["excluded_ids"], EXCLUDED)
+            else:
+                self.assertNotIn("excluded_ids", recorded[-1])
             summary = review.replay(recorded, {PROBLEM}, online=False)
             claim, = summary["claims"]
+            self.assertNotIn("excluded_ids", claim)
+            self.assertEqual(claim["events"][0]["excluded_ids"], EXCLUDED)
             self.assertEqual(claim["status"], ["submitted", "in_review", "reviewed"][i-1])
             self.assertEqual(summary["verified"], [])
         self.assertEqual(claim["kind"], "disproof")
@@ -211,6 +228,55 @@ class SubmissionRoundTrip(unittest.TestCase):
         self.assertEqual(claim["approvals"], {"statement": "fixturereader", "proof": "fixturechecker"})
         for event in recorded[1:]:
             self.assertEqual(event["submission"], review.digest(recorded[0]))
+
+    def test_exclusions_are_conditional_and_deduplicated_across_roles(self):
+        draft = self.exports[0]
+        first = review.parse(draft["event"])
+        for participants, conflicts, expected in [
+            (["FixtureAuthor"], [], None),
+            (["FixtureAuthor"], ["LabMate"], {"labmate": 12}),
+            (["FixtureAuthor", "Helper"], ["hELPer", "LabMate", "fixtureauthor"], EXCLUDED),
+        ]:
+            event = dict(first, participants=participants, conflicts=conflicts)
+            updated = dict(draft, event=review.encode(event), comment=review.receipt(event))
+            recorded = self.record(updated, 1)
+            if expected is None:
+                self.assertNotIn("excluded_ids", recorded)
+            else:
+                self.assertEqual(recorded["excluded_ids"], expected)
+            self.assertEqual(review.payload(recorded), event)
+            summary = review.replay([recorded], {PROBLEM})
+            result = self.load_edition(summary, None)
+            self.assertFalse(result["disabled"])
+            self.assertIn("submitted", result["state"])
+
+    def test_renamed_excluded_account_cannot_approve(self):
+        records = [self.record(draft, i) for i, draft in enumerate(self.exports, 1)]
+        old = review.replay(records[:1], {PROBLEM})
+        # Keep each public login unchanged and vary only the authenticated account ID.
+        # A renamed participant or conflicted account must still be excluded.
+        for step, login in [(1, "helper"), (2, "labmate")]:
+            with self.subTest(step=step, login=login):
+                spoof = review.replay(records, {PROBLEM})
+                events = spoof["claims"][0]["events"]
+                events[step] = dict(events[step], actor_id=EXCLUDED[login])
+                with self.assertRaisesRegex(ValueError, "conflicted reviewer"):
+                    review.replay(events, {PROBLEM})
+                self.assertTrue(self.load_edition(spoof, None)["disabled"])
+                fallback = self.load_edition(old, spoof)
+                self.assertFalse(fallback["disabled"])
+                self.assertIn("bundled", fallback["edition"])
+                self.assertIn("submitted", fallback["state"])
+
+    def test_missing_exclusion_metadata_blocks_approval(self):
+        records = [self.record(draft, i) for i, draft in enumerate(self.exports, 1)]
+        spoof = review.replay(records, {PROBLEM})
+        events = spoof["claims"][0]["events"]
+        events[0] = dict(events[0])
+        del events[0]["excluded_ids"]
+        with self.assertRaisesRegex(ValueError, "excluded_ids"):
+            review.replay(events, {PROBLEM})
+        self.assertTrue(self.load_edition(spoof, None)["disabled"])
 
     def test_altered_download_is_not_recordable(self):
         original = self.exports[0]

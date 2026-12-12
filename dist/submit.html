@@ -74,10 +74,10 @@
 <textarea id="credits" rows="3" placeholder="Credit the proposer, authors, earlier work, formalizers and tools by role. Include people without accounts."></textarea>
 </label>
 <div class="pair">
-<label>Participant logins<input id="participants" placeholder="You, coauthor, helper" autocapitalize="off"></label>
-<label>Conflicted logins (optional)<input id="conflicts" placeholder="Comma-separated" autocapitalize="off"></label>
+<label>Participant logins<input aria-describedby="peopleHelp" id="participants" placeholder="You, coauthor, helper" autocapitalize="off"></label>
+<label>Conflicted logins (optional)<input aria-describedby="peopleHelp" id="conflicts" placeholder="Comma-separated" autocapitalize="off"></label>
 </div>
-<p class="small">Include yourself and every contributor with an account as participants. Separate logins with commas. List other known conflicts separately.</p>
+<p class="small" id="peopleHelp">Include yourself and every contributor with an account. Separate logins with commas. List other known conflicts separately. At intake, the public ledger records GitHub IDs for everyone listed. Check each login before posting and omit private details.</p>
 <details id="creditDetails">
 <summary>Structured credit file (optional)</summary>
 <p class="small">Document each role in a separate <code>credit.json</code> file bound to this artifact. Keep the summary above. You can link a fixed copy in the summary.</p>
@@ -129,7 +129,8 @@
 <label>AI assistance<textarea id="ai" rows="2" placeholder="Name models, tasks and human checks, or write “none”."></textarea></label>
 <div id="approval" hidden>
 <label class="check"><input type="checkbox" id="human">I am the human reviewer who completed this check.</label>
-<label class="check"><input type="checkbox" id="independent">I am independent of the contributors and the other review. I have no conflicts.</label>
+<p class="small" id="independenceHelp">This form checks names locally. The ledger also blocks approvals by excluded account ID, even if a login changes. If you contributed under another account, step aside.</p>
+<label class="check"><input type="checkbox" id="independent" aria-describedby="independenceHelp">I am independent of the contributors and the other review. I have no conflicts.</label>
 </div>
 <label id="fixedLabel" class="check"><input type="checkbox" id="fixed">I checked that both links identify fixed versions and the digests match the exact files.</label>
 <p class="small">Each receipt field must fit on one line. Include only material you have permission to publish.</p>

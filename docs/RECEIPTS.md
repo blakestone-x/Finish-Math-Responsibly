@@ -18,6 +18,8 @@ The page keeps the draft in memory and reads selected files locally. It never fe
 4. Use **Copy file list** to fill out a [claim issue](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=proof.yml). State the exact conclusion, limitations and reproduction steps. Return to the builder with its number. Enter the issue number or the full ID beginning with `FMR-`.
 5. Describe any AI assistance, including the tasks and human checks. Write “none” if applicable. Confirm both versions and digests. Choose **Prepare receipt**. Check all five lines. Editing a field invalidates the preview.
 
+The builder checks the supplied names locally. When a maintainer records the submission, the ledger binds the listed GitHub logins to public account IDs. Confirm each login with the contributor and disclose only information suitable for public archiving. Follow the [intake rules](REVIEWS.md#record-a-submission) if a name has changed or cannot be resolved.
+
 The builder catches common moving GitHub links and unversioned arXiv links. A person must still check each archive, license, file and hash. Changes to either file require a fresh issue and fresh reviews. Cross-link versions.
 
 ## Review or challenge an existing claim

@@ -51,6 +51,12 @@ Each collection in `sources` has the same total, active, archived and status cou
 
 Refreshes reject unexpected loss of more than the larger of five IDs or one percent of previously active IDs. Smaller removals retain their last rows as archives. Receipt validation includes archived IDs. Keep the previous snapshot, manifest and journal together when rebuilding an existing index.
 
+## Review account IDs
+
+The separate [review ledger](../ledger/events.jsonl) stores the submitter’s GitHub ID in the submission’s `actor_id`. For a `submit` event, combine `participants` and `conflicts`, lowercase the logins, remove the submitter and deduplicate. If any remain, `excluded_ids` must map exactly those logins to distinct GitHub user IDs from 1 through 9,007,199,254,740,991, excluding the submitter’s ID. Each value must be an integer. Omit the field for an empty set and all other event types.
+
+`excluded_ids` is [intake metadata](REVIEWS.md#record-a-submission) outside the posted receipt and its digest. In [reviews.json](../dist/reviews.json) it appears only on the claim’s first event, `claims[i].events[0]`. Online replay checks the current login bindings. The map cannot establish historical ownership or personal identity.
+
 ## Offline replay
 
 Use a trusted local copy of the upstream inputs at the specified commit. Supply a matching file listing with one Lean proof filename per line, or use `--without-proofs` for a bootstrap with unknown file presence. The command below writes to a separate directory. Use identical inputs, toolchain, timestamp and starting snapshots for byte comparisons.

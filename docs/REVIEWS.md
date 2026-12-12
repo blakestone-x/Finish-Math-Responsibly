@@ -42,6 +42,10 @@ python3 tools/review.py --record 'https://github.com/blakestone-x/Finish-Math-Re
 python3 tools/review.py
 ```
 
+For a submission, `--record` looks up the other participants and conflicted accounts on GitHub and adds their numeric IDs as [ledger metadata](SCHEMA.md#review-account-ids). Leave `excluded_ids` out of your receipt. The check bars approvals by the submitter or any listed account, including under a different login.
+
+The lookup records who holds each login at intake. It cannot establish who held it earlier or who controls the account. Check the intended accounts before merging. A missing account blocks intake. On each `--online` replay, an unavailable lookup or changed binding stops publication. Investigate renames and reused logins before proceeding. Preserve the original record.
+
 A submission can be a `proof`, `disproof`, `formalization` or `partial` result. A different statement or artifact requires a new claim issue and new reviews. Cross-link versions, record an objection or withdrawal against the old version when appropriate and preserve its history.
 
 ## Record a review or objection

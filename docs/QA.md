@@ -30,6 +30,20 @@ The public example omits GitHub receipt URLs, timestamps and account IDs. Its pa
 
 When the example changes intentionally, run `python3 tools/walkthrough.py --write` to regenerate only `dist/walkthrough.json`. Inspect the diff and rerun the tests. The generator never writes the live ledger or the public review summary.
 
+## Check reviewer exclusions
+
+Run the account checks offline with synthetic GitHub responses.
+
+```sh
+python3 -m unittest discover -s tests -p 'test_review.py'
+python3 -m unittest discover -s tests -p 'test_submission_roundtrip.py'
+node --test tests/continuity.test.cjs tests/review-accounts.test.cjs
+```
+
+The tests follow the form output into the ledger and back into the browser. They check that a listed collaborator or conflicted account cannot approve under a new login. They exercise a reopened claim, altered account IDs, reused logins and an unavailable lookup. A failed online check must leave the previous review export unchanged. The browser must reject an invalid bundled history and keep a valid bundle when a remote replacement fails. IDs appear in the ledger history and stay outside the signed-off receipt text.
+
+These checks use isolated test files. The public walkthrough remains a solo submission. The next live test requires consenting people, independent role checks and an actual public record.
+
 ## What the checks cover
 
 The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.

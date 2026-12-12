@@ -29,7 +29,7 @@ See the [release checks](docs/PUBLIC-QA.md), [conflict queue format](docs/TRIAGE
 | Who contributed and how can the record be corrected? | [Historical credits](docs/CREDIT-REGISTRY.md) · [Attribution](docs/ATTRIBUTION.md) · [Governance and appeals](GOVERNANCE.md) |
 | Can another team reproduce it? | [Lean 4 replay](docs/FORMAL.md) · [Ramsey certificate](docs/COMPUTATION.md) · [Review simulation](docs/QA.md) |
 
-An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
+An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. The ledger excludes participants and declared conflicts by both GitHub login and account ID. Stewards still check independence and possible undisclosed relationships. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
 
 ## Explore a record
 

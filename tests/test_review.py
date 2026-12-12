@@ -1,8 +1,9 @@
 """Synthetic, offline ledger fixtures. These examples are never published."""
+import io
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from tools import review as r
 
@@ -13,6 +14,7 @@ def submit(number=1, **fields):
                  url=f"https://github.com/{r.REPO}/issues/{number}#issuecomment-{number}0",
                  title="Test case", kind="proof", credits="Author and helper",
                  participants=["Author", "Helper"], conflicts=["LabMate"], ai="none",
+                 excluded_ids={"helper": 201, "labmate": 202},
                  statement_sha256="a" * 64, artifact_sha256="b" * 64,
                  artifact="https://example.org/proof", statement="https://example.org/source")
     return dict(event, **fields)
@@ -40,6 +42,46 @@ def accepted(first):
 
 
 class LedgerTest(unittest.TestCase):
+    @patch.object(r, "fetch_user")
+    @patch.object(r, "fetch_comment")
+    def test_publication_rechecks_accounts_and_preserves_last_good_edition(self, fetch, lookup):
+        import sys
+        import contextlib
+
+        first, second = submit(), submit(2)
+        events = {event["url"].split("#issuecomment-")[1]: event for event in (first, second)}
+
+        def comment(number):
+            event = events[number]
+            return dict(html_url=event["url"], created_at=event["at"], updated_at=event["at"],
+                        user=dict(login=event["actor"], type="User", id=event["actor_id"]),
+                        body=r.receipt(event))
+
+        fetch.side_effect = comment
+        bindings = dict(first["excluded_ids"])
+        lookup.side_effect = lambda name: dict(login=name, type="User", id=bindings[name])
+        with tempfile.TemporaryDirectory() as folder:
+            ids, ledger, output = (Path(folder) / name for name in ("ids", "ledger", "output"))
+            ids.write_text("test\n")
+            ledger.write_text("".join(r.encode(e) + "\n" for e in events.values()))
+            command = ["review.py", "--ledger", str(ledger), "--ids", str(ids),
+                       "--online", "--output", str(output)]
+            with patch.object(sys, "argv", command), contextlib.redirect_stdout(io.StringIO()):
+                r.main()
+                before = output.read_bytes()
+                self.assertEqual(lookup.call_args_list, [call("helper"), call("labmate")])
+                for c in r.parse(before)["claims"]:
+                    self.assertEqual(c["events"][0]["excluded_ids"], bindings)
+                    self.assertNotIn("excluded_ids", c)
+                bindings["helper"] = 888  # login reassigned since first publication
+                with self.assertRaisesRegex(ValueError, "event 1: receipt mismatch"):
+                    r.main()
+                self.assertEqual(output.read_bytes(), before)
+                lookup.side_effect = OSError("simulated network failure")
+                with self.assertRaisesRegex(ValueError, "event 1: cannot confirm.*@helper"):
+                    r.main()
+                self.assertEqual(output.read_bytes(), before)
+
     def test_summary(self):
         self.assertEqual(r.replay([]), {"claims": [], "verified": []})
         events = accepted(submit())
@@ -147,8 +189,95 @@ class LedgerTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
                 r.parse('{"actor":"A","actor":"B"}')
 
+    def test_excluded_account_cannot_review_under_a_new_name(self):
+        first = submit()
+        reopened = [first, follow(first, "challenge", 1, "A"), follow(first, "reopen", 2, "Author")]
+        for user in (201, 202):
+            for role in ("statement", "proof"):
+                for history, round_no in (([first], 1), (reopened, 2)):
+                    event = follow(first, role, 3, "NewLogin", actor_id=user, round=round_no)
+                    with self.subTest(user=user, role=role, round=round_no), self.assertRaisesRegex(
+                            ValueError, "conflicted reviewer"):
+                        r.replay(history + [event])
+        # Eligibility affects approvals, not a contributor's ability to raise an objection.
+        challenge = follow(first, "challenge", 1, "Helper", actor_id=201)
+        self.assertEqual(r.replay([first, challenge])["claims"][0]["status"], "challenged")
+
+    def test_exact_exclusions_are_metadata_only(self):
+        first = submit()
+        missing = first.copy()
+        del missing["excluded_ids"]
+        self.assertEqual(r.digest(missing), r.digest(first))
+        self.assertEqual(r.receipt(missing), r.receipt(first))
+        self.assertNotIn("excluded_ids", r.payload(first))
+        with self.assertRaisesRegex(ValueError, "excluded_ids"):
+            r.replay([missing])
+        solo = dict(missing, participants=["Author"], conflicts=[])
+        self.assertEqual(r.replay(accepted(solo))["verified"], ["test"])
+        with self.assertRaisesRegex(ValueError, "unexpected excluded_ids"):
+            r.replay([dict(solo, excluded_ids={})])
+        with self.assertRaisesRegex(ValueError, "unexpected excluded_ids"):
+            r.replay([first, follow(first, "proof", 1, "A", excluded_ids={"helper": 201})])
+        invalid = [None, [], {}, {"helper": 201}, {"Helper": 201, "labmate": 202},
+                   dict(first["excluded_ids"], author=100)]
+        invalid.extend({"helper": bad, "labmate": 202}
+                       for bad in (True, None, 0, -1, 201.0, "201", 100, 202, 2**53))
+        for ids in invalid:
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                r.replay([dict(first, excluded_ids=ids)])
+        for actor_id in (True, 0, 2**53, 100.0):
+            with self.assertRaisesRegex(ValueError, "invalid GitHub account ID"):
+                r.replay([dict(first, actor_id=actor_id)])
+        self.assertTrue(r.safe_id(2**53 - 1))
+
+    @patch.object(r, "build_opener")
+    def test_user_lookup_is_get_and_never_redirects(self, opener):
+        user = dict(login="Helper", type="User", id=201)
+        opener.return_value.open.return_value = io.BytesIO(r.encode(user).encode())
+        self.assertEqual(r.fetch_user("helper"), user)
+        opener.assert_called_once_with(r.NoRedirect)
+        request, = opener.return_value.open.call_args.args
+        self.assertEqual(request.get_method(), "GET")
+        self.assertEqual(request.full_url, "https://api.github.com/users/helper")
+        with self.assertRaisesRegex(ValueError, "redirected"):
+            r.NoRedirect().redirect_request(None, None, 301, "", {}, "https://example.org")
+        for name in ("", "../Helper", "helper?x", "helper#other"):
+            with self.assertRaisesRegex(ValueError, "invalid GitHub login"):
+                r.fetch_user(name)
+        self.assertEqual(opener.call_count, 1)
+
+    @patch.object(r, "fetch_user")
     @patch.object(r, "fetch_comment")
-    def test_authenticate_receipts(self, fetch):
+    def test_recorder_checks_names_and_reauthenticates_bindings(self, fetch, lookup):
+        first = submit(conflicts=["Author", "heLPer", "LabMate"])
+        fetch.return_value = dict(html_url=first["url"], created_at=first["at"], updated_at=first["at"],
+                                  body=r.receipt(first), user=dict(login="Author", type="User", id=100))
+        users = {"helper": dict(login="Helper", id=201, type="User"),
+                 "labmate": dict(login="LabMate", id=202, type="User")}
+        lookup.side_effect = users.__getitem__
+        self.assertEqual(r.record(first["url"]), first)
+        self.assertEqual(lookup.call_args_list, [call("helper"), call("labmate")])
+        forged = dict(first, excluded_ids={"helper": 301, "labmate": 202})
+        with self.assertRaisesRegex(ValueError, "receipt mismatch"):
+            r.replay([forged], online=True)
+        self.assertEqual(lookup.call_count, 4)
+        original = users["helper"]
+        for change in (dict(login="Other"), dict(type="Bot"), dict(id=False), dict(id=2**53),
+                       dict(id=100), dict(id=202)):
+            users["helper"] = dict(original, **change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                r.record(first["url"])
+        lookup.reset_mock()
+        solo = submit(participants=["Author"], conflicts=[])
+        del solo["excluded_ids"]
+        fetch.return_value["body"] = r.receipt(solo)
+        self.assertEqual(r.record(solo["url"]), solo)
+        lookup.assert_not_called()
+
+    @patch.object(r, "fetch_user")
+    @patch.object(r, "fetch_comment")
+    def test_authenticate_receipts(self, fetch, lookup):
+        lookup.side_effect = lambda name: dict(login=name, type="User", id=submit()["excluded_ids"][name])
         event = submit()
         user = {"login": "Author", "type": "User", "id": 100}
         comment = dict(html_url=event["url"], created_at=event["at"], updated_at=event["at"],
