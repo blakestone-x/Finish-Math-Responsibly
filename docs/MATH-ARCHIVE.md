@@ -23,10 +23,19 @@ git clone --bare --single-branch --branch main --no-tags https://github.com/blak
 git -C /tmp/math.git rev-parse HEAD
 python3 -I tools/math_feed.py --repo /tmp/math.git --dist dist
 python3 -I tools/math_feed.py --check --dist dist
+python3 -I tools/math_feed.py --catalog-status --dist dist
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
 Open the [local archive](http://127.0.0.1:8000/math.html). To check a saved edition offline, run just the `--check` command. Publish [the JSON manifest](../dist/math-feed.json) and [the compressed index](../dist/math-feed.json.gz) together. For a static mirror, follow the [deployment instructions](DEPLOYMENT.md). If a build fails, keep the last complete edition while investigating the failure.
+
+## Check suggestions against the catalog
+
+The importer uses both public math files and the catalog's set of record IDs. A newly indexed question can create a discovery link even when the manuscript is unchanged. Each new schema-1 edition records `catalogIdsSha256` in its body and manifest. Compute SHA-256 over the sorted unique ID list serialized as compact UTF-8 JSON with unescaped Unicode and a final newline. Reordering rows or editing a title leaves this value unchanged.
+
+The pair-only check accepts earlier snapshots without a fingerprint. Use `--catalog-status` alongside the local catalog to test currency. It prints `rebuild` for an absent or changed fingerprint. It prints `current` when the fingerprint matches and all suggested targets exist. Both outcomes exit successfully. Invalid pairs, duplicate IDs and missing targets under a matching fingerprint fail the check. A catalog manifest, when present, must match its compressed bytes.
+
+A scheduled poll rebuilds on either input change. Publication rechecks the ID set on the latest main and defers if it moved. A catalog update after publication can still leave a temporary gap until the next poll. A static mirror may also serve an older catalog. Recheck the pair against that mirror before serving it. Link checks establish ID membership only. They cannot establish statement correspondence, mathematical correctness or completeness of the suggestions.
 
 ## Check a source independently
 

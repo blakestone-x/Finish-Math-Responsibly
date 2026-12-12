@@ -49,14 +49,14 @@ jobs:
           jq -e '.full_name == "blakestone-x/math" and .private == false and .visibility == "public"' \
             "$RUNNER_TEMP/source.json" >/dev/null
 
-          # With no new commits, audit the cached pair and avoid downloading the
-          # entire history every quarter-hour. Manual/implementation runs rebuild.
+          # Reuse only if both inputs to discovery links are unchanged.
+          # Manual and implementation runs always rebuild.
           if test "$GITHUB_EVENT_NAME" = schedule && test -f dist/math-feed.json; then
-            python3 -I tools/math_feed.py --check --dist dist
+            links=$(python3 -I tools/math_feed.py --catalog-status --dist dist)
             upstream=$(git -c http.followRedirects=false -c credential.helper= ls-remote \
               --exit-code https://github.com/blakestone-x/math.git refs/heads/main)
-            if test "${upstream%%[[:space:]]*}" = "$(jq -er .revision dist/math-feed.json)"; then
-              echo 'The published source revision is current.'
+            if test "$links" = current && test "${upstream%%[[:space:]]*}" = "$(jq -er .revision dist/math-feed.json)"; then
+              echo 'The published source revision and catalog ID set are current.'
               exit 0
             fi
           fi
@@ -67,7 +67,8 @@ jobs:
             https://github.com/blakestone-x/math.git "$RUNNER_TEMP/math.git"
           test "$(git --git-dir="$RUNNER_TEMP/math.git" symbolic-ref HEAD)" = refs/heads/main
           python3 -I tools/math_feed.py --repo "$RUNNER_TEMP/math.git" --dist dist
-          python3 -I tools/math_feed.py --check --dist dist
+          links=$(python3 -I tools/math_feed.py --catalog-status --dist dist)
+          test "$links" = current
           node --test tests/archive.test.cjs
           git add -- dist/math-feed.json.gz dist/math-feed.json
           if git diff --cached --quiet; then
@@ -135,7 +136,12 @@ jobs:
               test ! -L "dist/$name"
               install -m 0644 "$snapshot/$name" "dist/$name"
             done
-            python3 -I tools/math_feed.py --check --dist dist
+            links=$(python3 -I tools/math_feed.py --catalog-status --dist dist)
+            if test "$links" = rebuild; then
+              echo '::notice::Catalog IDs changed on main. Deferring to the next build.'
+              exit 0
+            fi
+            test "$links" = current
             git add -- dist/math-feed.json.gz dist/math-feed.json
             if git diff --cached --quiet; then
               echo 'The public math feed is unchanged.'

@@ -45,8 +45,22 @@ class MathFeedTests(unittest.TestCase):
         self.write("README.md", b"# Overview\n")
         self.write("A000033/README.md", b"# Divisors\n\nA partial result.\n")
         self.initial = self.commit("Initial research")
-        catalog = {"columns": ["title", "id"], "rows": [["Divisors", "oeis-a000033"]]}
+        self.catalog("oeis-a000033")
+
+    def catalog(self, *ids):
+        catalog = {"columns": ["title", "id"], "rows": [["Title", key] for key in ids]}
         (self.dist / "catalog.json.gz").write_bytes(gzip.compress(json.dumps(catalog).encode()))
+
+    def repack(self, body, meta):
+        raw = gzip.compress(feed.encode(body), mtime=0)
+        meta.update(sha256=sha256(raw).hexdigest(), size=len(raw))
+        (self.dist / feed.BODY).write_bytes(raw)
+        (self.dist / feed.MANIFEST).write_bytes(feed.encode(meta))
+
+    def cli_status(self):
+        return subprocess.check_output(
+            [sys.executable, "-IB", str(ROOT / "tools/math_feed.py"), "--catalog-status",
+             "--dist", str(self.dist)], env={**os.environ, "PATH": ""}, text=True).strip()
 
     def git(self, *args):
         return subprocess.check_output([
@@ -104,6 +118,94 @@ class MathFeedTests(unittest.TestCase):
         cards = {row["folder"]: row for row in body["cards"]}
         self.assertEqual(cards["A000033"]["related"], ["oeis-a000033"])
         self.assertIsNone(cards["attachments"]["entry"])
+
+    def test_catalog_change_relinks_unchanged_source_without_rewriting_history(self):
+        self.catalog("erdos-1")
+        feed.publish(self.repo, self.dist)
+        old = self.read()
+        self.assertFalse(any(c["related"] for c in old["cards"]))
+        self.catalog("oeis-a000033", "erdos-1")
+        before = self.snapshot()
+        self.assertEqual(feed.catalog_status(self.dist), "rebuild")
+        self.assertEqual(self.cli_status(), "rebuild")
+        self.assertEqual(self.snapshot(), before)
+        meta = feed.publish(self.repo, self.dist)
+        new = self.read()
+        for field in ("revision", "commits", "files"):
+            self.assertEqual(new[field], old[field])
+        card = next(c for c in new["cards"] if c["folder"] == "A000033")
+        self.assertEqual(card["related"], ["oeis-a000033"])
+        expected = sha256(feed.encode(["erdos-1", "oeis-a000033"])).hexdigest()
+        self.assertEqual(new["catalogIdsSha256"], expected)
+        self.assertEqual(meta["catalogIdsSha256"], expected)
+        self.catalog("erdos-1", "oeis-a000033")
+        self.assertEqual(feed.catalog_status(self.dist), "current")
+        self.assertEqual(self.cli_status(), "current")
+        self.assertEqual(feed.publish(self.repo, self.dist), meta)
+        self.catalog("erdos-1")
+        self.assertEqual(feed.catalog_status(self.dist), "rebuild")
+        self.assertEqual(feed.publish(self.repo, self.dist)["counts"]["linkedFolders"], 0)
+
+    def test_legacy_pair_remains_readable_and_requests_one_rebuild(self):
+        meta = feed.publish(self.repo, self.dist)
+        body = self.read()
+        del body["catalogIdsSha256"]
+        del meta["catalogIdsSha256"]
+        self.repack(body, meta)
+        self.assertEqual(feed.check(self.dist), meta)
+        self.assertEqual(feed.catalog_status(self.dist), "rebuild")
+        self.assertEqual(feed.publish(self.repo, self.dist)["revision"], self.initial)
+        self.assertEqual(feed.catalog_status(self.dist), "current")
+
+    def test_invalid_or_inconsistent_catalog_fingerprint_is_not_legacy(self):
+        meta = feed.publish(self.repo, self.dist)
+        body = self.read()
+        for invalid in ("bad", "", None):
+            with self.subTest(invalid=invalid):
+                meta["catalogIdsSha256"] = body["catalogIdsSha256"] = invalid
+                self.repack(body, meta)
+                with self.assertRaises(ValueError):
+                    feed.check(self.dist)
+        del body["catalogIdsSha256"]
+        meta["catalogIdsSha256"] = "0" * 64
+        self.repack(body, meta)
+        with self.assertRaises(ValueError):
+            feed.check(self.dist)
+
+    def test_invalid_catalog_ids_cannot_mask_drift_or_replace_the_feed(self):
+        feed.publish(self.repo, self.dist)
+        before = self.snapshot()
+        for ids in (("oeis-a000033", "oeis-a000033"), (), (" ",), (" padded",), (None,)):
+            with self.subTest(ids=ids):
+                self.catalog(*ids)
+                with self.assertRaises(ValueError):
+                    feed.catalog_status(self.dist)
+                with self.assertRaises(ValueError):
+                    feed.publish(self.repo, self.dist)
+                self.assertEqual(self.snapshot(), before)
+
+    def test_stale_catalog_manifest_is_an_error_even_if_ids_match(self):
+        feed.publish(self.repo, self.dist)
+        (self.dist / "manifest.json").write_bytes(feed.encode({"sha256": "0" * 64}))
+        with self.assertRaisesRegex(ValueError, "Catalog SHA-256"):
+            feed.catalog_status(self.dist)
+        self.assert_refused("Catalog SHA-256")
+
+    def test_bad_links_rejected_even_after_recomputing_archive_digest(self):
+        meta = feed.publish(self.repo, self.dist)
+        body = self.read()
+        card = next(c for c in body["cards"] if c["folder"] == "A000033")
+        for links in ([""], ["oeis-a000033", "oeis-a000033"]):
+            with self.subTest(links=links):
+                card["related"] = links
+                self.repack(body, meta)
+                with self.assertRaises(ValueError):
+                    feed.check(self.dist)
+        card["related"] = ["oeis-a000034"]
+        self.repack(body, meta)
+        self.assertEqual(feed.check(self.dist), meta)
+        with self.assertRaises(ValueError):
+            feed.catalog_status(self.dist)
 
     def test_edits_removals_between_polls_and_later_restoration(self):
         feed.publish(self.repo, self.dist)
@@ -167,6 +269,8 @@ class MathFeedTests(unittest.TestCase):
         self.write("paper.md", b"# Alternate history\n")
         self.commit("Diverge from the common base")
         self.git("branch", "-f", "main", "HEAD")
+        self.catalog("erdos-1")
+        self.assertEqual(feed.catalog_status(self.dist), "rebuild")
         self.assert_refused("diverged")
 
     def test_changed_or_missing_license_preserves_last_good_edition(self):
@@ -214,9 +318,6 @@ class MathFeedTests(unittest.TestCase):
                             ("A000033/README.md", [1]), ("A000033/README.md", [-1])]:
             with self.subTest(path=path, edits=edits):
                 entry[0], entry[3] = path, edits
-                raw = gzip.compress(feed.encode(body), mtime=0)
-                meta.update(sha256=sha256(raw).hexdigest(), size=len(raw))
-                (self.dist / feed.BODY).write_bytes(raw)
-                (self.dist / feed.MANIFEST).write_bytes(feed.encode(meta))
+                self.repack(body, meta)
                 with self.assertRaisesRegex(ValueError, "Invalid (file|edits|change)"):
                     feed.check(self.dist)

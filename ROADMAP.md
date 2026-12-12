@@ -34,6 +34,10 @@ The ledger rechecks every historical receipt against its GitHub comment. An edit
 
 The [recovery drill](docs/RECOVERY.md) packages committed files and checks an offline restore against the original tree. Priority 2 stays open. A same-repository rehearsal cannot establish independent custody. Arrange a second operator, independently signed digest records, permitted off-site preservation of referenced evidence and a documented recovery drill with upstream services unavailable. Record which receipts can only be checked structurally when offline.
 
+## Archive links and statement review
+
+The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. Review suggested links at the statement level, record explicit mismatches and handle mirrors whose bundled catalogs lag the feed. Keep inferred associations separate from credit, verification and status decisions.
+
 ## Maintaining continuity
 
 Start from the latest public branch and the [deployment guide](docs/DEPLOYMENT.md). Check the [latest builds](https://github.com/blakestone-x/Finish-Math-Responsibly/actions), active reviews, [open issues](https://github.com/blakestone-x/Finish-Math-Responsibly/issues), changed input hashes and known gaps before importing more data. Record changes, verification steps and residual uncertainty in the public commit or pull request. Preserve all historical events, including superseded and withdrawn work.
