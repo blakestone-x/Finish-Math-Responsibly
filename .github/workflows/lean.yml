@@ -5,6 +5,7 @@ on:
     paths:
       - 'formal/**'
       - 'tools/formal.py'
+      - 'tools/euler_lean.py'
       - '.github/workflows/lean.yml'
   workflow_dispatch:
 
@@ -37,6 +38,7 @@ jobs:
           python3 -I tools/formal.py --replay
           python3 -I tools/formal.py --check build/lean/receipt.json
           cmp formal/receipt.json build/lean/receipt.json
+          python3 -I tools/euler_lean.py --replay
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lean-replay

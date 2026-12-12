@@ -1,0 +1,56 @@
+name: Replay the fixed Mathlib prime theorem
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'formal/mathlib/**'
+      - 'tools/mathlib_replay.py'
+      - '.github/workflows/mathlib.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  primes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Lean 4.19.0 from its official release
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+            https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o lean.tar.zst
+          echo "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst" | sha256sum --check
+          tar --zstd -xf lean.tar.zst
+          echo "$RUNNER_TEMP/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"
+      - name: Fetch pinned Mathlib and its dependency cache
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          git init -q mathlib
+          cd mathlib
+          git fetch --no-tags --depth=1 https://github.com/leanprover-community/mathlib4.git c44e0c8ee63ca166450922a373c7409c5d26b00b
+          git checkout --detach FETCH_HEAD
+          echo '5c6421b650bc87a2427a892a39e5522dc44543ca4ac1bd6e9f08d536c044a752  lake-manifest.json' | sha256sum --check
+          echo '71b16dbbeb8d3d459ee906003f5404eef62a5435e3cd1b154824ecc08155a321  lakefile.lean' | sha256sum --check
+          lake exe cache get Mathlib/Data/Nat/Prime/Infinite.lean
+      - name: Recompile the upstream proof and check the exact target
+        run: |
+          set -euo pipefail
+          python3 -I tools/mathlib_replay.py --replay "$RUNNER_TEMP/mathlib" | tee "$RUNNER_TEMP/primes.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: prime-log-${{ matrix.repeat }}
+          path: ${{ runner.temp }}/primes.log
+          if-no-files-found: error
+          retention-days: 30
