@@ -1,6 +1,6 @@
 # Finish Math Responsibly
 
-[**Explore the public index**](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/) · [Two-minute tour](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#demo) · [Run a verification](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html) · [Roadmap and limitations](ROADMAP.md)
+[**Explore the public index**](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/) · [Research archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html) · [Two-minute tour](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#demo) · [Run a verification](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html) · [Roadmap and limitations](ROADMAP.md)
 
 **An open public record of mathematical questions, evidence and corrections.** Follow a conjecture from its original formulation through failed approaches, partial results, competing claims and independent checks. See who did the work, what changed, and which questions remain.
 
@@ -18,6 +18,12 @@ Free to read, download, contribute to and fork. No advertising, paid ranking or 
 **Try a contested case.** [Near-isometries of the cube](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/mo-172723) has two different assessments of its formal statement. Move a diagonal through the matrix, check 65,536 inputs in your browser and [reproduce the result in Python](docs/CUBE.md). Both reviews stay visible.
 
 See the [release checks](docs/PUBLIC-QA.md), [conflict queue format](docs/TRIAGE.md) and [reproducible research briefs](docs/BRIEFS.md).
+
+## Follow public research
+
+The [archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html) indexes every tracked path on [blakestone-x/math](https://github.com/blakestone-x/math) main and keeps earlier paths in the [archive history](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=archived). Browse [new commits](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=changes), [manuscripts](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=pdf), [Lean files](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=lean) and [proof sources](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=proof). Read an [Erdős #616 partial result](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?file=Erdos-616-rank-31%2FREADME.md) or follow [a correction to credit](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?file=notes%2FMath_Proofs_Batch10_correction_2026-11-27.md).
+
+Each entry preserves a source link and SHA-256. The [import workflow](.github/workflows/math-feed.yml) checks for updates every 15 minutes, subject to GitHub scheduling. Source claims stay separate from locally verified results. See [reproduction instructions and licensing](docs/MATH-ARCHIVE.md).
 
 ## What counts as evidence
 

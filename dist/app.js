@@ -259,8 +259,10 @@ function renderIndex(params,page) {
     $('#filter').innerHTML=icon('filter')+' Filters'+(active?' ('+active+')':'');
     area.innerHTML=`<div class="meta"><div class="flex"><span role="status">${num(result.length)} ${result.length===1?'record':'records'}</span>${q.value||active?'<a href="#index">Clear filters</a>':'<span class="extra">·</span><a class="extra" href="#coverage">Snapshot '+fmt(manifest.synced)+'</a>'}</div>
       <div class="flex"><a class="flex" href="#demo">${icon('book')} Guided tour</a><button class="icon" title="Export filtered records" aria-label="Export filtered records" id="export">${icon('download')}</button></div></div>
+      <div id="archiveMatches"></div>
       ${table(result.slice(20*(n-1),20*n),tab==='saved'&&!saved.size?'Your reading list is empty.':undefined)}
       ${max>1?`<div class="row pagination"><span class="small">Page ${num(n)} of ${num(max)}</span><div class="flex"><button id="prev" ${n<=1?'disabled':''}>Previous</button><button id="next" ${n>=max?'disabled':''}>Next</button></div></div>`:''}`;
+    if(tab==='all'&&q.value.trim()&&!active) FmrMathRelated.search($('#archiveMatches'),q.value);
     $('#export').onclick=()=>download({revision:manifest.revision,license:doc('NOTICE.md'),records:result},'fmr-'+tab+'.json');
     if(max>1)for(const [b,dir] of [['#prev',-1],['#next',1]])$(b).onclick=()=>{redraw(n+dir);$('.query').scrollIntoView();q.focus({preventScroll:true});};
   }
@@ -342,6 +344,7 @@ function recordPage(r) {
     ${d?block('What we know',`<p>${tex(d.progress)}</p><h3>Scope and remaining questions</h3><p>${tex(d.remaining)}</p>${special?'<p><a href="verify.html">Replay the finite certificate</a></p>':''}`)+block('Research history',timeline(d.timeline)) :''}
     ${r.id==='mo-172723'?block('Test the diagonal bound',FmrCube.html()+'<div class="flex"><a class="btn" href="triage.html?problem=mo-172723">Compare the reports</a>'+href(doc('docs/CUBE.md'),'Read the argument','btn')+href(doc('tools/cube.py'),'Check with Python','btn')+'</div>'):''}
     ${block('Connections',graph(r,rel)+(d?`<div class="flex"><a class="btn" href="atlas.html#p/${enc(r.id)}">Explore the atlas</a><a class="btn" href="history.html?problem=${enc(r.id)}">Compare histories</a></div>`:''))}
+    <div id="linkedMath"></div>
     ${FmrCredit.problem(r.id)}
     ${block('Research activity',activity.length?entries(activity.map(eventCard)):'<p>No local research notes have been recorded. Share an obstacle, a failed approach or a request for collaboration.</p>'+href(issue('research',r),'Share research','btn'))}
     ${block('Claims and reviews',(claims.length?entries(claims.map(claimCard)):'<p>No claims in the local ledger. Check open issues for submissions awaiting intake.</p>')+`<div class="flex">${href(issue('proof',r),'Submit a result','btn')}${`<a class="btn" href="submit.html?problem=${enc(r.id)}">Prepare a receipt</a>`}${href(project+'/issues?q='+enc('is:issue "'+r.id+'"'),'Find submissions')}</div>`)}
@@ -354,6 +357,7 @@ function recordPage(r) {
     ${block('Record history',(changes.length?timeline(changes):'<p>No recorded changes since intake.</p>')+`<p>${href(project+'/commits/main/dist/catalog.json.gz','All catalog editions')}</p>`)}
     ${block('Corrections',`<p>Flag missing credit, a mistranslation or a gap in the proof. Earlier versions stay in the record.</p>${href(issue('correction',r),'Request correction','btn')}`)}
     </aside></div>`;
+  FmrMathRelated.problem($('#linkedMath'),r.id);
   if(r.id==='mo-172723') FmrCube.bind();
   $('#action').onclick=()=>contribute(r);
   $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copied');}catch{showDialog('Permanent link','<p class="hash">'+esc(location.href)+'</p>');}};

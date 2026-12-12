@@ -46,3 +46,9 @@ dialog{width:min(510px,94%);background:var(--bg);color:var(--ink);padding:28px;b
 }
 @media(max-width:375px){.index-app .bar .actions a[href="#saved"]{display:none}}
 .bar nav a:focus-visible{outline-offset:-3px}.filters label,.select{min-width:0}
+.related-folder,.research-match{display:flex;gap:5px 20px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;font-size:.93rem;overflow-wrap:anywhere}
+.related-folder{padding:12px 0;border-bottom:1px solid var(--line)}
+.related-folder a:first-child{color:var(--ink);font:550 1.14rem/1.4 var(--serif)}
+.research-match{background:var(--pale);padding:14px 16px;margin-bottom:15px;border-left:3px solid var(--accent)}
+.research-match a:first-child{font-weight:550}
+@media(min-width:901px) and (max-width:1250px){.index-app .bar{gap:12px}.index-app nav{gap:14px}.index-app .bar nav a{font-size:.86rem}.index-app .bar .brand{font-size:1.15rem}}

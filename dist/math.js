@@ -1,0 +1,262 @@
+'use strict';
+(() => {
+  const {load,latest,norm,pathURL,count}=window.FmrArchive;
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const n=v=>Number(v).toLocaleString('en-US');
+  const date=(t,time=false)=>new Date(t*1000).toLocaleString('en-US',{dateStyle:'medium',...time?{timeStyle:'short'}:{},timeZone:'UTC'})+(time?' UTC':'');
+  const root='https://github.com/blakestone-x/math';
+  const home='https://github.com/blakestone-x/Finish-Math-Responsibly';
+  const query=()=>Object.fromEntries(new URLSearchParams(location.search));
+  const url=p=>'math.html?'+new URLSearchParams(Object.entries(p).filter(([,v])=>v!=null));
+  const a=(h,t,cls='')=>'<a class="'+cls+'" href="'+esc(h)+'" rel="noreferrer">'+esc(t)+'</a>';
+  const fileUrl=path=>url({file:path});
+  const groupUrl=folder=>url({folder});
+  const fileLink=(file,label='View on GitHub',cls='')=>a(root+'/blob/'+file.rev+'/'+pathURL(file.path),label,cls);
+  const short=path=>path.split('/').at(-1);
+  const bytes=size=>size<1024?size+' B':size<1048576?Math.ceil(size/1024)+' KB':(size/1048576).toFixed(1)+' MB';
+  function docName(f){
+    if(f.title)return f.title;
+    if(f.ext==='pdf'){
+      const text=data.paths.get(f.path.slice(0,-4)+'.tex');
+      if(text?.title&&text.title.length<130&&!/[{}\\]/.test(text.title))return text.title;
+      const title=data.groups.get(f.folder)?.title;
+      if(title&&/^(proof|paper|manuscript|main|result)\.pdf$/i.test(short(f.path)))return title;
+      const dir=f.path.split('/').at(-2);
+      return (dir?dir.replaceAll('-',' ')+' · ':'')+short(f.path);
+    }
+    return short(f.path);
+  }
+  const isProof=f=>f.ext==='tex'||(f.ext==='md'&&/(proof|theorem|manuscript|argument|proposition|lemma)/i.test(short(f.path)));
+  const isText=f=>['md','txt','lean','tex'].includes(f.ext);
+  const isRecord=f=>f.path.startsWith('notes/')||f.ext==='md';
+  const categories=[
+    ['projects','Projects'],['changes','Updates'],['pdf','Papers · PDF'],['proof','Proof sources'],
+    ['lean','Lean'],['notes','Notes'],['all','All files'],['archived','Archived']
+  ];
+  const filters={pdf:f=>f.ext==='pdf',proof:isProof,lean:f=>f.ext==='lean',notes:isRecord,
+    archived:f=>f.removed,all:()=>true};
+  let data,ready=false,paused=false;
+  let mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  try{const stored=JSON.parse(localStorage.getItem('fmr-theme'));if(['dark','light'].includes(stored))mode=stored;}catch{}
+  function theme(){ document.documentElement.dataset.theme=mode;$('theme').textContent=mode==='dark'?'Light mode':'Dark mode'; }
+  $('theme').onclick=()=>{mode=mode==='dark'?'light':'dark';theme();try{localStorage.setItem('fmr-theme',JSON.stringify(mode));}catch{}};
+  theme();
+  function header(title,subtitle) {
+    $('title').textContent=title;
+    $('subtitle').textContent=subtitle;
+    document.title=title+' · Finish Math Responsibly';
+  }
+  function revision(index){
+    const [oid,t]=data.commits[index];
+    return a(root+'/commit/'+oid,oid.slice(0,9),'ar-code')+' · '+date(t,true);
+  }
+  function labels(group){
+    return group.signals.length?'<p class="ar-signals"><span>In the source</span> '+group.signals.map(esc).join(' · ')+'</p>':'';
+  }
+  function byline(c){
+    if(!c?.related.length)return '';
+    return '<section><h2>Related problems</h2><p>These records share an identifier. Compare the full statements before drawing conclusions.</p><div class="ar-stack">'+c.related.map(id=>a('./#p/'+encodeURIComponent(id),id,'ar-code')).join('')+'</div></section>';
+  }
+  function fmtNumber(f){
+    if(f.removed)return 'Archived';
+    return f.ext.length<=8?esc(f.ext.toUpperCase()):'File';
+  }
+  function row(f) {
+    const title=docName(f);
+    return '<article class="ar-row"><span class="ar-filetype">'+fmtNumber(f)+'</span><div><h3>'+
+      a(fileUrl(f.path),title)+'</h3><p class="ar-code">'+esc(f.path)+'</p></div><div class="ar-end">'+
+      date(data.commits[f.latest][1])+'<span>'+bytes(f.size)+'</span>'+'</div></article>';
+  }
+  function project(c){
+    const pdf=c.files.filter(f=>f.ext==='pdf'),lean=c.files.filter(f=>f.ext==='lean');
+    const links=[c.entry?a(fileUrl(c.entry),'Read overview'):'',pdf.length?a(url({folder:c.folder,tab:'pdf'}),n(pdf.length)+(pdf.length===1?' PDF':' PDFs')):'',
+      lean.length?a(url({folder:c.folder,tab:'lean'}),n(lean.length)+' Lean'):'',a(groupUrl(c.folder),n(c.files.length)+' files')].filter(Boolean);
+    return '<article class="ar-project"><div class="ar-date"><span class="ar-code">'+esc(c.folder||'Repository root')+'</span><span>'+date(data.commits[c.latest][1])+'</span></div>'+
+      '<h2>'+a(groupUrl(c.folder),c.title)+'</h2>'+(c.summary?'<p class="ar-quote"><span>Source excerpt</span> '+esc(c.summary)+'</p>':'')+
+      '<div class="flex ar-quick">'+links.join('')+'</div></article>';
+  }
+  function update(i) {
+    const [oid,,subject]=data.commits[i], changes=data.changes[i];
+    const sorted=changes.slice().sort((a,b)=>Number(isText(b.item))-Number(isText(a.item))||Number(b.item.ext==='md')-Number(a.item.ext==='md'));
+    const entry=({item,deleted})=>'<div class="ar-change">'+(deleted?'Removed · ':'')+a(fileUrl(item.path),item.path)+'</div>';
+    return '<article class="ar-project"><p class="ar-date">'+revision(i)+'</p><h2>'+a(root+'/commit/'+oid,subject||'Source revision')+'</h2>'+
+      sorted.slice(0,3).map(entry).join('')+(sorted.length>3?'<details><summary>'+n(sorted.length-3)+' more files</summary>'+sorted.slice(3).map(entry).join('')+'</details>':'')+'</article>';
+  }
+  function sidebar(c) {
+    if(c) return '<aside class="ar-side">'+(c.entry?'<section><h2>From the authors</h2><p>'+esc(c.summary)+'</p>'+
+      labels(c)+a(fileUrl(c.entry),'Read the full entry','btn')+'</section>':'')+byline(c)+
+      '<section><h2>Source directory</h2>'+a(root+'/tree/'+data.meta.revision+'/'+pathURL(c.folder),c.folder||'Repository root','ar-code')+'</section></aside>';
+    const picks=[
+      ['Erdos-616-rank-31/README.md','Erdős #616','Read a partial result and its remaining gap.'],
+      ['notes/Math_Proofs_Batch10_correction_2026-11-27.md','A correction to priority','See how a prior paper changed credit for A211417.'],
+      ['A000033/README.md','Three ménage sequences','Compare an OEIS conjecture with its Lean formulation.']
+    ].filter(([path])=>data.paths.has(path));
+    return '<aside class="ar-side"><section><h2>Start reading</h2>'+picks.map(([p,t,s])=>'<div class="ar-choice"><h3>'+a(fileUrl(p),t)+'</h3><p>'+s+'</p></div>').join('')+'</section>'+
+      '<section><h2>Source record</h2><div class="ar-stack">'+[['README.md','Project overview'],['SCOREBOARD.md','Research scoreboard'],['RESEARCH_PLAN.md','Research plan']].filter(([p])=>data.paths.has(p)).map(([p,t])=>a(fileUrl(p),t)).join('')+'</div></section></aside>';
+  }
+
+
+  function viewFile(f){
+    const c=data.groups.get(f.folder);
+    const q=f.path;
+    const github=root+'/blob/'+f.rev+'/'+pathURL(q);
+    const title=docName(f);
+    header(title, f.removed?'Archived source · Removed from main. The last available version is linked below.':q);
+    const versions=f.edits.map(i=>{
+      const j=count(i),[oid,,subject]=data.commits[j];
+      return '<li><div>'+revision(j)+'</div><p>'+esc(subject)+'</p>'+
+        (i<0?'Deleted at this revision':a(root+'/blob/'+oid+'/'+pathURL(q),'View this version'))+'</li>';
+    });
+    const nearby=c?.files.filter(x=>x.path!==q&&x.path.slice(0,x.path.lastIndexOf('/')+1)===q.slice(0,q.lastIndexOf('/')+1))
+      .filter(x=>isText(x)||x.ext==='pdf').sort((a,b)=>Number(b.ext==='pdf')-Number(a.ext==='pdf')).slice(0,8)||[];
+    const read=isText(f)?'<div id="reader"></div>':
+      '<section class="ar-asset"><div class="ar-glyph" aria-hidden="true">'+fmtNumber(f)+'</div><div><h2>'+esc(short(q))+'</h2><p>'+
+      (f.ext==='pdf'?'Open the manuscript at its exact source revision.':'Inspect this supporting file on GitHub. No program will run here.')+
+      '</p><div class="flex">'+fileLink(f,f.ext==='pdf'?'Read PDF on GitHub':'Open file on GitHub','btn primary')+
+      (f.ext==='pdf'?'<button id="getPdf">Check PDF digest</button><span role="status" id="pdfStatus"></span>':'')+'</div></div></section>';
+    const review=c?.related.length===1?a('submit.html?problem='+encodeURIComponent(c.related[0]),'Prepare a review receipt'):'';
+    $('work').innerHTML='<div class="ar-trail">'+a('math.html','Research archive')+(c?' / '+a(groupUrl(c.folder),c.folder||'Repository root'):'')+'</div>'+
+      '<div class="ar-grid"><div>'+read+
+      '<section class="ar-log"><h2>File history</h2><ol>'+versions.join('')+'</ol></section></div>'+
+      '<aside class="ar-side"><section><h2>How to cite</h2><p>Credit the authors listed in the source. Include the revision and digest with your citation.</p>'+
+      '<p class="ar-code">'+bytes(f.size)+' · SHA-256</p><code class="ar-hash">'+f.sha256+'</code><div class="ar-stack">'+
+      a(github,'Pinned source')+'<button id="copy" class="btn">Copy reference</button><span role="status" id="copied"></span></div></section>'+
+      (nearby.length?'<section><h2>Alongside this file</h2><div class="ar-stack">'+nearby.map(x=>a(fileUrl(x.path),short(x.path))).join('')+'</div></section>':'')+
+      byline(c)+'<section><h2>Review and credit</h2><div class="ar-stack">'+review+
+      a(home+'/issues/new?'+new URLSearchParams({template:'correction.yml',source:github,title:'Research archive · '+short(q)}),'Report a correction')+
+      a('./#methods','Verification criteria')+'</div></section></aside></div>';
+    $('copy').onclick=async()=>{
+      const text=[title, 'blakestone-x/math · '+q, github, 'SHA-256 '+f.sha256].join('\n');
+      try{await navigator.clipboard.writeText(text);$('copied').textContent='Reference copied.';}
+      catch{$('copied').textContent=text;}
+    };
+    if($('getPdf'))$('getPdf').onclick=async e=>{
+      const button=e.currentTarget, note=$('pdfStatus');
+      button.disabled=true;
+      note.textContent='Checking file bytes…';
+      try {
+        const bytes=await window.FmrPaper.pdf({revision:f.rev,path:q,size:f.size,sha256:f.sha256});
+        if(!note.isConnected)return;
+        const download=document.createElement('a');
+        download.download=short(q);
+        download.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+        download.textContent='Download checked PDF';
+        download.className='btn';
+        button.replaceWith(download);
+        note.textContent='SHA-256 matches the archive. This check covers the file bytes only.';
+        const observer=new MutationObserver(()=>{
+          if(!download.isConnected){URL.revokeObjectURL(download.href);observer.disconnect();}
+        });
+        observer.observe($('work'),{childList:true});
+      }catch{
+        button.disabled=false;
+        note.textContent='The PDF could not be checked. See the pinned source for details.';
+      }
+    };
+    if(isText(f))window.FmrPaper.open($('reader'),{revision:f.rev,path:q,size:f.size,sha256:f.sha256});
+  }
+  function listing(p,c) {
+    const selected=c?categories.filter(([id])=>!['projects','changes','archived'].includes(id)):categories;
+    const tab=selected.find(([id])=>id===p.tab)?.[0] || (c?'all':'projects');
+    const base=c?{folder:c.folder}:{};
+    const scope=c?c.files:data.files;
+    const views=id=>id==='projects'?data.cards:id==='changes'?data.commits:
+      scope.filter(f=>f.removed===(id==='archived')&&filters[id](f));
+    const list=views(tab);
+    const heading=c?c.title:'Research archive';
+    header(heading,c?'Files from '+(c.folder||'the repository root')+' · Last changed '+date(data.commits[c.latest][1]):
+      n(data.meta.counts.active)+' files from '+n(data.meta.counts.folders)+' directories. Explore proposed results, code and corrections.');
+    const nav=selected.map(([id,t])=>a(url({...base,tab:id,q:p.q||null}),t+'  '+n(views(id).length),id===tab?'selected':'')).join('');
+    const link=c?'<div class="ar-trail">'+a('math.html','Research archive')+' / '+esc(c.folder||'Repository root')+'</div>':'';
+    $('work').innerHTML=link+'<div class="ar-tools"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="M16 16l5 5"/></svg>'+
+      '<input id="find" type="search" aria-label="Search research" placeholder="Search titles, files or problem IDs" autocomplete="off" value="'+esc(p.q)+'"></label>'+
+      '<select aria-label="Sort research" id="sort"><option value="new">Recently updated</option><option value="name">Title A–Z</option><option value="old">Oldest update</option></select></div>'+
+      '<nav aria-label="Archive views" id="views" class="ar-tabs">'+nav+'</nav><div class="ar-grid"><div><div id="result" role="status"></div><div id="listing"></div></div>'+sidebar(c)+'</div>';
+    const q=$('find'), sort=$('sort');
+    if(['old','name'].includes(p.sort))sort.value=p.sort;
+    const pagesize=tab==='projects'||tab==='changes'?12:30;
+    function refresh(page=1,replace=true) {
+      const terms=norm(q.value).split(' ').filter(Boolean);
+      let result;
+      const matches=text=>terms.every(term=>text.includes(term));
+      if(tab==='changes'){
+        result=list.map((_,i)=>i).filter(i=>matches(norm(list[i][0]+' '+list[i][2])+' '+data.changes[i].map(e=>e.item.index).join(' ')));
+      } else if(tab==='projects'){
+        result=list.filter(g=>matches(g.index) || g.files.some(f=>matches(f.index)));
+      } else result=list.filter(f=>matches(f.index) || matches(data.groups.get(f.folder)?.index||''));
+      if(sort.value==='old')result.reverse();
+      if(sort.value==='name'){
+        const key=x=>tab==='changes'?list[x][2]:x.title||x.path;
+        result.sort((a,b)=>key(a).localeCompare(key(b)));
+      }
+      const pages=Math.max(1,Math.ceil(result.length/pagesize));
+      page=Math.max(1,Math.min(pages,Number.parseInt(page,10)||1));
+      const args={...base,tab,q:q.value||null,sort:sort.value==='new'?null:sort.value,page:page===1?null:page};
+      if(replace)history.replaceState(null,'',url(args));
+      document.querySelectorAll('#views a').forEach((anchor,i)=>{
+        anchor.href=url({...args,tab:selected[i][0],page:null});
+        if(selected[i][0]===tab)anchor.setAttribute('aria-current','page');
+      });
+      const label=tab==='projects'?'group':tab==='changes'?'update':'file';
+      $('result').textContent=n(result.length)+' '+label+(result.length===1?'':'s')+(q.value?' matching “'+q.value+'”':'')+(pages>1?' · Page '+n(page)+' of '+n(pages):'');
+      const show=tab==='projects'?project:tab==='changes'?update:row;
+      const html=result.slice((page-1)*pagesize,page*pagesize).map(show).join('');
+      $('listing').innerHTML=(html||'<p class="ar-no">No matches here. '+a(url({tab:'all',q:q.value}),'Search all files')+' or '+a('math.html','reset filters')+'.</p>')+
+        '<div class="flex ar-pager">'+(page>1?a(url({...args,page:page-1}),'Previous page','btn'):'')+
+        (page<pages?a(url({...args,page:page+1}),'Next page','btn'):'')+'</div>';
+    }
+    q.oninput=sort.onchange=()=>{paused=true;refresh();};
+    refresh(p.page,false);
+    const active=$('views').querySelector('[aria-current]');
+    if(active)$('views').scrollLeft=Math.max(0,active.offsetLeft-$('views').offsetLeft-14);
+  }
+
+  function render(){
+    const p=query();
+    paused=false;
+    $('version').innerHTML=revision(0);
+    $('manifest').href=data.base+'math-feed.json';
+    $('compressed').href=data.base+'math-feed.json.gz';
+    if(p.file&&data.paths.has(p.file))viewFile(data.paths.get(p.file));
+    else if(p.file || (p.folder!==undefined&&!data.groups.has(p.folder))){
+      $('work').innerHTML='<p class="ar-no">'+(ready?'No matching item in this edition. '+a('math.html','Browse the archive'):'Checking the latest edition for this item…')+'</p>';
+    }else listing(p,data.groups.get(p.folder));
+  }
+  addEventListener('popstate',()=>{if(data)render();});
+  document.addEventListener('click',e=>{
+    const link=e.target.closest('a');
+    if(!link || e.button || e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||
+       link.origin!==location.origin||link.pathname!==location.pathname||!data)return;
+    e.preventDefault();
+    history.pushState(null,'',link.href);
+    render();scrollTo(0,0);$('content').focus({preventScroll:true});
+  });
+  async function run(){
+    data=await load();
+    render();
+    try{
+      const next=await latest();
+      ready=true;
+      if(next!==data){
+        if(paused||document.activeElement?.matches('input,select,button')||
+           (query().file && data.paths.has(query().file) && data.paths.get(query().file)?.sha256!==next.paths.get(query().file)?.sha256)){
+          $('sync').innerHTML='A newer edition is available. <button id="refresh">Load updated archive</button>';
+          $('refresh').onclick=()=>{data=next;render();$('sync').textContent='Showing the newer GitHub edition.';};
+          return;
+        }
+        data=next;
+        render();
+      }
+      $('sync').textContent='Checked against the public GitHub index. The scheduled import checks main every 15 minutes. GitHub may delay runs.';
+    }catch{
+      ready=true;
+      $('sync').textContent='Showing the bundled edition. A newer GitHub snapshot could not be confirmed.';
+      if(query().file&&!data.paths.has(query().file)||query().folder!==undefined&&!data.groups.has(query().folder))render();
+    }
+  }
+  run().catch(()=>{
+    $('work').innerHTML='<p class="ar-no">The archive did not load or pass its integrity checks. '+a(root,'Browse the public source')+' or reload to retry.</p>';
+    $('sync').textContent='Archive check unavailable.';
+  });
+})();

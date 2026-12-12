@@ -35,3 +35,9 @@ The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../di
 - If an account lookup fails, inspect the event number and check for a rename, deletion, reassignment or service interruption. Preserve the prior ledger and release. Never substitute the ID of a new login holder. Retry transient failures. Persistent discrepancies need public review and currently block the refresh.
 - If a receipt was edited or removed, investigate the original evidence and publish a correction. Preserve prior events. Do not disable the online checks to make a run pass. If a source or the GitHub API is unavailable, retry after recovery. A failed build leaves the last generated snapshot in place.
 - If another commit reached `main` first, the push can fail. Run a fresh build from the new head. Never force the old result over newer work.
+
+## Public research archive
+
+The independent [math importer](../.github/workflows/math-feed.yml) checks [public math/main](https://github.com/blakestone-x/math) every quarter-hour. It publishes just the archive manifest and compressed body. A changed source license or rewritten main requires review. Catalog refreshes check for competing commits before publishing and can build on a newer math-only edition. A concurrent change outside the two archive files supersedes a pending catalog publication. Inspect both job conclusions and the published revisions.
+
+The reader starts with the bundled snapshot and fetches the published archive directly. It can adopt a newer edition only after checking the digest, structure and branch history. Hosting a new UI does not require a source change. A new archive edition can reach existing browsers on reload without a site deployment. Run the [archive checks](MATH-ARCHIVE.md) when mirroring a release.
