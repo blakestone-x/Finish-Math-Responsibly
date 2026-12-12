@@ -1,2 +1,47 @@
-# Finish-Math-Responsibly
-An ad-free, open index of mathematical problems, proof evidence and independent reviews. Track credit, challenges and corrections in public.
+# Finish Math Responsibly
+
+**An open public record of mathematical questions, evidence and corrections.** Follow a conjecture from its original formulation through failed approaches, partial results, competing claims and independent checks. See who did the work, what changed, and which questions remain.
+
+A title can hide two different theorems. For example, [Lander and Parkin’s counterexample](https://doi.org/10.1090/S0002-9904-1966-11654-3) uses four fifth powers. The [linked Lean problem](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Wikipedia/EulerSumOfPowers.lean#L39-L41) starts at exponent six. That single change explains why a famous counterexample and an open problem can share a name. [Reproduce the bounded search](docs/CERTIFICATE.md).
+
+Free to read, download, contribute to and fork. No advertising, paid ranking or preferred model providers. Browsing is anonymous. Public submissions use a GitHub account. [Our commitments](PRINCIPLES.md) · [Contribute](CONTRIBUTING.md) · [Challenge a record](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml)
+
+## What counts as evidence
+
+| Question | Start here |
+| --- | --- |
+| What is the exact statement and where did it come from? | [Catalog and source coverage](docs/SOURCES.md) · [Data schema](docs/SCHEMA.md) · [Coverage audit](docs/AUDIT.md) |
+| Does a formal file exist? Did the statement change? | [Independent Formal Conjectures inventory](docs/FORMAL-INDEX.md) · [Current path comparison](dist/formal-index.json) |
+| Was the result checked? | [Review criteria](docs/REVIEWS.md) · [Public ledger](ledger/events.jsonl) · [Formal evidence packets](docs/ATTESTATIONS.md) |
+| Who contributed and how can the record be corrected? | [Historical credits](docs/CREDIT-REGISTRY.md) · [Attribution](docs/ATTRIBUTION.md) · [Governance and appeals](GOVERNANCE.md) |
+| Can another team reproduce it? | [Lean 4 replay](docs/FORMAL.md) · [Ramsey certificate](docs/COMPUTATION.md) · [Review simulation](docs/QA.md) |
+
+An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
+
+## Run the checks
+
+Use Python 3.11 or later and Node.js 22 or later. The offline checks use the standard library. Install `jsonschema` to run optional schema checks. Only the separate compiler replay needs Lean.
+
+```sh
+git clone https://github.com/blakestone-x/Finish-Math-Responsibly.git
+cd Finish-Math-Responsibly
+python3 -m unittest discover -s tests
+node --test tests/*.test.cjs
+python3 -I tools/audit.py
+python3 -I tools/formal_index.py --reuse --check
+python3 -I tools/credit.py
+python3 -I tools/formal.py --check formal/receipt.json
+python3 -I tools/certificate.py
+python3 -I tools/euler.py --check dist/certificate.json
+python3 tools/walkthrough.py
+```
+
+The saved Lean transcript check validates the receipt. [Run the compiler](docs/FORMAL.md) to repeat the proof check. Never execute untrusted submissions on a workstation or privileged runner.
+
+## Build on the record
+
+Use the [versioned read API and exports](docs/API.md) or start a local API with `python3 tools/api.py`. Record the Git commit and [manifest](dist/manifest.json) when citing an edition. [Architecture](docs/ARCHITECTURE.md) · [Refresh and CI](docs/AUTOMATION.md) · [Agents](docs/AGENTS.md) · [GitHub Actions](https://github.com/blakestone-x/Finish-Math-Responsibly/actions)
+
+**Development status.** Coverage is partial. The index includes variants, exercises, open questions, settled results and unassessed metadata. The initial published snapshot has 62,810 records. Counts measure records, including duplicates of mathematical ideas across sources. Many entries are links with little history. A selective editorial guide has no authority to certify priority or correctness. The public review walkthrough uses a labeled fixture. Operating a trusted service still requires independent maintainers, human moderation, archival mirrors and an isolated verification service.
+
+Original software uses the [MIT license](LICENSE). Upstream content retains its own rights and attribution requirements. See [source notices](NOTICE.md), [privacy](PRIVACY.md) and [community conduct](CODE_OF_CONDUCT.md).

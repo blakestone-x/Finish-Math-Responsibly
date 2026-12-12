@@ -1,0 +1,1466 @@
+{
+  "schema": 1,
+  "events": [
+    {
+      "id": "goldbach-binary-correspondence",
+      "type": "record",
+      "problem": "GoldbachConjecture.goldbach",
+      "recorded": "2026-12-12",
+      "date": "1742",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/1312.7748v1",
+      "note": "Helfgott traces both questions to this exchange. The modern formulation may differ from the wording in the letters.",
+      "contributions": [
+        {
+          "name": "Christian Goldbach",
+          "role": "proposer",
+          "contribution": "Correspondence that gave rise to the binary Goldbach question.",
+          "source": "Helfgott, arXiv:1312.7748v1, abstract."
+        },
+        {
+          "name": "Leonhard Euler",
+          "role": "proposer",
+          "contribution": "Correspondence that gave rise to the binary Goldbach question.",
+          "source": "Helfgott, arXiv:1312.7748v1, abstract."
+        }
+      ]
+    },
+    {
+      "id": "goldbach-ternary-correspondence",
+      "type": "record",
+      "problem": "TernaryGoldbachConjecture.ternaryGoldbach",
+      "recorded": "2026-12-12",
+      "date": "1742",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/1312.7748v1",
+      "note": "Helfgott traces both questions to this exchange. The modern formulation may differ from the wording in the letters.",
+      "contributions": [
+        {
+          "name": "Christian Goldbach",
+          "role": "proposer",
+          "contribution": "Correspondence that gave rise to the ternary Goldbach question.",
+          "source": "Helfgott, arXiv:1312.7748v1, abstract."
+        },
+        {
+          "name": "Leonhard Euler",
+          "role": "proposer",
+          "contribution": "Correspondence that gave rise to the ternary Goldbach question.",
+          "source": "Helfgott, arXiv:1312.7748v1, abstract."
+        }
+      ]
+    },
+    {
+      "id": "chen-even-integers",
+      "type": "record",
+      "problem": "GoldbachConjecture.goldbach",
+      "recorded": "2026-12-12",
+      "date": "1973",
+      "basis": "primary",
+      "evidence": "https://doi.org/10.1360/YA1973-16-2-157",
+      "note": "The date identifies the full paper. The second summand may be composite.",
+      "contributions": [
+        {
+          "name": "Chen Jingrun",
+          "role": "partial_result",
+          "contribution": "Showed that large enough even integers are sums of a prime and a number with at most two prime factors.",
+          "source": "Scientia Sinica 16 (1973), pp. 157–176."
+        }
+      ]
+    },
+    {
+      "id": "goldbach-even-computation",
+      "type": "record",
+      "problem": "GoldbachConjecture.goldbach",
+      "recorded": "2026-12-12",
+      "date": "2013-11-18",
+      "basis": "primary",
+      "evidence": "https://www.ams.org/mcom/2014-83-288/S0025-5718-2013-02787-1/S0025-5718-2013-02787-1.pdf",
+      "note": "The date is online publication. The print issue appeared in 2014. The computation has a finite bound.",
+      "contributions": [
+        {
+          "name": "Tomás Oliveira e Silva",
+          "role": "computation",
+          "contribution": "Coauthored the finite verification of binary Goldbach through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        },
+        {
+          "name": "Siegfried Herzog",
+          "role": "computation",
+          "contribution": "Coauthored the finite verification of binary Goldbach through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        },
+        {
+          "name": "Silvio Pardi",
+          "role": "computation",
+          "contribution": "Coauthored the finite verification of binary Goldbach through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        }
+      ]
+    },
+    {
+      "id": "vinogradov-ternary",
+      "type": "record",
+      "problem": "TernaryGoldbachConjecture.ternaryGoldbach",
+      "recorded": "2026-12-12",
+      "date": "1937",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/1312.7748#page=2",
+      "note": "The cited account leaves a large range of smaller integers to check.",
+      "contributions": [
+        {
+          "name": "Ivan Vinogradov",
+          "role": "partial_result",
+          "contribution": "Proved a three-prime representation for every sufficiently large odd integer.",
+          "source": "Helfgott, arXiv:1312.7748v2, p. 2 and reference Vin37."
+        }
+      ]
+    },
+    {
+      "id": "ternary-finite-check",
+      "type": "record",
+      "problem": "TernaryGoldbachConjecture.ternaryGoldbach",
+      "recorded": "2026-12-12",
+      "date": "2013-05-14",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1305.3062v1",
+      "note": "The dated preprint covers the finite range used alongside the later analytic argument.",
+      "contributions": [
+        {
+          "name": "Harald Helfgott",
+          "role": "computation",
+          "contribution": "Coauthored the verification of ternary Goldbach through more than 8.875 × 10³⁰.",
+          "source": "H. A. Helfgott and D. J. Platt, arXiv:1305.3062v1."
+        },
+        {
+          "name": "David J. Platt",
+          "role": "computation",
+          "contribution": "Coauthored the verification of ternary Goldbach through more than 8.875 × 10³⁰.",
+          "source": "H. A. Helfgott and D. J. Platt, arXiv:1305.3062v1."
+        }
+      ]
+    },
+    {
+      "id": "ternary-proof",
+      "type": "record",
+      "problem": "TernaryGoldbachConjecture.ternaryGoldbach",
+      "recorded": "2026-12-12",
+      "date": "2013-12-30",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1312.7748v1",
+      "note": "This date identifies the cited preprint. The joint computation with Platt has its own entry.",
+      "contributions": [
+        {
+          "name": "Harald Helfgott",
+          "role": "proof",
+          "contribution": "Presented an argument for three primes summing to every odd integer greater than five.",
+          "source": "H. A. Helfgott, arXiv:1312.7748v1."
+        }
+      ]
+    },
+    {
+      "id": "collatz-terras",
+      "type": "record",
+      "problem": "CollatzConjecture.collatz_conjecture",
+      "recorded": "2026-12-12",
+      "date": "1976",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/1909.03562#page=2",
+      "note": "Tao credits Terras and Everett independently. The year identifies the cited paper and leaves discovery order open.",
+      "contributions": [
+        {
+          "name": "Riho Terras",
+          "role": "partial_result",
+          "contribution": "Showed that almost every starting value, in natural density, eventually falls below its initial value.",
+          "source": "Tao, arXiv:1909.03562v7, p. 2, reference [21], Acta Arithmetica 30 (1976), pp. 241–252."
+        }
+      ]
+    },
+    {
+      "id": "collatz-everett",
+      "type": "record",
+      "problem": "CollatzConjecture.collatz_conjecture",
+      "recorded": "2026-12-12",
+      "date": "1977",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/1909.03562#page=2",
+      "note": "Tao credits Terras and Everett independently. The year identifies the cited paper and leaves discovery order open.",
+      "contributions": [
+        {
+          "name": "C. J. Everett",
+          "role": "partial_result",
+          "contribution": "Showed that almost every starting value, in natural density, eventually falls below its initial value.",
+          "source": "Tao, arXiv:1909.03562v7, p. 2, reference [8], Advances in Mathematics 25 (1977), pp. 42–45."
+        }
+      ]
+    },
+    {
+      "id": "collatz-tao",
+      "type": "record",
+      "problem": "CollatzConjecture.collatz_conjecture",
+      "recorded": "2026-12-12",
+      "date": "2019-09-08",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1909.03562v1",
+      "note": "This concerns almost all starts and allows exceptions. The full conjecture requires reaching one for every start.",
+      "contributions": [
+        {
+          "name": "Terence Tao",
+          "role": "partial_result",
+          "contribution": "Proved that almost all orbits in logarithmic density descend below an arbitrarily slowly diverging bound.",
+          "source": "Tao, arXiv:1909.03562v1."
+        }
+      ]
+    },
+    {
+      "id": "cook-satisfiability",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "1971",
+      "basis": "secondary",
+      "evidence": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf#page=4",
+      "note": "Cook recounts his earlier result. The reduction convention differs from the many-one version.",
+      "contributions": [
+        {
+          "name": "Stephen Cook",
+          "role": "prior_work",
+          "contribution": "Introduced a completeness formulation covering satisfiability with polynomial-time Turing reductions.",
+          "source": "Cook, The P versus NP problem, p. 4, reference [9]."
+        }
+      ]
+    },
+    {
+      "id": "karp-reductions",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "1972",
+      "basis": "secondary",
+      "evidence": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf#page=4",
+      "note": "The date identifies the publication of the reductions.",
+      "contributions": [
+        {
+          "name": "Richard M. Karp",
+          "role": "prior_work",
+          "contribution": "Used polynomial-time many-one reductions to establish completeness of further problems.",
+          "source": "Cook, The P versus NP problem, p. 4, reference [21]."
+        }
+      ]
+    },
+    {
+      "id": "levin-search",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "1973",
+      "basis": "secondary",
+      "evidence": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf#page=4",
+      "note": "Cook describes Levin’s work as independent of Cook and Karp. The publication year gives no discovery order.",
+      "contributions": [
+        {
+          "name": "Leonid Levin",
+          "role": "prior_work",
+          "contribution": "Developed universal search problems, including satisfiability.",
+          "source": "Cook, The P versus NP problem, p. 4, reference [23]."
+        }
+      ]
+    },
+    {
+      "id": "separation-proposal",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "2010-08",
+      "basis": "secondary",
+      "evidence": "https://rjlipton.com/2010/08/12/fatal-flaws-in-deolalikars-proof/",
+      "note": "This citation documents a proposal under criticism. It carries no proof approval.",
+      "contributions": [
+        {
+          "name": "Vinay Deolalikar",
+          "role": "other",
+          "contribution": "Circulated a proposed argument for P ≠ NP.",
+          "source": "Lipton, 12 August 2010, introduction and the quoted letter."
+        }
+      ]
+    },
+    {
+      "id": "finite-model-objection",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "2010-08-12",
+      "basis": "primary",
+      "evidence": "https://rjlipton.com/2010/08/12/fatal-flaws-in-deolalikars-proof/",
+      "note": "The objections concern the version of the argument identified in the letter.",
+      "contributions": [
+        {
+          "name": "Neil Immerman",
+          "role": "gap_report",
+          "contribution": "Questioned the order-invariance and fixed-point reasoning in Deolalikar’s draft.",
+          "source": "Immerman’s letter reproduced by Lipton, 12 August 2010, section “Two Flaws?”"
+        }
+      ]
+    },
+    {
+      "id": "gillet-proposal",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "2013-10-07",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1310.1971v1",
+      "note": "The author later withdrew this proposal in version 6.",
+      "contributions": [
+        {
+          "name": "Frederic Gillet",
+          "role": "other",
+          "contribution": "Proposed a polynomial-time method for 3-SAT using flows.",
+          "source": "Gillet, arXiv:1310.1971v1."
+        }
+      ]
+    },
+    {
+      "id": "gillet-withdrawal",
+      "type": "record",
+      "problem": "ComplexityTheory.P_ne_NP",
+      "recorded": "2026-12-12",
+      "date": "2014-02-04",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1310.1971v6",
+      "note": "This credits a correction of the mathematics. The earlier proposal remains part of the public history.",
+      "contributions": [
+        {
+          "name": "Frederic Gillet",
+          "role": "correction",
+          "contribution": "Withdrew the proposed method and recorded why the general approach failed.",
+          "source": "Gillet, arXiv:1310.1971v6, comments and version history."
+        }
+      ]
+    },
+    {
+      "id": "cook-reckhow-proofs",
+      "type": "record",
+      "problem": "ComplexityTheory.NP_ne_coNP",
+      "recorded": "2026-12-12",
+      "date": "1979",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/2104.04711#page=2",
+      "note": "The survey identifies the 1979 paper. The characterization leaves the equality question open.",
+      "contributions": [
+        {
+          "name": "Stephen Cook",
+          "role": "prior_work",
+          "contribution": "Coauthored the characterization of NP = coNP by polynomially bounded propositional proof systems.",
+          "source": "Krajíček, arXiv:2104.04711v3, p. 2 and reference [7]."
+        },
+        {
+          "name": "Robert Reckhow",
+          "role": "prior_work",
+          "contribution": "Coauthored the characterization of NP = coNP by polynomially bounded propositional proof systems.",
+          "source": "Krajíček, arXiv:2104.04711v3, p. 2 and reference [7]."
+        }
+      ]
+    },
+    {
+      "id": "textbook-complement",
+      "type": "record",
+      "problem": "ComplexityTheory.coP_eq_P",
+      "recorded": "2026-12-12",
+      "date": "2009",
+      "basis": "primary",
+      "evidence": "https://assets.cambridge.org/97805214/24264/toc/9780521424264_toc.pdf",
+      "note": "The publisher’s contents identify the section. This entry credits exposition only.",
+      "contributions": [
+        {
+          "name": "Sanjeev Arora",
+          "role": "exposition",
+          "contribution": "Coauthored a textbook treatment of complexity classes including coNP.",
+          "source": "Arora and Barak, Computational Complexity, §2.6, p. 55."
+        },
+        {
+          "name": "Boaz Barak",
+          "role": "exposition",
+          "contribution": "Coauthored a textbook treatment of complexity classes including coNP.",
+          "source": "Arora and Barak, Computational Complexity, §2.6, p. 55."
+        }
+      ]
+    },
+    {
+      "id": "textbook-randomness",
+      "type": "record",
+      "problem": "ComplexityTheory.P_subset_BPP",
+      "recorded": "2026-12-12",
+      "date": "2009",
+      "basis": "primary",
+      "evidence": "https://assets.cambridge.org/97805214/24264/toc/9780521424264_toc.pdf",
+      "note": "The publisher’s contents identify the section. This entry credits exposition only.",
+      "contributions": [
+        {
+          "name": "Sanjeev Arora",
+          "role": "exposition",
+          "contribution": "Coauthored a textbook treatment of BPP and its relationship to other classes.",
+          "source": "Arora and Barak, Computational Complexity, §7.5, p. 135."
+        },
+        {
+          "name": "Boaz Barak",
+          "role": "exposition",
+          "contribution": "Coauthored a textbook treatment of BPP and its relationship to other classes.",
+          "source": "Arora and Barak, Computational Complexity, §7.5, p. 135."
+        }
+      ]
+    },
+    {
+      "id": "hardness-derandomization",
+      "type": "record",
+      "problem": "ComplexityTheory.P_eq_BPP",
+      "recorded": "2026-12-12",
+      "date": "1997",
+      "basis": "primary",
+      "evidence": "https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf",
+      "note": "The hypothesis is essential to the stated implication.",
+      "contributions": [
+        {
+          "name": "Russell Impagliazzo",
+          "role": "partial_result",
+          "contribution": "Coauthored a proof of P = BPP conditional on an exponential circuit lower bound for a problem in E.",
+          "source": "Impagliazzo and Wigderson, STOC 1997, pp. 220–229, abstract."
+        },
+        {
+          "name": "Avi Wigderson",
+          "role": "partial_result",
+          "contribution": "Coauthored a proof of P = BPP conditional on an exponential circuit lower bound for a problem in E.",
+          "source": "Impagliazzo and Wigderson, STOC 1997, pp. 220–229, abstract."
+        }
+      ]
+    },
+    {
+      "id": "prime-theorem-hadamard",
+      "type": "record",
+      "problem": "Erdos969.erdos_969.variants.prime_number_theorem",
+      "recorded": "2026-12-12",
+      "date": "1896",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/cs/0509025v1",
+      "note": "The source describes two independent proofs by Hadamard and de la Vallée Poussin. This entry concerns the variant alone.",
+      "contributions": [
+        {
+          "name": "Jacques Hadamard",
+          "role": "proof",
+          "contribution": "Proved the prime number theorem using complex analysis.",
+          "source": "Avigad et al., arXiv:cs/0509025v1, abstract."
+        }
+      ]
+    },
+    {
+      "id": "prime-theorem-vallee-poussin",
+      "type": "record",
+      "problem": "Erdos969.erdos_969.variants.prime_number_theorem",
+      "recorded": "2026-12-12",
+      "date": "1896",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/cs/0509025v1",
+      "note": "The source describes two independent proofs by Hadamard and de la Vallée Poussin. This entry concerns the variant alone.",
+      "contributions": [
+        {
+          "name": "Charles Jean de la Vallée Poussin",
+          "role": "proof",
+          "contribution": "Proved the prime number theorem using complex analysis.",
+          "source": "Avigad et al., arXiv:cs/0509025v1, abstract."
+        }
+      ]
+    },
+    {
+      "id": "prime-theorem-elementary",
+      "type": "record",
+      "problem": "Erdos969.erdos_969.variants.prime_number_theorem",
+      "recorded": "2026-12-12",
+      "date": "1948",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/cs/0509025v1",
+      "note": "The retrospective credits both mathematicians. It does not resolve the chronology of individual steps or imply joint authorship.",
+      "contributions": [
+        {
+          "name": "Atle Selberg",
+          "role": "prior_work",
+          "contribution": "Contributed to the elementary proof of the prime number theorem.",
+          "source": "Avigad et al., arXiv:cs/0509025v1, abstract."
+        },
+        {
+          "name": "Paul Erdős",
+          "role": "prior_work",
+          "contribution": "Contributed to the elementary proof of the prime number theorem.",
+          "source": "Avigad et al., arXiv:cs/0509025v1, abstract."
+        }
+      ]
+    },
+    {
+      "id": "prime-theorem-isabelle-elementary",
+      "type": "record",
+      "problem": "Erdos969.erdos_969.variants.prime_number_theorem",
+      "recorded": "2026-12-12",
+      "date": "2005-09-09",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/cs/0509025v1",
+      "note": "The date marks the preprint. This project has not replayed the external formalization.",
+      "contributions": [
+        {
+          "name": "Jeremy Avigad",
+          "role": "formalization",
+          "contribution": "Coauthored an account of the Isabelle formalization following Selberg’s proof.",
+          "source": "Avigad et al., arXiv:cs/0509025v1."
+        },
+        {
+          "name": "Kevin Donnelly",
+          "role": "formalization",
+          "contribution": "Coauthored an account of the Isabelle formalization following Selberg’s proof.",
+          "source": "Avigad et al., arXiv:cs/0509025v1."
+        },
+        {
+          "name": "David Gray",
+          "role": "formalization",
+          "contribution": "Coauthored an account of the Isabelle formalization following Selberg’s proof.",
+          "source": "Avigad et al., arXiv:cs/0509025v1."
+        },
+        {
+          "name": "Paul Raff",
+          "role": "formalization",
+          "contribution": "Coauthored an account of the Isabelle formalization following Selberg’s proof.",
+          "source": "Avigad et al., arXiv:cs/0509025v1."
+        }
+      ]
+    },
+    {
+      "id": "prime-theorem-isabelle-analytic",
+      "type": "record",
+      "problem": "Erdos969.erdos_969.variants.prime_number_theorem",
+      "recorded": "2026-12-12",
+      "date": "2018-09-19",
+      "basis": "primary",
+      "evidence": "https://isa-afp.org/entries/Prime_Number_Theorem.html",
+      "note": "The archive distinguishes earlier formal proofs from this development. The link concerns the prime number theorem variant.",
+      "contributions": [
+        {
+          "name": "Manuel Eberl",
+          "role": "formalization",
+          "contribution": "Coauthored an Isabelle formalization using an analytic argument.",
+          "source": "Archive of Formal Proofs, The Prime Number Theorem, 19 September 2018."
+        },
+        {
+          "name": "Lawrence C. Paulson",
+          "role": "formalization",
+          "contribution": "Coauthored an Isabelle formalization using an analytic argument.",
+          "source": "Archive of Formal Proofs, The Prime Number Theorem, 19 September 2018."
+        }
+      ]
+    },
+    {
+      "id": "bounded-gaps-zhang",
+      "type": "record",
+      "problem": "TwinPrimes.twin_primes",
+      "recorded": "2026-12-12",
+      "date": "2013-05-21",
+      "basis": "primary",
+      "evidence": "https://annals.math.princeton.edu/2014/179-3/p07",
+      "note": "This is the journal acceptance date. The paper appeared online on 1 May 2014. A finite bound can exceed two.",
+      "contributions": [
+        {
+          "name": "Yitang Zhang",
+          "role": "partial_result",
+          "contribution": "Proved that the lower limit of consecutive prime gaps is less than 70 million.",
+          "source": "Zhang, Annals of Mathematics 179 (2014), pp. 1121–1174, milestones."
+        }
+      ]
+    },
+    {
+      "id": "bounded-gaps-maynard",
+      "type": "record",
+      "problem": "TwinPrimes.twin_primes",
+      "recorded": "2026-12-12",
+      "date": "2013-11-19",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1311.4600v1",
+      "note": "This date identifies the preprint. The bound leaves the gap of two open.",
+      "contributions": [
+        {
+          "name": "James Maynard",
+          "role": "partial_result",
+          "contribution": "Obtained an unconditional bound of 600 for the lower limit of consecutive prime gaps.",
+          "source": "Maynard, arXiv:1311.4600v1."
+        }
+      ]
+    },
+    {
+      "id": "bounded-gaps-polymath",
+      "type": "record",
+      "problem": "TwinPrimes.twin_primes",
+      "recorded": "2026-12-12",
+      "date": "2014-07-18",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1407.4897v1",
+      "note": "The paper credits the collective. Its abstract traces earlier bounds by Zhang, the collaboration and Maynard.",
+      "contributions": [
+        {
+          "name": "D. H. J. Polymath",
+          "role": "partial_result",
+          "contribution": "Obtained an unconditional bound of 246 for the lower limit of consecutive prime gaps.",
+          "source": "D. H. J. Polymath, arXiv:1407.4897v1."
+        }
+      ]
+    },
+    {
+      "id": "abc-origins",
+      "type": "record",
+      "problem": "ABC.abc",
+      "recorded": "2026-12-12",
+      "date": "1985",
+      "basis": "secondary",
+      "evidence": "https://www.math.uni-bonn.de/people/scholze/WhyABCisStillaConjecture.pdf",
+      "note": "This retrospective attributes the question to both mathematicians. The year alone gives no discovery order.",
+      "contributions": [
+        {
+          "name": "David Masser",
+          "role": "proposer",
+          "contribution": "Proposed the abc conjecture.",
+          "source": "Scholze and Stix, Why abc is still a conjecture, §1.1."
+        },
+        {
+          "name": "Joseph Oesterlé",
+          "role": "proposer",
+          "contribution": "Proposed the abc conjecture.",
+          "source": "Scholze and Stix, Why abc is still a conjecture, §1.1."
+        }
+      ]
+    },
+    {
+      "id": "abc-objection",
+      "type": "record",
+      "problem": "ABC.abc",
+      "recorded": "2026-12-12",
+      "date": "2018",
+      "basis": "primary",
+      "evidence": "https://www.math.uni-bonn.de/people/scholze/WhyABCisStillaConjecture.pdf",
+      "note": "The authors state their objection and acknowledge dissent. This attribution makes no ruling on the proof.",
+      "contributions": [
+        {
+          "name": "Peter Scholze",
+          "role": "gap_report",
+          "contribution": "Coauthored a report questioning the argument for Corollary 3.12 of IUT III.",
+          "source": "Scholze and Stix, Why abc is still a conjecture, pp. 4 and 9."
+        },
+        {
+          "name": "Jakob Stix",
+          "role": "gap_report",
+          "contribution": "Coauthored a report questioning the argument for Corollary 3.12 of IUT III.",
+          "source": "Scholze and Stix, Why abc is still a conjecture, pp. 4 and 9."
+        }
+      ]
+    },
+    {
+      "id": "abc-response",
+      "type": "record",
+      "problem": "ABC.abc",
+      "recorded": "2026-12-12",
+      "date": "2018-07",
+      "basis": "primary",
+      "evidence": "https://www.kurims.kyoto-u.ac.jp/~motizuki/Cmt2018-05.pdf",
+      "note": "The response records the author’s position on the disputed argument.",
+      "contributions": [
+        {
+          "name": "Shinichi Mochizuki",
+          "role": "other",
+          "contribution": "Published a response to the objections raised by Scholze and Stix.",
+          "source": "Mochizuki, comments on the Scholze–Stix manuscript, July 2018."
+        }
+      ]
+    },
+    {
+      "id": "abc-publication",
+      "type": "record",
+      "problem": "ABC.abc",
+      "recorded": "2026-12-12",
+      "date": "2021-03-05",
+      "basis": "primary",
+      "evidence": "https://ems.press/journals/prims/issues/1507",
+      "note": "The publisher confirms authorship and publication. The mathematical dispute remains separate.",
+      "contributions": [
+        {
+          "name": "Shinichi Mochizuki",
+          "role": "other",
+          "contribution": "Authored the four papers on inter-universal Teichmüller theory.",
+          "source": "PRIMS 57 (2021), issues 1–2, pp. 3–723."
+        }
+      ]
+    },
+    {
+      "id": "ramsey-five-lower",
+      "type": "record",
+      "problem": "RamseyNumbers.ramsey_number_five_five",
+      "recorded": "2026-12-12",
+      "date": "1989",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/2409.15709#page=1",
+      "note": "The retrospective cites Exoo’s 1989 paper. The lower bound alone gives no exact value.",
+      "contributions": [
+        {
+          "name": "Geoffrey Exoo",
+          "role": "partial_result",
+          "contribution": "Established a lower bound of 43 for R(5,5).",
+          "source": "Angeltveit and McKay, arXiv:2409.15709v2, p. 1 and reference [5]."
+        }
+      ]
+    },
+    {
+      "id": "ramsey-five-upper",
+      "type": "record",
+      "problem": "RamseyNumbers.ramsey_number_five_five",
+      "recorded": "2026-12-12",
+      "date": "2024-09-24",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/2409.15709",
+      "note": "The first preprint dates to 2024. The authors report separate implementations. This project has not replicated them.",
+      "contributions": [
+        {
+          "name": "Vigleik Angeltveit",
+          "role": "partial_result",
+          "contribution": "Coauthored a proof of R(5,5) ≤ 46 using linear programming and case enumeration.",
+          "source": "Angeltveit and McKay, arXiv:2409.15709, abstract and version history."
+        },
+        {
+          "name": "Brendan D. McKay",
+          "role": "partial_result",
+          "contribution": "Coauthored a proof of R(5,5) ≤ 46 using linear programming and case enumeration.",
+          "source": "Angeltveit and McKay, arXiv:2409.15709, abstract and version history."
+        }
+      ]
+    },
+    {
+      "id": "ramsey-three-exposition",
+      "type": "record",
+      "problem": "RamseyNumbers.ramsey_number_three_three",
+      "recorded": "2026-12-12",
+      "date": "2018-05-13",
+      "basis": "primary",
+      "evidence": "https://math.mit.edu/~apost/courses/18.204_2018/ramsey-numbers.pdf#page=2",
+      "note": "The author presents this as a classic result.",
+      "contributions": [
+        {
+          "name": "Christos Nestor Chachamis",
+          "role": "exposition",
+          "contribution": "Explained both the five-vertex coloring and the six-vertex argument for R(3,3) = 6.",
+          "source": "Chachamis, Ramsey Numbers, §2.2, Theorem 2, pp. 2–3."
+        }
+      ]
+    },
+    {
+      "id": "unit-distance-origin",
+      "type": "record",
+      "problem": "Erdos508.HadwigerNelsonAtLeastFive",
+      "recorded": "2026-12-12",
+      "date": "1950",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/pdf/1804.02385#page=1",
+      "note": "The source describes an oral discussion in 1950 and gives a later written reference.",
+      "contributions": [
+        {
+          "name": "Edward Nelson",
+          "role": "proposer",
+          "contribution": "Asked how many colors suffice to give different colors to every pair of points at distance one in the plane.",
+          "source": "De Grey, arXiv:1804.02385v3, §1."
+        }
+      ]
+    },
+    {
+      "id": "unit-distance-lower",
+      "type": "record",
+      "problem": "Erdos508.HadwigerNelsonAtLeastFive",
+      "recorded": "2026-12-12",
+      "date": "2018-04-08",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1804.02385",
+      "note": "The date is the first preprint. The lower bound resolves only the at-least-five statement.",
+      "contributions": [
+        {
+          "name": "Aubrey D. N. J. de Grey",
+          "role": "proof",
+          "contribution": "Gave finite unit-distance graphs that require at least five colors.",
+          "source": "De Grey, arXiv:1804.02385, abstract and version history."
+        }
+      ]
+    },
+    {
+      "id": "unit-distance-smaller",
+      "type": "record",
+      "problem": "Erdos508.HadwigerNelsonAtLeastFive",
+      "recorded": "2026-12-12",
+      "date": "2018-05-30",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1805.12181",
+      "note": "The paper identifies the earlier construction by de Grey.",
+      "contributions": [
+        {
+          "name": "Marijn J. H. Heule",
+          "role": "computation",
+          "contribution": "Computed smaller five-chromatic unit-distance graphs with 553 vertices.",
+          "source": "Heule, arXiv:1805.12181v1."
+        }
+      ]
+    },
+    {
+      "id": "borsuk-origin",
+      "type": "record",
+      "problem": "Borsuk.borsuk_conjecture.four",
+      "recorded": "2026-12-12",
+      "date": "1933",
+      "basis": "secondary",
+      "evidence": "https://arxiv.org/abs/2206.15277",
+      "note": "The cited retrospective gives the general question. This record concerns the origin of its four-dimensional case.",
+      "contributions": [
+        {
+          "name": "Karol Borsuk",
+          "role": "proposer",
+          "contribution": "Asked whether n + 1 smaller-diameter pieces suffice for every bounded set of positive diameter in Euclidean n-space.",
+          "source": "Wang and Xue, arXiv:2206.15277v2, abstract."
+        }
+      ]
+    },
+    {
+      "id": "green-tao-preprint",
+      "type": "record",
+      "problem": "Erdos3.erdos_3.variants.green_tao",
+      "recorded": "2026-12-12",
+      "date": "2004-04-08",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/math/0404188",
+      "note": "The first preprint predates the 2008 Annals publication, DOI 10.4007/annals.2008.167.481. This entry concerns the named variant.",
+      "contributions": [
+        {
+          "name": "Ben Green",
+          "role": "proof",
+          "contribution": "Coauthored the proof that the primes contain arithmetic progressions of every finite length.",
+          "source": "Green and Tao, arXiv:math/0404188, abstract and version history."
+        },
+        {
+          "name": "Terence Tao",
+          "role": "proof",
+          "contribution": "Coauthored the proof that the primes contain arithmetic progressions of every finite length.",
+          "source": "Green and Tao, arXiv:math/0404188, abstract and version history."
+        }
+      ]
+    },
+    {
+      "id": "green-tao-exposition",
+      "type": "record",
+      "problem": "Erdos3.erdos_3.variants.green_tao",
+      "recorded": "2026-12-12",
+      "date": "2014-03-12",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1403.2957",
+      "note": "This date identifies the first preprint of the later exposition.",
+      "contributions": [
+        {
+          "name": "David Conlon",
+          "role": "exposition",
+          "contribution": "Coauthored an exposition incorporating simplifications of the Green–Tao proof.",
+          "source": "Conlon, Fox and Zhao, arXiv:1403.2957, abstract and version history."
+        },
+        {
+          "name": "Jacob Fox",
+          "role": "exposition",
+          "contribution": "Coauthored an exposition incorporating simplifications of the Green–Tao proof.",
+          "source": "Conlon, Fox and Zhao, arXiv:1403.2957, abstract and version history."
+        },
+        {
+          "name": "Yufei Zhao",
+          "role": "exposition",
+          "contribution": "Coauthored an exposition incorporating simplifications of the Green–Tao proof.",
+          "source": "Conlon, Fox and Zhao, arXiv:1403.2957, abstract and version history."
+        }
+      ]
+    },
+    {
+      "id": "goldbach-count-consequence",
+      "type": "record",
+      "problem": "oeis-a045917",
+      "recorded": "2026-12-12",
+      "date": "2013-11-18",
+      "basis": "primary",
+      "evidence": "https://www.ams.org/mcom/2014-83-288/S0025-5718-2013-02787-1/S0025-5718-2013-02787-1.pdf",
+      "note": "This implies positive counts for 2 ≤ n ≤ 2 × 10¹⁸. The entry credits the underlying computation only, without attributing the sequence or full counts.",
+      "contributions": [
+        {
+          "name": "Tomás Oliveira e Silva",
+          "role": "prior_work",
+          "contribution": "Coauthored a verification of prime pair existence for even inputs through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        },
+        {
+          "name": "Siegfried Herzog",
+          "role": "prior_work",
+          "contribution": "Coauthored a verification of prime pair existence for even inputs through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        },
+        {
+          "name": "Silvio Pardi",
+          "role": "prior_work",
+          "contribution": "Coauthored a verification of prime pair existence for even inputs through 4 × 10¹⁸.",
+          "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
+        }
+      ]
+    }
+  ],
+  "records": {
+    "goldbach-binary-correspondence": {
+      "status": "documented",
+      "current": 0,
+      "history": [
+        0
+      ]
+    },
+    "goldbach-ternary-correspondence": {
+      "status": "documented",
+      "current": 1,
+      "history": [
+        1
+      ]
+    },
+    "chen-even-integers": {
+      "status": "documented",
+      "current": 2,
+      "history": [
+        2
+      ]
+    },
+    "goldbach-even-computation": {
+      "status": "documented",
+      "current": 3,
+      "history": [
+        3
+      ]
+    },
+    "vinogradov-ternary": {
+      "status": "documented",
+      "current": 4,
+      "history": [
+        4
+      ]
+    },
+    "ternary-finite-check": {
+      "status": "documented",
+      "current": 5,
+      "history": [
+        5
+      ]
+    },
+    "ternary-proof": {
+      "status": "documented",
+      "current": 6,
+      "history": [
+        6
+      ]
+    },
+    "collatz-terras": {
+      "status": "documented",
+      "current": 7,
+      "history": [
+        7
+      ]
+    },
+    "collatz-everett": {
+      "status": "documented",
+      "current": 8,
+      "history": [
+        8
+      ]
+    },
+    "collatz-tao": {
+      "status": "documented",
+      "current": 9,
+      "history": [
+        9
+      ]
+    },
+    "cook-satisfiability": {
+      "status": "documented",
+      "current": 10,
+      "history": [
+        10
+      ]
+    },
+    "karp-reductions": {
+      "status": "documented",
+      "current": 11,
+      "history": [
+        11
+      ]
+    },
+    "levin-search": {
+      "status": "documented",
+      "current": 12,
+      "history": [
+        12
+      ]
+    },
+    "separation-proposal": {
+      "status": "documented",
+      "current": 13,
+      "history": [
+        13
+      ]
+    },
+    "finite-model-objection": {
+      "status": "documented",
+      "current": 14,
+      "history": [
+        14
+      ]
+    },
+    "gillet-proposal": {
+      "status": "documented",
+      "current": 15,
+      "history": [
+        15
+      ]
+    },
+    "gillet-withdrawal": {
+      "status": "documented",
+      "current": 16,
+      "history": [
+        16
+      ]
+    },
+    "cook-reckhow-proofs": {
+      "status": "documented",
+      "current": 17,
+      "history": [
+        17
+      ]
+    },
+    "textbook-complement": {
+      "status": "documented",
+      "current": 18,
+      "history": [
+        18
+      ]
+    },
+    "textbook-randomness": {
+      "status": "documented",
+      "current": 19,
+      "history": [
+        19
+      ]
+    },
+    "hardness-derandomization": {
+      "status": "documented",
+      "current": 20,
+      "history": [
+        20
+      ]
+    },
+    "prime-theorem-hadamard": {
+      "status": "documented",
+      "current": 21,
+      "history": [
+        21
+      ]
+    },
+    "prime-theorem-vallee-poussin": {
+      "status": "documented",
+      "current": 22,
+      "history": [
+        22
+      ]
+    },
+    "prime-theorem-elementary": {
+      "status": "documented",
+      "current": 23,
+      "history": [
+        23
+      ]
+    },
+    "prime-theorem-isabelle-elementary": {
+      "status": "documented",
+      "current": 24,
+      "history": [
+        24
+      ]
+    },
+    "prime-theorem-isabelle-analytic": {
+      "status": "documented",
+      "current": 25,
+      "history": [
+        25
+      ]
+    },
+    "bounded-gaps-zhang": {
+      "status": "documented",
+      "current": 26,
+      "history": [
+        26
+      ]
+    },
+    "bounded-gaps-maynard": {
+      "status": "documented",
+      "current": 27,
+      "history": [
+        27
+      ]
+    },
+    "bounded-gaps-polymath": {
+      "status": "documented",
+      "current": 28,
+      "history": [
+        28
+      ]
+    },
+    "abc-origins": {
+      "status": "documented",
+      "current": 29,
+      "history": [
+        29
+      ]
+    },
+    "abc-objection": {
+      "status": "documented",
+      "current": 30,
+      "history": [
+        30
+      ]
+    },
+    "abc-response": {
+      "status": "documented",
+      "current": 31,
+      "history": [
+        31
+      ]
+    },
+    "abc-publication": {
+      "status": "documented",
+      "current": 32,
+      "history": [
+        32
+      ]
+    },
+    "ramsey-five-lower": {
+      "status": "documented",
+      "current": 33,
+      "history": [
+        33
+      ]
+    },
+    "ramsey-five-upper": {
+      "status": "documented",
+      "current": 34,
+      "history": [
+        34
+      ]
+    },
+    "ramsey-three-exposition": {
+      "status": "documented",
+      "current": 35,
+      "history": [
+        35
+      ]
+    },
+    "unit-distance-origin": {
+      "status": "documented",
+      "current": 36,
+      "history": [
+        36
+      ]
+    },
+    "unit-distance-lower": {
+      "status": "documented",
+      "current": 37,
+      "history": [
+        37
+      ]
+    },
+    "unit-distance-smaller": {
+      "status": "documented",
+      "current": 38,
+      "history": [
+        38
+      ]
+    },
+    "borsuk-origin": {
+      "status": "documented",
+      "current": 39,
+      "history": [
+        39
+      ]
+    },
+    "green-tao-preprint": {
+      "status": "documented",
+      "current": 40,
+      "history": [
+        40
+      ]
+    },
+    "green-tao-exposition": {
+      "status": "documented",
+      "current": 41,
+      "history": [
+        41
+      ]
+    },
+    "goldbach-count-consequence": {
+      "status": "documented",
+      "current": 42,
+      "history": [
+        42
+      ]
+    }
+  },
+  "byProblem": {
+    "GoldbachConjecture.goldbach": [
+      "goldbach-binary-correspondence",
+      "chen-even-integers",
+      "goldbach-even-computation"
+    ],
+    "TernaryGoldbachConjecture.ternaryGoldbach": [
+      "goldbach-ternary-correspondence",
+      "vinogradov-ternary",
+      "ternary-finite-check",
+      "ternary-proof"
+    ],
+    "CollatzConjecture.collatz_conjecture": [
+      "collatz-terras",
+      "collatz-everett",
+      "collatz-tao"
+    ],
+    "ComplexityTheory.P_ne_NP": [
+      "cook-satisfiability",
+      "karp-reductions",
+      "levin-search",
+      "separation-proposal",
+      "finite-model-objection",
+      "gillet-proposal",
+      "gillet-withdrawal"
+    ],
+    "ComplexityTheory.NP_ne_coNP": [
+      "cook-reckhow-proofs"
+    ],
+    "ComplexityTheory.coP_eq_P": [
+      "textbook-complement"
+    ],
+    "ComplexityTheory.P_subset_BPP": [
+      "textbook-randomness"
+    ],
+    "ComplexityTheory.P_eq_BPP": [
+      "hardness-derandomization"
+    ],
+    "Erdos969.erdos_969.variants.prime_number_theorem": [
+      "prime-theorem-hadamard",
+      "prime-theorem-vallee-poussin",
+      "prime-theorem-elementary",
+      "prime-theorem-isabelle-elementary",
+      "prime-theorem-isabelle-analytic"
+    ],
+    "TwinPrimes.twin_primes": [
+      "bounded-gaps-zhang",
+      "bounded-gaps-maynard",
+      "bounded-gaps-polymath"
+    ],
+    "ABC.abc": [
+      "abc-origins",
+      "abc-objection",
+      "abc-response",
+      "abc-publication"
+    ],
+    "RamseyNumbers.ramsey_number_five_five": [
+      "ramsey-five-lower",
+      "ramsey-five-upper"
+    ],
+    "RamseyNumbers.ramsey_number_three_three": [
+      "ramsey-three-exposition"
+    ],
+    "Erdos508.HadwigerNelsonAtLeastFive": [
+      "unit-distance-origin",
+      "unit-distance-lower",
+      "unit-distance-smaller"
+    ],
+    "Borsuk.borsuk_conjecture.four": [
+      "borsuk-origin"
+    ],
+    "Erdos3.erdos_3.variants.green_tao": [
+      "green-tao-preprint",
+      "green-tao-exposition"
+    ],
+    "oeis-a045917": [
+      "goldbach-count-consequence"
+    ]
+  },
+  "byContributor": {
+    "Atle Selberg": [
+      "prime-theorem-elementary"
+    ],
+    "Aubrey D. N. J. de Grey": [
+      "unit-distance-lower"
+    ],
+    "Avi Wigderson": [
+      "hardness-derandomization"
+    ],
+    "Ben Green": [
+      "green-tao-preprint"
+    ],
+    "Boaz Barak": [
+      "textbook-complement",
+      "textbook-randomness"
+    ],
+    "Brendan D. McKay": [
+      "ramsey-five-upper"
+    ],
+    "C. J. Everett": [
+      "collatz-everett"
+    ],
+    "Charles Jean de la Vallée Poussin": [
+      "prime-theorem-vallee-poussin"
+    ],
+    "Chen Jingrun": [
+      "chen-even-integers"
+    ],
+    "Christian Goldbach": [
+      "goldbach-binary-correspondence",
+      "goldbach-ternary-correspondence"
+    ],
+    "Christos Nestor Chachamis": [
+      "ramsey-three-exposition"
+    ],
+    "D. H. J. Polymath": [
+      "bounded-gaps-polymath"
+    ],
+    "David Conlon": [
+      "green-tao-exposition"
+    ],
+    "David Gray": [
+      "prime-theorem-isabelle-elementary"
+    ],
+    "David J. Platt": [
+      "ternary-finite-check"
+    ],
+    "David Masser": [
+      "abc-origins"
+    ],
+    "Edward Nelson": [
+      "unit-distance-origin"
+    ],
+    "Frederic Gillet": [
+      "gillet-proposal",
+      "gillet-withdrawal"
+    ],
+    "Geoffrey Exoo": [
+      "ramsey-five-lower"
+    ],
+    "Harald Helfgott": [
+      "ternary-finite-check",
+      "ternary-proof"
+    ],
+    "Ivan Vinogradov": [
+      "vinogradov-ternary"
+    ],
+    "Jacob Fox": [
+      "green-tao-exposition"
+    ],
+    "Jacques Hadamard": [
+      "prime-theorem-hadamard"
+    ],
+    "Jakob Stix": [
+      "abc-objection"
+    ],
+    "James Maynard": [
+      "bounded-gaps-maynard"
+    ],
+    "Jeremy Avigad": [
+      "prime-theorem-isabelle-elementary"
+    ],
+    "Joseph Oesterlé": [
+      "abc-origins"
+    ],
+    "Karol Borsuk": [
+      "borsuk-origin"
+    ],
+    "Kevin Donnelly": [
+      "prime-theorem-isabelle-elementary"
+    ],
+    "Lawrence C. Paulson": [
+      "prime-theorem-isabelle-analytic"
+    ],
+    "Leonhard Euler": [
+      "goldbach-binary-correspondence",
+      "goldbach-ternary-correspondence"
+    ],
+    "Leonid Levin": [
+      "levin-search"
+    ],
+    "Manuel Eberl": [
+      "prime-theorem-isabelle-analytic"
+    ],
+    "Marijn J. H. Heule": [
+      "unit-distance-smaller"
+    ],
+    "Neil Immerman": [
+      "finite-model-objection"
+    ],
+    "Paul Erdős": [
+      "prime-theorem-elementary"
+    ],
+    "Paul Raff": [
+      "prime-theorem-isabelle-elementary"
+    ],
+    "Peter Scholze": [
+      "abc-objection"
+    ],
+    "Richard M. Karp": [
+      "karp-reductions"
+    ],
+    "Riho Terras": [
+      "collatz-terras"
+    ],
+    "Robert Reckhow": [
+      "cook-reckhow-proofs"
+    ],
+    "Russell Impagliazzo": [
+      "hardness-derandomization"
+    ],
+    "Sanjeev Arora": [
+      "textbook-complement",
+      "textbook-randomness"
+    ],
+    "Shinichi Mochizuki": [
+      "abc-response",
+      "abc-publication"
+    ],
+    "Siegfried Herzog": [
+      "goldbach-even-computation",
+      "goldbach-count-consequence"
+    ],
+    "Silvio Pardi": [
+      "goldbach-even-computation",
+      "goldbach-count-consequence"
+    ],
+    "Stephen Cook": [
+      "cook-satisfiability",
+      "cook-reckhow-proofs"
+    ],
+    "Terence Tao": [
+      "collatz-tao",
+      "green-tao-preprint"
+    ],
+    "Tomás Oliveira e Silva": [
+      "goldbach-even-computation",
+      "goldbach-count-consequence"
+    ],
+    "Vigleik Angeltveit": [
+      "ramsey-five-upper"
+    ],
+    "Vinay Deolalikar": [
+      "separation-proposal"
+    ],
+    "Yitang Zhang": [
+      "bounded-gaps-zhang"
+    ],
+    "Yufei Zhao": [
+      "green-tao-exposition"
+    ]
+  }
+}

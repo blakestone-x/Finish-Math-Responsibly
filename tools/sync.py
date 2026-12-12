@@ -72,6 +72,12 @@ def load_relations(path):
     return links
 
 
+def variant_parent(key):
+    """Infer the base only from a separate variant identifier component."""
+    marker = re.search(r"\.variants?(?=[._]|$)", key)
+    return key[:marker.start()] if marker else ""
+
+
 def conflicts_for(tags, proof):
     conflicts = []
     if "flagged" in tags and tags & {"confirmed", "checked"}:
@@ -230,10 +236,16 @@ def reconcile(root, revision, proofs, community):
             raise ValueError("Unknown status override")
         facts[item["id"]].append((item["status"], rel, item))
 
+    local_ids = {key for key, (_, src) in problems.items() if src == "registry/problems.json"}
+    collisions = local_ids.intersection(facts) | local_ids.intersection(statements)
+    if proofs is not None:
+        collisions.update(local_ids.intersection(proofs))
+    if collisions:
+        raise ValueError(f"Upstream evidence uses local problem IDs: {sorted(collisions)}")
+
     rows = []
     for key, (p, origin) in sorted(problems.items()):
-        stem = re.split(r"\.variants?\.", key, maxsplit=1)[0]
-        parent = stem if stem != key else ""
+        parent = variant_parent(key)
         variant = bool(parent)
         if p["kind"] == "unformalized" and not variant and re.fullmatch(r"open(?: \(Lean\))?", p.get("erdosState") or "", re.I):
             facts[key].append(("source-open", origin, {}))
@@ -317,7 +329,7 @@ def source_stats(rows):
 def archive(row, revision):
     row = row.copy()
     if len(row) == 13:  # Schema 1 did not retain the exact file.
-        parent = re.split(r"\.variants?\.", row[0], maxsplit=1)[0] if row[9] else ""
+        parent = variant_parent(row[0]) if row[9] else ""
         row.extend(["", f"{UP}/tree/{revision}", "", parent, [], True, [], revision, []])
     row[18] = True
     return row

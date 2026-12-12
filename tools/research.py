@@ -78,9 +78,12 @@ def check(data, ids, online=False, base=None):
             require(len(link) <= 2048 and u.scheme == "https" and u.hostname
                     and u.port != 0 and not u.username and not re.search(r"[@\s\\]", link), "invalid evidence")
         parent = e["parent"]
-        if parent or kind in ("update", "close"):
+        if parent or kind in ("offer", "update", "close"):
             prior = seen.get(parent)
             require(prior and prior["problem"] == p and prior["at"] <= e["at"], "invalid parent")
+            if kind == "offer":
+                require(prior["kind"] == "request" and parent not in closed,
+                        "an offer must link to an active request")
             if kind in ("update", "close"):
                 require(prior["actor_id"] == user and prior["kind"] not in ("close", "update")
                         and parent not in closed, "only author may amend a live original entry")

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Prepare a local receipt for a mathematical submission, review, objection or correction.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<title>Prepare a receipt · Finish Math Responsibly</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="submit.css">
+<script defer src="submit.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="bar wrap">
+<a href="index.html#index" class="brand"><img src="mark.svg" alt="" width="40" height="40"><span>Finish Math Responsibly</span></a>
+<nav aria-label="Primary">
+<a href="index.html#index">Problems</a><a href="index.html#review">Reviews</a><a href="index.html#coverage">Coverage</a><a href="index.html#methods">Standards</a>
+</nav>
+<div class="actions">
+<button type="button" class="icon" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13Z"/></svg>
+</button>
+<a class="btn" href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md" target="_blank" rel="noopener">Review guide ↗</a>
+</div></div></header>
+<main class="wrap" id="content" tabindex="-1">
+<section class="intro">
+<h1>Prepare a receipt</h1>
+<p>Turn a submission or review into an exact, reproducible GitHub comment. Your files and draft stay in this tab. Nothing is posted or saved automatically.</p>
+</section>
+<noscript>Enable JavaScript or follow the <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md">command-line guide</a>.</noscript>
+<div class="layout">
+<form id="editor" autocomplete="off" spellcheck="false" novalidate>
+<section class="block">
+<h2>Event details</h2>
+<div class="pair">
+<label>Event
+<select id="type">
+<option value="submit">Submit a result</option>
+<option value="statement">Approve the statement</option>
+<option value="proof">Approve the argument</option>
+<option value="challenge">Challenge a claim</option>
+<option value="reopen">Reopen after a challenge</option>
+<option value="withdraw">Withdraw a submission</option>
+<option value="retract">Retract an accepted claim</option>
+</select>
+</label>
+<label>Your GitHub login<input id="actor" autocapitalize="off" placeholder="Without the @ sign"></label>
+</div>
+<p class="small" id="purpose"></p>
+</section>
+<fieldset id="submission" class="block">
+<legend>Result</legend>
+<div class="pair">
+<label>Catalog problem ID<input id="problem" autocapitalize="off" aria-describedby="problemHint"></label>
+<label>Result type<select id="kind">
+<option value="">Choose a result</option><option value="proof">Proof</option><option value="disproof">Disproof</option>
+<option value="formalization">Formalization</option><option value="partial">Partial result</option>
+</select></label>
+</div>
+<p class="small" id="problemHint" role="status"></p>
+<label>Claim title<input id="title" placeholder="State the result and its scope"></label>
+<h2>Fixed versions</h2>
+<p class="small">Use a full commit or a versioned archive. Choose the exact file to compute its SHA-256 here, or paste the digest from your own check. A changed file requires a new claim.</p>
+<div id="authorFiles"></div>
+<div class="flex"><button type="button" id="copyFiles">Copy file list</button><span class="small" role="status" id="fileStatus"></span></div>
+<h2>Attribution</h2>
+<label>Credits, citations and license
+<textarea id="credits" rows="3" placeholder="Credit the proposer, authors, earlier work, formalizers and tools by role. Include people without accounts."></textarea>
+</label>
+<div class="pair">
+<label>Participant logins<input id="participants" placeholder="You, coauthor, helper" autocapitalize="off"></label>
+<label>Conflicted logins (optional)<input id="conflicts" placeholder="Comma-separated" autocapitalize="off"></label>
+</div>
+<p class="small">Include yourself and every contributor with an account as participants. Separate logins with commas. List other known conflicts separately.</p>
+<details id="creditDetails">
+<summary>Structured credit file (optional)</summary>
+<p class="small">Document each role in a separate <code>credit.json</code> file bound to this artifact. Keep the summary above. You can link a fixed copy in the summary.</p>
+<div id="contributions"></div>
+<div class="flex"><button type="button" id="addCredit">Add contribution</button><button type="button" id="saveCredit" hidden>Download credit.json</button></div>
+<p class="error" id="creditError" role="alert"></p>
+</details>
+<h2>Claim issue</h2>
+<p class="small">Use the file list and credits to <a class="claimIssue" href="https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=proof.yml" target="_blank" rel="noopener">open a claim issue ↗</a> first. Return with its number.</p>
+<label>Original claim ID<input id="id" placeholder="FMR- followed by the issue number" autocapitalize="characters"></label>
+</fieldset>
+<fieldset id="followup" class="block" hidden disabled>
+<legend>Original submission</legend>
+<label>Published claim<select id="published"><option value="">Select a claim</option></select></label>
+<p class="small" id="claimHint"></p>
+<details id="paste">
+<summary>Use an original submission receipt</summary>
+<p class="small">For a new claim, copy the entire five-line comment from GitHub’s Markdown source. A digest check alone cannot authenticate its author.</p>
+<label>FMR v1 comment<textarea id="rawReceipt" rows="5" autocapitalize="off"></textarea></label>
+<button type="button" id="loadReceipt">Check and use receipt</button>
+<p class="error" id="importError" role="alert"></p>
+</details>
+<div id="binding" hidden>
+<p id="claimTitle"></p>
+<p id="claimState" class="small"></p>
+<p id="claimCredit" class="small"></p>
+<p id="claimPeople" class="small"></p>
+<p id="claimRoles" class="small"></p>
+<span class="labels">Original submission SHA-256</span><code id="originalDigest"></code>
+<div id="reviewFiles"></div>
+</div>
+<h2>Public report</h2>
+<p class="small">Publish your <a id="reportLink" href="https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=review.yml" target="_blank" rel="noopener">report on GitHub ↗</a> and link it here. Check for newer events on the original issue before posting.</p>
+<label>Evidence URL<input id="evidence" type="url" placeholder="https://" autocapitalize="off"></label>
+<label>Findings and reasons<textarea id="notes" rows="3" placeholder="Identify the exact steps, hypotheses or objections you checked."></textarea></label>
+<div id="statementFields" hidden>
+<label>Novelty assessment<select id="novelty">
+<option value="">Choose a finding</option><option value="uncertain">Uncertain</option><option value="known">Known result</option><option value="new">No prior solution found</option>
+</select></label>
+<label>Prior work and dated search<textarea id="prior_work" rows="3" placeholder="Give the search date, sources, related formulations, citations and remaining uncertainty."></textarea></label>
+</div>
+<div id="proofFields" hidden>
+<label>Review method<select id="method"><option value="">Choose a method</option><option value="manuscript">Manuscript</option><option value="formal">Formal replay</option><option value="computational">Certified computation</option></select></label>
+<p class="small">For formal or computational work, compare the independent target, pinned toolchain, assumptions, commands and replay logs. Use an isolated environment.</p>
+</div>
+</fieldset>
+<section class="block">
+<h2>Disclosure</h2>
+<label>AI assistance<textarea id="ai" rows="2" placeholder="Name models, tasks and human checks, or write “none”."></textarea></label>
+<div id="approval" hidden>
+<label class="check"><input type="checkbox" id="human">I am the human reviewer who completed this check.</label>
+<label class="check"><input type="checkbox" id="independent">I am independent of the contributors and the other review. I have no conflicts.</label>
+</div>
+<label id="fixedLabel" class="check"><input type="checkbox" id="fixed">I checked that both links identify fixed versions and the digests match the exact files.</label>
+<p class="small">Each receipt field must fit on one line. Include only material you have permission to publish.</p>
+<p class="error" id="error" role="alert"></p>
+<button type="submit" class="primary" id="build" disabled>Prepare receipt</button>
+</section>
+</form>
+<aside class="aside">
+<section class="block">
+<h2>From draft to ledger</h2>
+<ol class="steps">
+<li><strong id="beforeTitle">Open a claim issue</strong><p id="beforeText"></p><a id="issueLink" href="https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=proof.yml" target="_blank" rel="noopener">Open GitHub form ↗</a></li>
+<li><strong>Check the receipt</strong><p>Compare all names, roles, links and file hashes. Download the event for an independent check.</p></li>
+<li><strong>Post it yourself</strong><p>Use the named account on the original claim issue. Keep the comment unedited and submit its permalink for the ledger.</p></li>
+</ol>
+</section>
+<section class="block">
+<h2>Checks in this tab</h2>
+<p id="snapshot" role="status">Checking the catalog fingerprint…</p>
+<button type="button" id="retry" hidden>Retry loading data</button>
+<p>A valid digest identifies the exact text. Reviewers and maintainers still check identity, evidence, prior work and the mathematics.</p>
+<details id="inspector">
+<summary>Inspect any receipt</summary>
+<p class="small">Paste the five-line Markdown source to check its format and digest locally. This does not authenticate the GitHub account or check ledger order.</p>
+<label>Original comment<textarea rows="4" id="inspectInput" autocomplete="off" spellcheck="false"></textarea></label>
+<button type="button" id="inspect">Check digest</button>
+<p class="small" id="inspection" role="status"></p>
+</details>
+</section>
+<section class="block">
+<h2>Before sharing</h2>
+<p>GitHub comments and ledger entries are public. Omit credentials, personal details and restricted material.</p>
+<p><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/ATTRIBUTION.md" target="_blank" rel="noopener">Attribution and priority ↗</a></p>
+<p><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy ↗</a></p>
+</section>
+</aside>
+</div>
+<section class="block" id="result" hidden>
+<span class="badge blue">Local draft</span>
+<h2 id="resultTitle" tabindex="-1">Receipt ready to inspect</h2>
+<p id="resultInfo"></p>
+<pre id="preview" tabindex="0" aria-label="Exact GitHub comment"></pre>
+<div class="flex">
+<button type="button" class="primary" id="copyComment">Copy comment</button>
+<button type="button" id="saveEvent">Download event.json</button>
+<button type="button" id="saveComment">Download receipt.md</button>
+<span class="small" id="copyStatus" role="status"></span>
+</div>
+<h3>Publish on GitHub</h3>
+<p>Compare the comment with <code>python3 tools/review.py --receipt event.json</code>. Post all five lines once as a new, unedited comment on <a id="post" target="_blank" rel="noopener"></a>. Leave the ledger’s account ID and timestamp to GitHub.</p>
+<label>Posted comment permalink<input id="permalink" type="url" placeholder="https://github.com/…/issues/…#issuecomment-…" autocapitalize="off"></label>
+<p class="small" role="status" id="linkHint">Paste the permalink to prepare the recording command.</p>
+<div id="record" hidden>
+<pre id="commands" tabindex="0"></pre>
+<p>Run these commands once in a trusted checkout. Inspect the new line and open a pull request adding it to <code>ledger/events.jsonl</code>. A maintainer checks the evidence before publication.</p>
+</div>
+</section>
+</main>
+<footer><div class="wrap"><div><b>Finish Math Responsibly</b><span>Open source · Ad-free · Community reviewed</span></div><div>
+<a href="index.html#review">Reviews</a><a href="index.html#methods">Standards</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly">GitHub</a>
+</div></div></footer>
+</body>
+</html>

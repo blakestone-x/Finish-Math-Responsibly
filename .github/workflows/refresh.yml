@@ -30,21 +30,28 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          node --check dist/app.js
+          python3 -m unittest discover -s tests
+          for script in dist/*.js; do node --check "$script"; done
+          node --test tests/*.test.cjs
           python3 -I tools/research.py
+          python3 -I tools/credit.py
+          mkdir "$RUNNER_TEMP/before" "$RUNNER_TEMP/previous"
+          cp dist/catalog.json.gz dist/manifest.json dist/changes.json "$RUNNER_TEMP/previous/"
           if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
             git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$BEFORE"
+            trusted="$RUNNER_TEMP/before"
             if git cat-file -e "$BEFORE:ledger/events.jsonl" 2>/dev/null; then
-              git show "$BEFORE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
-              git show "$BEFORE:tools/review.py" > "$RUNNER_TEMP/review.py"
-              python3 -I "$RUNNER_TEMP/review.py" --base "$RUNNER_TEMP/base.jsonl"
+              git show "$BEFORE:ledger/events.jsonl" > "$trusted/base.jsonl"
+              git show "$BEFORE:tools/review.py" > "$trusted/review.py"
+              python3 -I "$trusted/review.py" --base "$trusted/base.jsonl"
             fi
-            if git cat-file -e "$BEFORE:dist/research.json" 2>/dev/null; then
-              git show "$BEFORE:dist/research.json" > "$RUNNER_TEMP/base.json"
-              git show "$BEFORE:tools/research.py" > "$RUNNER_TEMP/research.py"
-              git show "$BEFORE:tools/review.py" > "$RUNNER_TEMP/review.py"
-              python3 -I "$RUNNER_TEMP/research.py" --base "$RUNNER_TEMP/base.json"
-            fi
+            for name in research credit; do
+              if git cat-file -e "$BEFORE:dist/$name.json" 2>/dev/null; then
+                git show "$BEFORE:dist/$name.json" > "$trusted/base-$name.json"
+                git show "$BEFORE:tools/$name.py" > "$trusted/$name.py"
+                python3 -I "$trusted/$name.py" --base "$trusted/base-$name.json"
+              fi
+            done
           fi
       - name: Pin the upstream tree and read only registry inputs
         env:
@@ -116,22 +123,36 @@ jobs:
           PY
       - name: Rebuild status evidence
         run: |
-          python3 tools/sync.py --upstream /tmp/upstream --revision "$UPSTREAM_REVISION" \
+          set -euo pipefail
+          python3 -I tools/sync.py --upstream /tmp/upstream --revision "$UPSTREAM_REVISION" \
             --proofs /tmp/proofnames.txt
-      - name: Test the generated snapshot and issued evidence
+          python3 -I tools/audit.py --upstream /tmp/upstream --previous "$RUNNER_TEMP/previous"
+      - name: Update the Formal Conjectures path index for this catalog
         run: |
-          python3 -m unittest discover -s tests
-          python3 -I tools/audit.py --upstream /tmp/upstream
+          set -euo pipefail
+          if ! python3 -I tools/formal_index.py --reuse; then
+            echo "Cached inventory unavailable or incompatible. Reading both pinned Git trees."
+            python3 -I tools/formal_index.py --fetch
+          fi
+          python3 -I tools/formal_index.py --reuse --check
       - name: Recheck every receipt against GitHub
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           python3 -I tools/review.py --ids build/ids.txt --online --output dist/reviews.json
-          if test -f "$RUNNER_TEMP/research.py"; then
-            python3 -I "$RUNNER_TEMP/research.py" --base "$RUNNER_TEMP/base.json" --online
-          else
-            python3 -I tools/research.py --online
-          fi
+          for name in research credit; do
+            if test -f "$RUNNER_TEMP/before/$name.py"; then
+              python3 -I "$RUNNER_TEMP/before/$name.py" --base "$RUNNER_TEMP/before/base-$name.json" --online
+            else
+              python3 -I "tools/$name.py" --online
+            fi
+          done
+      - name: Test the rebuilt distribution without credentials
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests
+          node --test tests/*.test.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot
@@ -142,6 +163,7 @@ jobs:
             dist/manifest.json
             dist/changes.json
             dist/reviews.json
+            dist/formal-index.json
 
   publish:
     needs: build
@@ -157,10 +179,10 @@ jobs:
         with:
           name: snapshot
           path: ${{ runner.temp }}/snapshot
-      - name: Publish just the four generated files
+      - name: Publish only the five generated files
         run: |
           set -euo pipefail
-          for name in catalog.json.gz manifest.json changes.json reviews.json; do
+          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json; do
             file="$RUNNER_TEMP/snapshot/$name"
             test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
             install -m 0644 "$file" "dist/$name"

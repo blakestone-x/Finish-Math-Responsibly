@@ -19,7 +19,7 @@ See [data credits](../NOTICE.md) for attribution and reuse. Follow each record's
 
 ## Identity and relationships
 
-Use the exact case-sensitive ID as a persistent key. It can be a declaration name or source identifier such as `mo-64146`. Local issues occupy the reserved `fmr-<issue number>` namespace. Never recycle an ID for a different problem. A title, shared URL or shared subject alone cannot establish identity.
+Use the exact case-sensitive ID as a persistent key. It can be a declaration name or source identifier such as `mo-64146`. Local issues occupy the reserved `fmr-<issue number>` namespace. An upstream assessment, statement or proof filename colliding with a local ID stops the build. Never recycle an ID for a different problem. A title, shared URL or shared subject alone cannot establish identity.
 
 For a repeated MathOverflow question ID across the two compact inputs, the importer retains the first record, fills an absent author from the dump when available and records both file paths. Other duplicate IDs stop the build. A changed upstream ID leaves the old record archived and creates a new record. To document a relationship, propose a reviewed entry in [aliases.json](../registry/aliases.json) with two distinct record IDs, the relationship and a URL supporting it. Enter each pair once. The importer adds the reverse link.
 
@@ -27,7 +27,7 @@ For a repeated MathOverflow question ID across the two compact inputs, the impor
 - Use `variant-of` from a special case or changed target to its base question.
 - Use `related` for a documented connection without a stronger assertion.
 
-These links preserve separate IDs, statuses and receipts. The inferred parent from a `.variant.` or `.variants.` ID may be absent. A proof or settlement for either endpoint never propagates across a link.
+These links preserve separate IDs, statuses and receipts. A `.variant` or `.variants` component followed by a period, underscore or the end of the ID indicates a possible parent. That parent may be absent. A proof or settlement for either endpoint never propagates across a link.
 
 ## Reading the coverage report
 

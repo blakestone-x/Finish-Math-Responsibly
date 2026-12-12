@@ -118,7 +118,7 @@ def audit(dist, registry, upstream=None, previous=None, examples=5):
             group["conflicts"] += 1
         if row[4] == "unassessed":
             group["unassessed"] += 1
-        stem = re.split(r"\.variants?\.", key, maxsplit=1)[0]
+        stem = (sync.variant_parent(key) or key) if modern else re.split(r"\.variants?\.", key, maxsplit=1)[0]
         require(row[9] is (stem != key), f"Variant marker mismatch: {key}")
         if stem not in active:
             findings["Inferred parent absent"].append(key)
@@ -127,6 +127,8 @@ def audit(dist, registry, upstream=None, previous=None, examples=5):
         require(row[20] == m["revision"] and row[17] == reasons and row[16] == (stem if row[9] else ""),
                 f"Revision, conflict or parent mismatch: {key}")
         if key in local:
+            require(not row[7] and not row[8] and not tags and row[4] == "unassessed",
+                    f"Upstream evidence attached to local problem: {key}")
             require(row[13] == "registry/problems.json" and row[5] == local[key]["ref"]
                     and row[14] == f"https://github.com/blakestone-x/Finish-Math-Responsibly/issues/{local[key]['issue']}",
                     f"Incorrect local issue or link: {key}")

@@ -104,7 +104,7 @@ def validate(event):
         if kind == "statement":
             require(event["novelty"] in ("new", "known", "uncertain"), "invalid novelty")
         else:
-            require(event["method"] in ("manuscript", "formal"), "invalid review method")
+            require(event["method"] in ("manuscript", "formal", "computational"), "invalid review method")
     require(len(receipt(event)) <= 60000, "receipt too long")
 
 
@@ -214,7 +214,19 @@ def replay(events, ids=None, online=False):
                 transition(claims[cid], event)
         except (TypeError, ValueError, KeyError) as exc:
             raise ValueError(f"event {line}: {exc}") from exc
-    verified = sorted({c["problem"] for c in claims.values() if c["status"] == "verified"})
+    # Resolve conflicts after replay. Never change a receipt or block later correction.
+    accepted = {}
+    for claim in claims.values():
+        if claim["status"] in ("verified", "reviewed") and claim["kind"] in ("proof", "disproof"):
+            key = claim["problem"], claim["statement_sha256"]
+            accepted.setdefault(key, []).append(claim)
+    contested = set()
+    for (problem, _), group in accepted.items():
+        if len({claim["kind"] for claim in group}) > 1:
+            contested.add(problem)
+            for claim in group:
+                claim["status"] = "contested"
+    verified = sorted({c["problem"] for c in claims.values() if c["status"] == "verified"} - contested)
     return {"claims": list(claims.values()), "verified": verified}
 
 

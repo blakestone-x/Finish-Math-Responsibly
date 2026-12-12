@@ -63,7 +63,7 @@ Invalid queries return 400, unknown routes or IDs 404, and attempted POST, PUT, 
 ## Record collaboration
 
 1. Search the public record for prior work. [Open a research issue](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=research.yml) with the exact ID, your role and an original summary. Disclose AI assistance and acknowledge contributors. Keep private information out of the issue.
-2. Use `interest` for a non-exclusive intention, `request` for a specific need and `offer` to help. Link the request as the earlier issue. Each helper posts under their own account. Use `attempt` for an unsuccessful approach, `obstacle` for a precise gap and `partial` for limited progress. Include HTTPS evidence for attempts and partial results. Submit any claim separately for [review](REVIEWS.md).
+2. Use `interest` for a non-exclusive intention, `request` for a specific need and `offer` to help. An offer must link to a request that is still active for the same problem. Each helper posts under their own account. Use `attempt` for an unsuccessful approach, `obstacle` for a precise gap and `partial` for limited progress. Include HTTPS evidence for attempts and partial results. Submit any claim separately for [review](REVIEWS.md).
 3. Add a new `update` or `close` issue linking your original entry to amend or retire it. Only the original account can do so. Closing a GitHub thread alone leaves the registry unchanged. Interests grant no ownership or priority.
 4. Maintainers check relevance, duplicates, attribution and public links before importing. Replace ISSUE_URL with the full issue URL. Use a trusted copy of the prior registry for the history check.
 

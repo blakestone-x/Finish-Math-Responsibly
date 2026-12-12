@@ -1,0 +1,48 @@
+{
+  "certificate_sha256": "1a61787fd5e5fd4699e08ef9ebb6a0d93780551dfda070c3cc166fb3f5630525",
+  "checker_sha256": "eb455aa5befe8f4e10df37fb829884fefc1f9d36cef96af381083e8ee8cf102b",
+  "coverage": {
+    "pairs": 10296,
+    "solutions": 1,
+    "targets": 144
+  },
+  "input": {
+    "bound": 144,
+    "exponent": 5,
+    "terms": 4
+  },
+  "input_sha256": "8a766bda0caab4ec872f42ab4387bf38fc57f93ff6262515979eceff71e9a3b7",
+  "method": "certified-computation",
+  "problem": "EulerSumOfPowers.eulers_sum_of_powers_conjecture",
+  "schema": 1,
+  "scope": "The linked catalog question requires k \u2265 6. This example only treats k = 5. Uniqueness is up to permutation and only through target 144.",
+  "source": {
+    "authors": [
+      "L. J. Lander",
+      "T. R. Parkin"
+    ],
+    "catalog": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Wikipedia/EulerSumOfPowers.lean#L39-L41",
+    "formal": "https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Wikipedia/EulerSumOfPowers.lean#L53-L61",
+    "title": "Counterexample to Euler's conjecture on sums of like powers",
+    "url": "https://doi.org/10.1090/S0002-9904-1966-11654-3",
+    "year": 1966
+  },
+  "statement": "Among positive integers a \u2264 b \u2264 c \u2264 d < t \u2264 144, a^5 + b^5 + c^5 + d^5 = t^5 has exactly one solution.",
+  "title": "Four fifth powers equal a fifth power",
+  "witness": {
+    "bases": [
+      27,
+      84,
+      110,
+      133
+    ],
+    "powers": [
+      14348907,
+      4182119424,
+      16105100000,
+      41615795893
+    ],
+    "target": 144,
+    "total": 61917364224
+  }
+}

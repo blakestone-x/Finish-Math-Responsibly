@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Verification lab · Finish Math Responsibly</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="verify.css">
+<script defer src="verify.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to verification</a>
+<header><div class="wrap bar">
+<a class="brand" href="./"><img src="mark.svg" width="40" height="40" alt="">Finish Math Responsibly</a>
+<nav aria-label="Research"><a href="./#index">Problems</a><a href="atlas.html">Atlas</a><a href="./#review">Reviews</a><a href="verify.html" class="current" aria-current="page">Verify</a></nav>
+<button id="theme">Dark mode</button>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+<div class="labhead">
+<h1>Verification lab</h1>
+<p>Repeat a calculation, inspect a proof and see exactly where each conclusion ends.</p>
+</div>
+<div class="jump"><a href="#ramsey">Ramsey numbers</a><a href="#euler">Euler’s conjecture</a><a href="#lean">Lean 4 proof</a></div>
+<noscript>Interactive checks require JavaScript. Use the linked instructions to verify each example offline.</noscript>
+<section id="ramsey">
+<div>
+<div class="kicker">Exhaustive proof</div>
+<h2>Why six points?</h2>
+<p>Connect every pair of points. Color each edge red or blue. With six points, some triangle must have three edges of one color. With five, you can avoid it. Together these facts give <i>R</i>(3, 3) = 6.</p>
+<p>The certificate gives one triangle for each of the 2<sup>15</sup> possible colorings on six points, plus a five-point example without one. Check every witness in your browser.</p>
+<button class="primary" id="replay">Verify all 32,768 colorings</button>
+<p class="result" id="result" role="status">Ready for local verification.</p>
+<details><summary>Inspect the method and downloads</summary>
+<p>The browser checks the file’s SHA-256, tests all ten triples on five vertices, then reads each letter as an index into the ordered triples on six vertices. For each coloring, all three indexed edges must agree. This relies on the code, browser and computer. Recheck using a separate Python implementation.</p>
+<p><a href="ramsey.txt" download>Certificate</a> · <a href="computation.json">Digest</a> · <a href="verify.js">Browser checker</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/COMPUTATION.md">Python replay and hand proof</a></p>
+</details>
+</div>
+<figure>
+<div class="switch" role="group" aria-label="Number of points"><button id="five" aria-pressed="false">5 points</button><button id="six" aria-pressed="true">6 points</button></div>
+<svg id="drawing" viewBox="-156 -148 312 296" role="img" aria-labelledby="reading"></svg>
+<figcaption id="reading" aria-live="polite"></figcaption>
+<div id="sweep">
+<div class="sweeplabel"><label for="coloring">Coloring index</label><output for="coloring" id="which"></output></div>
+<input type="range" id="coloring" min="0" max="32767" step="1" value="9787">
+</div>
+<p class="legend">Red edges are dashed. Blue edges are solid.</p>
+</figure>
+</section>
+<section id="euler">
+<div>
+<div class="kicker">Statement correspondence</div>
+<h2>Which claim falls?</h2>
+<p>In 1966, L. J. Lander and T. R. Parkin found four positive fifth powers whose sum is itself a fifth power. This disproves the original claim that producing a fifth power would require at least five such summands.</p>
+<p>The <a href="./#p/EulerSumOfPowers.eulers_sum_of_powers_conjecture">catalog’s formal question</a> starts at exponent six. A counterexample at five cannot decide it. Change the exponent and compare the two sides using exact integers.</p>
+<p><a href="https://doi.org/10.1090/S0002-9904-1966-11654-3">Original paper</a> · <a href="certificate.json">Certificate</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/CERTIFICATE.md">Reproduce the bounded search</a></p>
+</div>
+<figure>
+<div class="switch" role="group" aria-label="Exponent"><button aria-pressed="true" id="k5">k = 5</button><button aria-pressed="false" id="k6">k = 6</button></div>
+<div class="equation" id="equation"></div>
+<dl><dt>Sum of four powers</dt><dd id="sum"></dd><dt>Power of 144</dt><dd id="power"></dd></dl>
+<figcaption id="match" aria-live="polite"></figcaption>
+</figure>
+</section>
+<section id="lean">
+<div>
+<div class="kicker">Formal verification</div>
+<h2>Reverse a list twice</h2>
+<p>For every type and every finite list of elements of that type, reversing the list twice returns the original. A separate target file specifies the proposition. Lean checks a proof against it, then reports the axioms it used.</p>
+<p>The panel shows a recorded Lean run. To repeat it, use the pinned compiler and verify the transcript. The build used Lean core with no external packages. No visitor submissions run here.</p>
+<p><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/FORMAL.md">Replay instructions</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/actions/runs/49029679069/job/150810429103">CI run</a> · <a href="lean.json">Receipt</a></p>
+</div>
+<div class="terminal"><span>Target.lean</span><pre id="target">∀ (α : Type u) (xs : List α),
+  List.reverse (List.reverse xs) = xs</pre>
+<span>Lean 4.19.0 · saved output</span><pre id="report">Loading transcript…</pre>
+<a href="https://github.com/blakestone-x/Finish-Math-Responsibly/tree/f80ff0c81f2f1ea7b9341771b8c672dc361de1ef/formal">Inspect the exact source</a></div>
+</section>
+<aside>These known examples illustrate three checks. Running them never assigns credit or changes a problem’s status. <a href="submit.html">Prepare a review receipt</a></aside>
+</main>
+<footer><div class="wrap"><div><a href="./">Problem index</a><a href="./#demo">Guided tour</a><a href="./#methods">Standards</a></div><a href="https://github.com/blakestone-x/Finish-Math-Responsibly">GitHub</a></div></footer>
+</body>
+</html>

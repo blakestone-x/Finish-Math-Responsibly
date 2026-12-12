@@ -47,6 +47,7 @@ body:
       options:
         - manuscript
         - formal
+        - computational
         - Statement review only
     validations:
       required: true

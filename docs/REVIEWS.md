@@ -72,13 +72,15 @@ For each new event, repeat steps 3 and 4 above. Reuse the claim ID, artifact has
 | Event | Fields to change from the statement example | Effect |
 | --- | --- | --- |
 | `statement` | Set `novelty` to `new`, `known` or `uncertain` and explain `prior_work`. | Approves the statement within its declared scope. |
-| `proof` | Replace `novelty` and `prior_work` with `method` set to `manuscript` or `formal`. | Approves the argument and links the full check. |
+| `proof` | Replace `novelty` and `prior_work` with `method` set to `manuscript`, `formal` or `computational`. | Approves the argument and links the full check. |
 | `challenge` | Remove `human`, `independent`, `novelty` and `prior_work`. | Anyone can flag a concrete problem. Recording this event suspends the claim's verified status. |
 | `reopen` | Same fields as a challenge. Author links a response to all objections. | Starts a new round with zero approvals, retaining earlier events. Use the old round on the reopen event. |
 | `withdraw` | Same fields as a challenge. Author explains why. | Ends a claim before acceptance. |
 | `retract` | Same fields as a challenge. Author or one of the current approving reviewers explains why. | Ends an accepted claim, including one under challenge. |
 
 A claim starts as `submitted` and becomes `in_review` with its first approval. Two distinct valid approvals yield `verified` only for a proof or disproof with `new` as the prior-work finding. Other approved work is `reviewed`. Multiple verified claims for a single problem remain visible and count once. Timestamps and merge order never assign priority. Open objections deserve prompt human attention. The published status changes after an event merges and the site refreshes.
+
+If both a proof and a disproof earn two approvals for the same problem ID and statement digest, their summary status becomes `contested`. The problem leaves the verified count even if reviewers disagree about novelty. Both sets of receipts stay visible. Investigate the contradiction and record a challenge or retraction as appropriate. The next replay recomputes the status from the active approvals. Different statement digests still need human comparison.
 
 ## Maintainer checks
 

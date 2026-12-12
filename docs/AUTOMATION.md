@@ -2,20 +2,30 @@
 
 ## Pull requests
 
-[Check contributions](../.github/workflows/check.yml) runs software tests and checks JavaScript syntax on a read-only runner. A separate runner extracts the validator, ledger and catalog from the base commit. It reads the proposed ledger as plain data, checks the old bytes are an exact prefix and verifies each event against the author's public GitHub comment. It uses the base snapshot's problem IDs. Wait for a new problem to enter that snapshot before submitting a result for it.
+[Check contributions](../.github/workflows/check.yml) runs the Python suite, checks the syntax of every top-level JavaScript file in `dist/` and runs the Node tests. That runner has read-only access. A separate runner reads the candidate ledger and registries as data. It takes the validators and catalog IDs from the base commit. Wait for a new problem to enter the published catalog before recording a claim, research activity or a credit decision for it.
 
-Pull requests should change the source inputs. The check rejects manual edits to the four generated data files. For a new schema, coordinate the change with the maintainers. Review changes to workflows and validators themselves with extra care. A contributor can propose changes to the checks in their pull request.
+| Record | What the receipt job checks |
+| --- | --- |
+| [Claim ledger](../ledger/events.jsonl) | Earlier bytes are an exact prefix. Each event matches the original GitHub comment, account and reviewed version. |
+| [Research](../dist/research.json) | Earlier events remain in order. Each event matches the author's public issue and satisfies the [collaboration rules](API.md). |
+| [Credit](../dist/credit.json) | Earlier events remain in order. Replaying the history reproduces its indexes. Required decisions have distinct, eligible account IDs and public approval comments tied to the same event. |
+
+These checks establish consistency with public receipts. Stewards still need to assess independence, mathematical validity, attribution and priority.
+
+Contributors edit the source inputs. Once a generated file exists on the base branch, the receipt job rejects manual changes or removal. During initial setup the catalog and path index can be introduced together. Without a trusted base catalog the claim ledger must be empty. A new research registry starts empty. Initial credit entries may document sources, with no dispute decisions or approval votes. Review those sources and all new workflows and validators carefully before merging. Proposed workflow changes can affect the checks themselves.
 
 ## Refresh and publication
 
-[Refresh catalog and receipts](../.github/workflows/refresh.yml) runs after a push to `main`, daily at 05:27 UTC and on manual dispatch. Only the official repository's `main` branch can run its publication job. A fork can reproduce the build locally. To run an independent public service, update the repository guard, receipt origin and public links together.
+[Refresh catalog and receipts](../.github/workflows/refresh.yml) runs after a push to `main`, daily at 05:27 UTC and on manual dispatch. Only the official repository's `main` branch can publish. A newer run cancels an older run for the same branch. A fork can reproduce the build locally. Independent operators should update the repository guard, receipt origin and public links together.
 
-1. Run the software tests. On a push, compare the ledger with its version before the push when one exists.
-2. Fetch one shallow Git revision of [open-math-agents](https://github.com/lefttosolve2/open-math-agents). Read the JSON inputs and the names of proof files from that same revision. The import runs no upstream scripts and loads no proof programs.
-3. Rebuild the catalog, replay the local ledger and recheck every receipt using read-only access. A filename establishes that a file is present. Passing this job certifies neither a theorem nor a priority claim.
-4. Transfer the four generated files to a separate job through a one-day workflow artifact. Only this job has permission to write. It commits changed files to the exact revision it built and pushes to `main` without force. Git history preserves each published edition.
+1. Run the offline checks and save the starting catalog, manifest and change log for comparison. On a push, use the earlier revision's validators and histories to check append-only changes where those histories exist.
+2. Pin one revision of [open-math-agents](https://github.com/lefttosolve2/open-math-agents). Read selected JSON blobs and list proof filenames from that revision. The importer never checks out upstream programs or runs a submitted proof.
+3. Rebuild the catalog and [audit](AUDIT.md) it against the input bytes and preceding snapshot. Inspect the findings even when the audit passes. A proof filename establishes only that a file is present.
+4. Recompute the [Formal Conjectures path index](../tools/formal_index.py) for the new catalog fingerprint. Reuse the validated inventory when the source pins match. If reuse fails, fetch both pinned Git trees and check their license and paths. Replay the result offline and compare it byte for byte.
+5. Recheck claim receipts, research issues and required credit approvals with read-only GitHub access. Rebuild the local review summary. Run the Python and Node tests again against the refreshed files in a separate step without the token.
+6. Hand the five generated files to a separate publisher through a one-day workflow artifact. Only this job has write access. It commits changed files to the revision it built and pushes to `main` without force. An unchanged edition produces no commit.
 
-The four outputs are [the catalog](../dist/catalog.json.gz), [its manifest](../dist/manifest.json), [changes](../dist/changes.json) and [local reviews](../dist/reviews.json). The workflow updates the repository. A separate static host serving a fixed copy needs to pick up the new edition.
+The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../dist/manifest.json), [changes](../dist/changes.json), [local reviews](../dist/reviews.json) and [formal path index](../dist/formal-index.json). The research and credit registries change through reviewed contributions. A static host serving a fixed copy needs to [deploy the new edition](DEPLOYMENT.md).
 
 ## Operator checklist
 

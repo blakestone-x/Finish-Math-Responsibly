@@ -16,8 +16,10 @@ jobs:
           persist-credentials: false
       - name: Run offline software tests
         run: |
+          set -euo pipefail
           python3 -m unittest discover -s tests
-          node --check dist/app.js
+          for script in dist/*.js; do node --check "$script"; done
+          node --test tests/*.test.cjs
 
   receipts:
     runs-on: ubuntu-24.04
@@ -37,37 +39,71 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD^1)" = "$BASE"
-          git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- \
-            dist/catalog.json.gz dist/manifest.json dist/changes.json dist/reviews.json
-          test "$(git ls-tree HEAD -- ledger/events.jsonl | cut -d' ' -f1)" = 100644
-          test "$(git ls-tree HEAD -- dist/research.json | cut -d' ' -f1)" = 100644
-          git show HEAD:dist/research.json > "$RUNNER_TEMP/candidate.json"
-          if git cat-file -e "$BASE:tools/research.py" 2>/dev/null; then
-            git show "$BASE:tools/research.py" > "$RUNNER_TEMP/research.py"
-            git show "$BASE:dist/research.json" > "$RUNNER_TEMP/base.json"
-          else
-            # Only the empty registry can bootstrap before a trusted verifier exists.
-            python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])) != {"schema":1,"events":[]})' "$RUNNER_TEMP/candidate.json"
+          mkdir "$RUNNER_TEMP/receipts"
+          work="$RUNNER_TEMP/receipts"
+          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json; do
+            test "$(git ls-tree HEAD -- "dist/$name" | cut -d' ' -f1)" = 100644
+            if git cat-file -e "$BASE:dist/$name" 2>/dev/null; then
+              git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- "dist/$name"
+            fi
+          done
+          for path in ledger/events.jsonl dist/research.json dist/credit.json; do
+            test "$(git ls-tree HEAD -- "$path" | cut -d' ' -f1)" = 100644
+          done
+          git show "$BASE:tools/review.py" > "$work/review.py"
+          git show "$BASE:ledger/events.jsonl" > "$work/base.jsonl"
+          git show HEAD:ledger/events.jsonl > "$work/candidate.jsonl"
+          for name in research credit; do
+            git show "HEAD:dist/$name.json" > "$work/$name.json"
+            if git cat-file -e "$BASE:dist/$name.json" 2>/dev/null; then
+              git show "$BASE:tools/$name.py" > "$work/$name.py"
+              git show "$BASE:dist/$name.json" > "$work/base-$name.json"
+            fi
+          done
+          if git cat-file -e "$BASE:dist/catalog.json.gz" 2>/dev/null; then
+            git show "$BASE:dist/catalog.json.gz" > "$work/catalog.json.gz"
           fi
-          git show "$BASE:tools/review.py" > "$RUNNER_TEMP/review.py"
-          git show "$BASE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
-          git show HEAD:ledger/events.jsonl > "$RUNNER_TEMP/candidate.jsonl"
-          git show "$BASE:dist/catalog.json.gz" > "$RUNNER_TEMP/catalog.json.gz"
-          cd "$RUNNER_TEMP"
+          cd "$work"
           python3 -I - <<'PY'
           import gzip, json
           from pathlib import Path
-          with gzip.open("catalog.json.gz", "rt", encoding="utf-8") as stream:
-              catalog = json.load(stream)
-          key = catalog["columns"].index("id")
-          Path("ids.txt").write_text("".join(row[key] + "\n" for row in catalog["rows"]), encoding="utf-8")
+
+          def unique(items):
+              if len(items) != len(dict(items)):
+                  raise ValueError("duplicate key in proposed registry")
+              return dict(items)
+
+          # A new registry has no trusted verifier until this rollout merges.
+          if not Path("research.py").exists():
+              data = json.loads(Path("research.json").read_bytes(), object_pairs_hook=unique)
+              if data != {"schema": 1, "events": []}:
+                  raise SystemExit("Start with an empty research registry")
+          if not Path("credit.py").exists():
+              data = json.loads(Path("credit.json").read_bytes(), object_pairs_hook=unique)
+              if any(e["type"] != "record" or "approvals" in e for e in data["events"]):
+                  raise SystemExit("Initial credit records cannot contain decisions")
+
+          if Path("catalog.json.gz").exists():
+              with gzip.open("catalog.json.gz", "rt", encoding="utf-8") as stream:
+                  catalog = json.load(stream)
+              key = catalog["columns"].index("id")
+              ids = [row[key] for row in catalog["rows"]]
+          else:
+              if Path("candidate.jsonl").stat().st_size:
+                  raise SystemExit("Publish a trusted catalog before recording claims")
+              ids = []
+          Path("ids.txt").write_text("".join(pid + "\n" for pid in ids), encoding="utf-8")
           PY
       - name: Authenticate public receipts and enforce append-only history
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          cd "$RUNNER_TEMP"
+          set -euo pipefail
+          cd "$RUNNER_TEMP/receipts"
           python3 -I review.py --base base.jsonl --ledger candidate.jsonl --ids ids.txt --online
-          if test -f research.py; then
-            python3 -I research.py --catalog catalog.json.gz --registry candidate.json --base base.json --online
-          fi
+          for name in research credit; do
+            if test -f "$name.py"; then
+              python3 -I "$name.py" --catalog catalog.json.gz --registry "$name.json" \
+                --base "base-$name.json" --online
+            fi
+          done
