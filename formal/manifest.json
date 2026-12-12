@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "method": "lean-core",
+  "theorem": "fmrChecked",
+  "statement_sha256": "cad9c6e1b7a6275e3918cd13ee6a75a1eee69c2b3c03e3def4ff2a33614e44a7",
+  "artifact_sha256": "ef0d04e225ffa3155d373a09e505fe97a942fcd9da30297958c70d68bc8fb46c",
+  "check_sha256": "5aec46b5dd4e63e06e162aa0a7f8f5d3427dfc4a1cff60a27fc80b0b14b79c7d",
+  "toolchain": "leanprover/lean4:v4.19.0",
+  "revision": "6caaee842e9495688c1567e78c0e68dbb96942aa",
+  "dependencies": [],
+  "command": "lean Replay.lean",
+  "allowed_axioms": [],
+  "assumptions": [],
+  "placeholders": [],
+  "trust": ["Lean 4 kernel, elaborator and bundled Init", "Official release, host and replay harness"]
+}
