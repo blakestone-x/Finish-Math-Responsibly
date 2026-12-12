@@ -1,0 +1,31 @@
+# Public demo checks
+
+The [bundled edition](../dist/manifest.json) checked on 12 December 2026 at upstream revision `cb02f5fb46dc` had 62,810 active records, 52 source conflicts and an empty [local review ledger](../dist/reviews.json). The offline checks below passed. Run them from the repository root with Python 3.11+ and Node.js 22+.
+
+```sh
+set -e
+python3 -I tools/audit.py
+python3 -B tools/walkthrough.py
+for suite in test_site test_reference test_review test_receipt_builder 'test_sub*'; do
+  python3 -B -m unittest discover -s tests -p "$suite.py"
+done
+node --test tests/*.test.cjs
+```
+
+These commands check bundled files, internal links, guide formulas, credit views and receipt handling. The submission tests use simulated GitHub responses. The walkthrough’s temporary verification disappears on challenge. Reopening starts round two with zero approvals.
+
+## Reading the demo
+
+- **Source labels.** Binary Goldbach shows *Listed open*, ternary Goldbach *Known result* and abc *Claimed*. Proof filenames do not establish correctness. The raw Goldbach and Legendre references include incorrect twin-prime links. Follow the corrected reference on the record and compare the pinned statement.
+- **History.** Research history shows cited milestones. Record history shows import changes. A metadata update can leave the status unchanged. Check *Coverage* for the loaded edition. Guides and credits stay bundled even when the catalog refreshes.
+- **Before posting.** The receipt editor keeps its opening snapshot. Save your draft, then check the latest claim, round and objections on GitHub. Posting and ledger intake require separate actions.
+
+Offline checks cannot confirm the deployed files, external link availability or GitHub identities. After deployment, [check the mirror](DEPLOYMENT.md) and compare its catalog hash with the intended release.
+
+## Live demonstration on 12 December 2026
+
+The published index opened without an application login. A search for the credited OEIS author Felice Russo returned A045917 with a link to the original entry. The public review exercise advanced through two approvals, a challenge and a fresh round with zero approvals. The submission editor checked its catalog and accepted the binary Goldbach ID. No public test issue or receipt was posted. The browser checked all 32,768 triangle witnesses and the five-point counterexample.
+
+Narrow browser frames at 330 and 390 CSS pixels exposed overlapping status controls. After repair, the category controls had disjoint bounds and the 390-pixel index had no document overflow. The 330-pixel record rendered its mathematical statement and source link. These checks do not establish assistive-technology compliance or replace testing on physical devices.
+
+The [fixed fifth-power check](EULER-LEAN.md) passed. The [Mathlib replay](MATHLIB.md) returned identical receipts on two hosted runners. Both share important dependencies. External academic review, real multi-person intake, lost-host recovery and safe execution of arbitrary submissions remain open checks in the [roadmap](../ROADMAP.md).

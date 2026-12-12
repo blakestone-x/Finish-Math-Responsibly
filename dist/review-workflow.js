@@ -289,7 +289,7 @@ window.FmrReview = (() => {
     return block('Imported source reports', `<p>An imported classification alone never counts as a local review. Compare the original evidence before relying on a status.</p>
       <div class="flex">
         ${href('#index?tab=review', 'Source flags and claims' + (catalog.length ? ' · ' + num(flags.length) : ''), 'btn')}
-        ${href('#index?evidence=conflicts', 'Conflicting sources' + (catalog.length ? ' · ' + num(conflicts.length) : ''), 'btn')}
+        <a class="btn" href="triage.html">Compare conflicting sources${catalog.length?' · '+num(conflicts.length):''}</a>
       </div>
       ${recent('Conflicting assessments', conflicts, r => r.conflicts.map(esc).join(' · '))}
       ${recent('Statements and claims to check', flags, source)}

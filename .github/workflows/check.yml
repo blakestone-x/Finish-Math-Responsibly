@@ -20,6 +20,13 @@ jobs:
           python3 -m unittest discover -s tests
           for script in dist/*.js; do node --check "$script"; done
           node --test tests/*.test.cjs
+      - name: Exercise conflict export and replay on an isolated copy
+        run: |
+          set -euo pipefail
+          queue=$(mktemp -d)
+          cp dist/catalog.json.gz dist/manifest.json dist/changes.json "$queue/"
+          python3 -I tools/triage.py --dist "$queue"
+          python3 -I tools/triage.py --dist "$queue" --check
 
   receipts:
     runs-on: ubuntu-24.04
@@ -41,7 +48,7 @@ jobs:
           test "$(git rev-parse HEAD^1)" = "$BASE"
           mkdir "$RUNNER_TEMP/receipts"
           work="$RUNNER_TEMP/receipts"
-          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json; do
+          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json triage.json; do
             test "$(git ls-tree HEAD -- "dist/$name" | cut -d' ' -f1)" = 100644
             if git cat-file -e "$BASE:dist/$name" 2>/dev/null; then
               git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- "dist/$name"

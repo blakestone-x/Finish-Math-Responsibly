@@ -74,6 +74,8 @@ def replay(work):
     # Re-elaborate the upstream theorem itself, even when dependencies are cached.
     module.unlink(missing_ok=True)
     run(work,"lake","env","lean","-o",str(module),LIB)
+    require(module.is_file() and not module.is_symlink() and module.stat().st_size > 0,
+            "missing recompiled theorem module")
     source = b"\n".join(pinned(SOURCE,FILES).values())
     with (work / "Replay.lean").open('xb') as out:
         out.write(source)

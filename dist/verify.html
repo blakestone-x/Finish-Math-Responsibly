@@ -22,7 +22,7 @@
 <h1>Verification lab</h1>
 <p>Repeat a calculation, inspect a proof and see exactly where each conclusion ends.</p>
 </div>
-<div class="jump"><a href="#ramsey">Ramsey numbers</a><a href="#euler">Euler’s conjecture</a><a href="#lean">Lean 4 proof</a></div>
+<div class="jump"><a href="#ramsey">Ramsey numbers</a><a href="#euler">Euler’s conjecture</a><a href="#primes">Mathlib replay</a><a href="#lean">Lean core</a></div>
 <noscript>Interactive checks require JavaScript. Use the linked instructions to verify each example offline.</noscript>
 <section id="ramsey">
 <div>
@@ -55,6 +55,11 @@
 <p>Euler’s conjecture predicts that a sum of two or more positive integer fifth powers can equal a fifth power only if there are at least five summands. In 1966, L. J. Lander and T. R. Parkin found an example with just four.</p>
 <p>The <a href="./#p/EulerSumOfPowers.eulers_sum_of_powers_conjecture">catalog’s formal question</a> starts at exponent six. A counterexample at five cannot decide it. Changing the exponent checks only the displayed numbers using exact integers. The separate offline search checks uniqueness up to permutation for four summands and targets through 144 at exponent five.</p>
 <p><a href="https://doi.org/10.1090/S0002-9904-1966-11654-3">Original paper</a> · <a href="certificate.json">Certificate</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/CERTIFICATE.md">Reproduce the bounded search</a></p>
+<details><summary>Inspect the Lean proof of the counterexample</summary>
+<p>A fixed Lean 4.19.0 check proves the equality and refutes the general claim for lists of at least two positive fifth powers. It says nothing about uniqueness. The browser checks the saved transcript’s fingerprint.</p>
+<pre id="euler-log">Checking receipt…</pre>
+<a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/EULER-LEAN.md">Replay the proof</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/actions/runs/49032633349/job/150820006256">Run log</a> · <a href="euler-lean.json">Receipt</a>
+</details>
 </div>
 <figure>
 <div class="switch" role="group" aria-label="Exponent"><button aria-pressed="true" id="k5">k = 5</button><button aria-pressed="false" id="k6">k = 6</button></div>
@@ -63,6 +68,22 @@
 <figcaption id="match" aria-live="polite"></figcaption>
 </figure>
 </section>
+<section id="primes">
+<div>
+<div class="kicker">Mathlib · Two runs</div>
+<h2>There is always another prime</h2>
+<p>Choose any natural number. There is a prime at least that large. Mathlib’s proof takes a prime factor of the factorial plus one. For example, 5! + 1 = 121 has prime factor 11.</p>
+<p>Two fresh runners recompiled the same Mathlib theorem and checked it against the target. Their receipts matched byte for byte. Both relied on the same compiler and cached dependencies. Neither run establishes the <a href="./#p/TwinPrimes.twin_primes">twin prime conjecture</a>.</p>
+<p><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/PRIMES.md">Read the argument</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/MATHLIB.md">Reproduce the check</a> · <a href="prime-lean.json">Receipt</a></p>
+</div>
+<div class="terminal">
+<span>Target.lean</span>
+<pre>∀ n : Nat, ∃ p : Nat, n ≤ p ∧ Nat.Prime p</pre>
+<span>Lean 4.19.0 · Saved axiom report</span>
+<pre id="prime-log">Checking receipt…</pre>
+<a href="https://github.com/blakestone-x/Finish-Math-Responsibly/actions/runs/49032633253/job/150820005875">First run</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/actions/runs/49032633253/job/150820005635">Second run</a>
+<details><summary>What does the proof assume?</summary><p>Propositional extensionality identifies equivalent propositions. Classical choice gives an element of a nonempty type. Quotient soundness identifies related representatives. Lean reports dependencies inherited from the imported proof.</p></details>
+</div></section>
 <section id="lean">
 <div>
 <div class="kicker">Formal verification</div>
@@ -76,7 +97,7 @@
 <span>Lean 4.19.0 · saved output</span><pre id="report">Loading transcript…</pre>
 <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/tree/f80ff0c81f2f1ea7b9341771b8c672dc361de1ef/formal">Inspect the exact source</a></div>
 </section>
-<aside>These known examples illustrate three checks. Running them never assigns credit or changes a problem’s status. <a href="submit.html">Prepare a review receipt</a></aside>
+<aside>These examples use established results. Running them never assigns credit or changes a problem’s status. <a href="submit.html">Prepare a review receipt</a></aside>
 </main>
 <footer><div class="wrap"><div><a href="./">Problem index</a><a href="./#demo">Guided tour</a><a href="./#methods">Standards</a></div><a href="https://github.com/blakestone-x/Finish-Math-Responsibly">GitHub</a></div></footer>
 </body>

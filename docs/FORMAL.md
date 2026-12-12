@@ -38,7 +38,7 @@ The [workflow](../.github/workflows/lean.yml) runs on relevant main branch pushe
 
 ## Evidence for other proofs
 
-The [manifest schema](../formal/manifest.schema.json) describes data for reviewers. Only the fixed example has an automated replay adapter. The schema cannot certify proofs. For external work publish immutable source links, the manifest, the full transcript and its hash, the observed axiom list, compiler identity, exit status and reviewer instructions. Bind the statement and artifact hashes to the exact bytes under [review](REVIEWS.md). Hash the independent checking harness separately. Record the allowed axioms up front, describe the trust boundary and reconcile every observed assumption. Reject placeholders.
+The [manifest schema](../formal/manifest.schema.json) describes data for reviewers. Automated replay accepts only the fixed list example, [Euler counterexample](EULER-LEAN.md) and [Mathlib prime theorem](MATHLIB.md). The schema cannot certify proofs. For external work publish immutable source links, the manifest, the full transcript and its hash, the observed axiom list, compiler identity, exit status and reviewer instructions. Bind the statement and artifact hashes to the exact bytes under [review](REVIEWS.md). Hash the independent checking harness separately. Record the allowed axioms up front, describe the trust boundary and reconcile every observed assumption. Reject placeholders.
 
 | Method | Additional evidence |
 | --- | --- |

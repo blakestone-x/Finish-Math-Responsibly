@@ -298,7 +298,7 @@ function recordPage(r) {
   const special=r.id==='RamseyNumbers.ramsey_number_three_three';
   const facts=`<div class="flex">${badge(s)}${r.variant?'<span class="badge purple">Variant</span>':''}</div><p>${statuses[s][2]}</p>`+
     (r.variant?'<p>This status applies only to this variant.</p>':'')+
-    (r.conflicts.length?`<p><b>Conflicting evidence</b><br>${r.conflicts.map(esc).join('<br>')}</p>`:'')+
+    (r.conflicts.length?`<p><b>Conflicting evidence</b><br>${r.conflicts.map(esc).join('<br>')}</p>${r.archived?'':'<a href="triage.html?problem='+enc(r.id)+'">Compare the reports</a>'}`:'')+
     `<span class="labels">Local review</span>${ledger.verified.includes(r.id)?'Verified under our review process':claims.length?'See the receipt history':'No recorded review'}
     <span class="labels">Lean statement</span>${r.formal?href(r.formal,'Inspect pinned statement'):'No formal link supplied'}
     <span class="labels">Upstream proof file</span>${r.proof?href(upstream+'/blob/'+rev+'/proofs/'+enc(r.id)+'.lean','Inspect file at source'):r.proof===null?'Listing unavailable':'No matching filename'}<p class="small">A matching filename alone says nothing about correctness.</p>`;
@@ -320,6 +320,7 @@ function recordPage(r) {
     ${block('Claims and reviews',(claims.length?entries(claims.map(claimCard)):'<p>No claims in the local ledger. Check open issues for submissions awaiting intake.</p>')+`<div class="flex">${href(issue('proof',r),'Submit a result','btn')}${`<a class="btn" href="submit.html?problem=${enc(r.id)}">Prepare a receipt</a>`}${href(project+'/issues?q='+enc('is:issue "'+r.id+'"'),'Find submissions')}</div>`)}
     </div><aside class="aside">
     ${block('Evidence status',facts)}
+    ${['TwinPrimes.twin_primes','GoldbachConjecture.goldbach','Mersenne.infinitely_many_mersenne_primes'].includes(r.id)?block('Related theorem','<p>Mathlib proves that primes are unbounded. This gives no control over gaps, sums or the form of a prime.</p><a href="verify.html#primes">Check the theorem and axioms</a>'):''}
     ${r.id==='EulerSumOfPowers.eulers_sum_of_powers_conjecture'?block('Check the exponent','<p>This target requires k ≥ 6. The classic counterexample uses k = 5.</p><a href="verify.html#euler">Compare the two statements</a>'):''}
     ${block('Source record',`${sourceMismatch(r)?'<p><b>Source correction</b><br>The '+href(r.url,'imported link')+' points to twin primes. See the '+href(original,'corrected reference')+' and the pinned Lean statement.</p>':''}${titleOf(r)!==r.title?'<span class="labels">Imported title</span>'+esc(r.title):''}<span class="labels">Source credits</span>${cite(r)}<span class="labels">Catalog ID</span><code>${esc(r.id)}</code><span class="labels">Source snapshot</span>${href(r.metadataUrl||upstream+'/tree/'+rev,rev.slice(0,12))} · ${fmt(manifest.synced)}${r.date?'<span class="labels">Latest source assessment</span>'+esc(r.date):''}<div class="flex">${r.source!=='Finish Math Responsibly'?href(upstreamRef,'Upstream record'):''}${href(doc('NOTICE.md'),'Reuse terms')}</div>`)}
     ${block('Evidence links',r.evidence.length||r.references.length||references.length?evidence:'<p>No additional status evidence is linked in this snapshot.</p>')}
@@ -401,12 +402,12 @@ function demo(){
   ];
   main.innerHTML=intro('Two minutes with the index','Follow one claim from the original question to the evidence, then see what happens when a reviewer finds a gap.')+
     `<div class="layout"><div>${block('Research records',entries(examples.map(([id,label,desc])=>`<span class="small">${label}</span><h3>${href(urlFor(id),byId.has(id)?titleOf(byId.get(id)):id)}</h3><p>${desc}</p>`)))}
-    ${block('Reproducible verification',`<p>Check a finite certificate covering 32,768 colorings. Then change an exponent and see why a counterexample leaves a related conjecture open.</p><p><a class="btn primary" href="verify.html">Run the checks</a> <a class="btn" href="history.html">Compare histories</a> <a class="btn" href="atlas.html">Explore the atlas</a></p>${href('#checks','Inspect the Lean and Python records')}`)}</div>
+    ${block('Reproducible verification',`<p>Check a finite certificate covering 32,768 colorings. Change an exponent and see why a counterexample leaves a related conjecture open. Compare the two Mathlib runs on primes.</p><p><a class="btn primary" href="verify.html">Run the checks</a> <a class="btn" href="history.html">Compare histories</a> <a class="btn" href="atlas.html">Explore the atlas</a></p><a href="verify.html#primes">Compare the two Mathlib runs</a>`)}</div>
     <aside class="aside" id="walk">${block('Try a review',`<p class="small">${esc(walk.label)}. The real ledger code processes these fixture events offline.</p><div class="flex">${walk.steps.map((a,i)=>`<button data-stage="${i}" class="${i===walkAt?'primary':''}" aria-label="${esc(a.title)}" aria-pressed="${i===walkAt}">${i+1}</button>`).join('')}</div>
     <div class="entries"><div><h3>${esc(t.title)}</h3><p>${esc(t.explanation)}</p><div class="flex"><span class="badge ${t.verified?'positive':t.status==='challenged'?'negative':'blue'}">${esc(t.status.replaceAll('_',' '))}</span>Round ${t.round} · ${Object.keys(t.approvals).length} of 2 reviews</div></div></div>
     <button id="nextStep" class="primary">${walkAt===walk.steps.length-1?'Restart example':'Next step'}</button>
     <details><summary>Inspect fixture event</summary><pre>${esc(JSON.stringify(t.event,null,2))}</pre></details><p>${href(doc('docs/QA.md'),'Replay this test yourself')}</p>`)}
-    ${block('Take part',`<p>Choose a real problem to submit a result, post a correction or offer an independent check.</p><div class="flex">${href('#review','Review ledger','btn')}${href('#coverage','Data coverage','btn')}</div>`)}
+    ${block('Take part',`<p>Choose a real problem to submit a result, post a correction or offer an independent check.</p><div class="flex">${href('#review','Review ledger','btn')}${href('#coverage','Data coverage','btn')}<a href="triage.html" class="btn">Source conflicts</a></div>`)}
     </aside></div>`;
   function setStep(i){walkAt=i;demo();$('#nextStep').focus({preventScroll:true});}
   $$('[data-stage]').forEach(b=>b.onclick=()=>setStep(Number(b.dataset.stage)));

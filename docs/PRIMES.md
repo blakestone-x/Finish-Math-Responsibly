@@ -19,9 +19,9 @@ example : ∀ n : ℕ, ∃ p ≥ n, Nat.Prime p :=
   Nat.exists_infinite_primes
 ```
 
-The [source file at a fixed revision](https://github.com/leanprover-community/mathlib4/blob/f1d23bf8abfec4356d6244d4312d37a6d53bc89a/Mathlib/Data/Nat/Prime/Infinite.lean) credits Leonardo de Moura, Jeremy Avigad and Mario Carneiro. The published mathematics goes back to Euclid. The formal proof belongs to the Mathlib development. The project’s contribution here is a check against a stated target.
+The [source file at a fixed revision](https://github.com/leanprover-community/mathlib4/blob/c44e0c8ee63ca166450922a373c7409c5d26b00b/Mathlib/Data/Nat/Prime/Infinite.lean) credits Leonardo de Moura, Jeremy Avigad and Mario Carneiro. The published mathematics goes back to Euclid. The formal proof belongs to the Mathlib development. The project’s contribution here is a check against a stated target.
 
-A successful check of this example would show that Lean accepts the imported theorem at the required type. It relies on the imported environment. To audit a particular [replay](FORMAL.md), consult its own pinned versions, inputs, output and axiom report. The source link above illustrates the argument. Only the run record identifies the revision actually checked. This guide reports no execution or independent review.
+The two [recorded replays](MATHLIB.md) matched this statement. They depend on the imported environment and the three axioms listed in the run record. Neither replay constitutes independent human review.
 
 ## What still needs a proof
 

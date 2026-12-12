@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Compare conflicting mathematical assessments with their original records, proof files and revision-specific evidence.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://raw.githubusercontent.com">
+<title>Source conflicts · Finish Math Responsibly</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="triage.css">
+<script defer src="triage.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to conflicts</a>
+<header><div class="bar wrap">
+<a href="index.html#index" class="brand"><img src="mark.svg" alt="" width="40" height="40">Finish Math Responsibly</a>
+<nav aria-label="Primary"><a href="index.html#index">Problems</a><a href="index.html#review">Reviews</a><a href="triage.html" aria-current="page" class="current">Conflicts</a><a href="index.html#coverage">Coverage</a></nav>
+<button id="theme" type="button">Dark mode</button>
+</div></header>
+<main class="wrap" id="content" tabindex="-1">
+<div class="tri-intro">
+<h1>Source conflicts</h1>
+<p>Inspect disagreements between imported assessments. Open a record to compare the exact statement, dated evidence and competing reports.</p>
+</div>
+<noscript>Enable JavaScript to compare assessments or <a href="triage.json">read the bundled conflict data</a>.</noscript>
+<div class="edition"><p id="fresh" role="status">Checking the catalog fingerprint…</p><button id="update" hidden>Load newer edition</button></div>
+<div id="work" hidden>
+<section aria-label="Filter conflicting records" id="controls">
+<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="query" type="search" aria-label="Search by title, ID, author, subject or evidence" placeholder="Search problems or evidence" enterkeyhint="search"></label>
+<select id="reason" aria-label="Conflict type"><option value="">All conflicts</option></select>
+<select id="source" aria-label="Catalog source"><option value="">All sources</option></select>
+<select id="proof" aria-label="Proof file"><option value="">All proof listings</option><option value="true">Matching file</option><option value="false">No matching file</option><option value="unknown">Listing unavailable</option></select>
+</section>
+<div class="tri-meta">
+<div><strong role="status" id="count"></strong><button class="link" id="clear" hidden>Clear filters</button></div>
+<button id="export" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Export filtered JSON</button>
+</div>
+<div id="notice" role="status"></div>
+<div id="queue"></div>
+<div class="tri-end"><p id="snapshot"></p><a href="#controls">Back to filters ↑</a></div>
+</div>
+<section class="tri-guide">
+<h2>How to reconcile a record</h2>
+<p>Compare the original question with the formal statement. Check whether the sources concern the same assumptions, variant and proof version. Look for corrections and earlier work before proposing a change.</p>
+<p>A matching filename establishes only that a file exists. A source label cannot confer local verification. Cite the affected version in a correction, or review a specific claim through the <a href="index.html#review">review ledger</a>.</p>
+</section>
+</main>
+<footer><div class="wrap"><div><b>Finish Math Responsibly</b><span>Open source · Ad-free · Public evidence</span></div><div><a href="history.html">Histories</a><a href="index.html#methods">Standards</a><a href="index.html#coverage">Data &amp; API</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/PRIVACY.md">Privacy</a></div></div></footer>
+</body>
+</html>

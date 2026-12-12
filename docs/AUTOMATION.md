@@ -2,7 +2,7 @@
 
 ## Pull requests
 
-[Check contributions](../.github/workflows/check.yml) runs the Python suite, checks the syntax of every top-level JavaScript file in `dist/` and runs the Node tests. That runner has read-only access. A separate runner reads the candidate ledger and registries as data. It takes the validators and catalog IDs from the base commit. Wait for a new problem to enter the published catalog before recording a claim, research activity or a credit decision for it.
+[Check contributions](../.github/workflows/check.yml) runs the Python suite, checks the syntax of every top-level JavaScript file in `dist/` and runs the Node tests. That runner has read-only access. It builds and replays the conflict queue on a temporary copy of the catalog, manifest and journal. A separate runner reads the candidate ledger and registries as data. It takes the validators and catalog IDs from the base commit. Wait for a new problem to enter the published catalog before recording a claim, research activity or a credit decision for it.
 
 | Record | What the receipt job checks |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 These checks establish consistency with public receipts. Stewards still need to assess independence, mathematical validity, attribution and priority.
 
-Contributors edit the source inputs. Once a generated file exists on the base branch, the receipt job rejects manual changes or removal. During initial setup the catalog and path index can be introduced together. Without a trusted base catalog the claim ledger must be empty. A new research registry starts empty. Initial credit entries may document sources, with no dispute decisions or approval votes. Review those sources and all new workflows and validators carefully before merging. Proposed workflow changes can affect the checks themselves.
+Contributors edit the source inputs. Once a generated file exists on the base branch, the receipt job rejects manual changes or removal. During initial setup include all seven generated files. Without a trusted base catalog the claim ledger must be empty. A new research registry starts empty. Initial credit entries may document sources, with no dispute decisions or approval votes. Review those sources and all new workflows and validators carefully before merging. Proposed workflow changes can affect the checks themselves.
 
 ## Refresh and publication
 
@@ -20,13 +20,13 @@ Contributors edit the source inputs. Once a generated file exists on the base br
 
 1. Run the offline checks and save the starting catalog, manifest and change log for comparison. On a push, use the earlier revision's validators and histories to check append-only changes where those histories exist.
 2. Pin one revision of [open-math-agents](https://github.com/lefttosolve2/open-math-agents). Read selected JSON blobs and list proof filenames from that revision. The importer never checks out upstream programs or runs a submitted proof.
-3. Rebuild the catalog and [audit](AUDIT.md) it against the input bytes and preceding snapshot. Inspect the findings even when the audit passes. A proof filename establishes only that a file is present.
+3. Rebuild the catalog and [audit](AUDIT.md) it against the input bytes and preceding snapshot. Inspect the findings even when the audit passes. A proof filename establishes only that a file is present. Generate the [conflict queue](TRIAGE.md) from this audited snapshot and require a byte-for-byte offline replay.
 4. Recompute the [Formal Conjectures path index](../tools/formal_index.py) for the new catalog fingerprint. Reuse the validated inventory when the source pins match. If reuse fails, fetch both pinned Git trees and check their license and paths. Replay the result offline and compare it byte for byte.
 5. Recheck claim receipts, research issues and required credit approvals with read-only GitHub access. Rebuild the local review summary.
 6. Without the token, generate [research briefs](BRIEFS.md) for every curated dossier using the refreshed catalog, manifest and reviews together with the checked-out dossiers and research activity. Validate the digests and replay the export against the same inputs. A mismatch stops the build. Run the Python and Node tests again on the rebuilt distribution.
-7. Hand the six generated files to a separate publisher through a one-day workflow artifact. Only this job has write access. It commits changed files to the revision it built and pushes to `main` without force. An unchanged edition produces no commit.
+7. Hand the seven generated files to a separate publisher through a one-day workflow artifact. Only this job has write access. It checks that all seven artifacts are nonempty regular files before installing any of them. It commits changed files to the revision it built and pushes to `main` without force. An unchanged edition produces no commit.
 
-The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../dist/manifest.json), [changes](../dist/changes.json), [local reviews](../dist/reviews.json), [formal path index](../dist/formal-index.json) and [curated assignments](../dist/assignments.json). Each publication updates these files together. Use the [edition recovery instructions](BRIEFS.md#recover-an-earlier-edition) to retrieve earlier briefs from Git after the temporary artifact expires. The research and credit registries change through reviewed contributions. A static host serving a fixed copy needs to [deploy the new edition](DEPLOYMENT.md).
+The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../dist/manifest.json), [changes](../dist/changes.json), [local reviews](../dist/reviews.json), [formal path index](../dist/formal-index.json), [curated assignments](../dist/assignments.json) and [conflict queue](../dist/triage.json). Each publication updates these files together. Use the [edition recovery instructions](BRIEFS.md#recover-an-earlier-edition) to retrieve earlier briefs from Git after the temporary artifact expires. The research and credit registries change through reviewed contributions. A static host serving a fixed copy needs to [deploy the new edition](DEPLOYMENT.md).
 
 ## Operator checklist
 

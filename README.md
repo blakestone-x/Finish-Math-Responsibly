@@ -8,6 +8,15 @@ Try [changing one exponent](https://finish-math-responsibly.blakeastone-dallas.c
 
 Free to read, download, contribute to and fork. No advertising, paid ranking or preferred model providers. Browsing is anonymous. Public submissions use a GitHub account. [Our commitments](PRINCIPLES.md) · [Contribute](CONTRIBUTING.md) · [Challenge a record](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml)
 
+## A demonstration in four steps
+
+1. Read [Goldbach’s conjecture](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/GoldbachConjecture.goldbach). Follow its connection to a theorem about three primes in the [atlas](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/atlas.html).
+2. Compare [competing attempts and corrections](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/history.html?problem=ComplexityTheory.P_ne_NP). Inspect [source disagreements](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/triage.html) and check the precise target before using a label.
+3. Run the [finite Ramsey check](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html). Read the [Euler proof transcript](docs/EULER-LEAN.md) and [compare two Mathlib runs](docs/MATHLIB.md).
+4. [Walk through a review](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review). Challenge the synthetic example, then reopen it. To contribute real work use the [receipt editor](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/submit.html).
+
+See the [release checks](docs/PUBLIC-QA.md), [conflict queue format](docs/TRIAGE.md) and [reproducible research briefs](docs/BRIEFS.md).
+
 ## What counts as evidence
 
 | Question | Start here |

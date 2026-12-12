@@ -127,6 +127,11 @@ jobs:
           python3 -I tools/sync.py --upstream /tmp/upstream --revision "$UPSTREAM_REVISION" \
             --proofs /tmp/proofnames.txt
           python3 -I tools/audit.py --upstream /tmp/upstream --previous "$RUNNER_TEMP/previous"
+      - name: Build and replay the conflict queue from the audited catalog
+        run: |
+          set -euo pipefail
+          python3 -I tools/triage.py --dist dist
+          python3 -I tools/triage.py --dist dist --check
       - name: Update the Formal Conjectures path index for this catalog
         run: |
           set -euo pipefail
@@ -170,6 +175,7 @@ jobs:
             dist/reviews.json
             dist/formal-index.json
             dist/assignments.json
+            dist/triage.json
 
   publish:
     needs: build
@@ -185,13 +191,17 @@ jobs:
         with:
           name: snapshot
           path: ${{ runner.temp }}/snapshot
-      - name: Publish only the six generated files
+      - name: Publish only the seven generated files
         run: |
           set -euo pipefail
-          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json; do
+          files=(catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json triage.json)
+          for name in "${files[@]}"; do
             file="$RUNNER_TEMP/snapshot/$name"
             test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
-            install -m 0644 "$file" "dist/$name"
+            test ! -L "dist/$name"
+          done
+          for name in "${files[@]}"; do
+            install -m 0644 "$RUNNER_TEMP/snapshot/$name" "dist/$name"
             git add -- "dist/$name"
           done
           if git diff --cached --quiet; then

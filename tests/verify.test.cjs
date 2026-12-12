@@ -55,3 +55,24 @@ test('browser certificate decoding rejects malformed UTF-8 and a leading BOM',()
   assert.throws(()=>decode(Buffer.from([255])),TypeError);
   assert.throws(()=>checkRamsey(decode(Buffer.from('\ufeff'+data))),/layout/);
 });
+
+test('prime and Euler receipts bind distinct targets, exact bytes and axiom reports', async () => {
+  const {savedLeanLog} = require('../dist/verify.js');
+  const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+  for(const [path,dir,name,axioms] of [
+    ['prime-lean.json','mathlib','primeChecked',['propext','Classical.choice','Quot.sound']],
+    ['euler-lean.json','euler','eulerChecked',[]]
+  ]){
+    const bytes=fs.readFileSync('dist/'+path), r=JSON.parse(bytes);
+    assert.equal(await savedLeanLog(bytes,path),r.log);
+    assert.equal(r.theorem,name);
+    assert.deepEqual(r.axioms,axioms);
+    assert.deepEqual(r.placeholders,[]);
+    assert.deepEqual(r.assumptions,[]);
+    for(const [file,key] of [['Target.lean','statement_sha256'],['Proof.lean','artifact_sha256'],['Check.lean','check_sha256']]){
+      assert.equal(hash(fs.readFileSync('formal/'+dir+'/'+file)),r.inputs?.[file]??r[key]);
+    }
+    await assert.rejects(savedLeanLog(bytes,'lean.json'));
+    await assert.rejects(savedLeanLog(Buffer.from(JSON.stringify({...r,log:"forged output"})),path));
+  }
+});

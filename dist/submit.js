@@ -521,6 +521,10 @@ if (typeof document !== 'undefined') {
       for (const row of rows) items.set(row[id], {title: row[title], source: row[source], archived: row[archived]});
       requireField(items.size === rows.length, 'Inconsistent IDs.');
     }
+    // The editor consumes only review history. Replay both editions before
+    // exposing any claim to the selection or draft handlers.
+    const history = {ledger, events: []};
+    window.FmrContinuity.check(local?.history ?? null, history, items);
     const published = new Map();
     for (const claim of ledger.claims) {
       requireField(items.has(claim.problem) && !published.has(claim.id) &&
@@ -536,7 +540,7 @@ if (typeof document !== 'undefined') {
         prior.events.every((e, i) => JSON.stringify(next.events[i]) === JSON.stringify(e)),
         'Review history diverged.');
     }
-    return {manifest, items, published};
+    return {manifest, items, published, history};
   }
 
   async function loadData() {

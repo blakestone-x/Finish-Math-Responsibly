@@ -36,10 +36,14 @@ function decode(bytes) {
   // Keep any BOM as input so the same strict layout rules apply as in Python.
   return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
 }
-async function savedLeanLog(bytes) {
-  // Exact receipt from job 150810429103. This comparison does not run Lean.
-  if(await digest(bytes)!=='8b3ff3e424c87141494e02b456c98eb133d87c95a9129d1caf0c1d29961ac0f5')
-    throw Error('Unexpected Lean receipt.');
+const receiptHashes = new Map([
+  ['lean.json', '8b3ff3e424c87141494e02b456c98eb133d87c95a9129d1caf0c1d29961ac0f5'],
+  ['prime-lean.json','85d97c9125c31cf4ac929c283be4588cc8fa35d97859cf108da8f7e3e63bbd09'],
+  ['euler-lean.json','6ef8f7667c965a74ffc7e5328ae8c9e9f48eeffc683f1a6d7502921095583644']
+]);
+async function savedLeanLog(bytes, path='lean.json') {
+  // Match the exact receipt bytes captured from each linked job.
+  if(await digest(bytes)!==receiptHashes.get(path))throw Error('Unexpected Lean receipt.');
   return JSON.parse(decode(bytes)).log;
 }
 if(typeof module!=='undefined') module.exports={checkRamsey,graph,powers,savedLeanLog,decode};
@@ -95,9 +99,11 @@ if(typeof document!=='undefined') {
     if (!r.ok) throw Error('Could not read '+path);
     return r;
   }
-  resource('lean.json').then(r=>r.arrayBuffer()).then(savedLeanLog).then(log=>{
-    byId('report').textContent=log;
-  }).catch(()=>{byId('report').textContent='Could not verify the saved receipt. Follow the CI link to inspect the run.';});
+  for(const [path, output] of [['lean.json','report'],['prime-lean.json','prime-log'],['euler-lean.json','euler-log']]){
+    resource(path).then(r=>r.arrayBuffer()).then(bytes=>savedLeanLog(bytes,path)).then(log=>{
+      byId(output).textContent=log;
+    }).catch(()=>{byId(output).textContent='Could not verify the saved receipt. Inspect the linked run.';});
+  }
   byId('replay').onclick=async()=>{
     const out=byId('result');
     byId('replay').disabled=true;

@@ -9,13 +9,19 @@ The [principles](PRINCIPLES.md) apply at every stage. **Public demonstration** i
 - Replay the [fixed Lean proof](docs/FORMAL.md), [Ramsey certificate](docs/COMPUTATION.md) and [synthetic review](docs/QA.md). No demonstration awards anyone a discovery.
 - Export a [research brief](docs/BRIEFS.md), inspect [prior credit](docs/CREDIT-REGISTRY.md) or [challenge a record](CONTRIBUTING.md).
 
+## Demonstration checkpoint · 12 December 2026
+
+The [public catalog](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/) and [source](https://github.com/blakestone-x/Finish-Math-Responsibly) are available. See the [browser checks and limitations](docs/PUBLIC-QA.md). [Two Mathlib runs](docs/MATHLIB.md) returned identical receipts. [Lean checked the fifth-power counterexample](docs/EULER-LEAN.md) without axioms. These checks leave the local review ledger unchanged.
+
+The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/triage.html) and [conflict feed](docs/TRIAGE.md) identify cases where different signals overlap. Upcoming work should start with a small number of statement-level comparisons, with direct evidence and a written reason for each proposed change. Do not apply a blanket status conversion.
+
 ## Before a production designation
 
 | Priority | Deliverable | Evidence required to close |
 | --- | --- | --- |
 | 1 | Independent moderation and appeals | Publish participating stewards, conflicts and recusals. Exercise a real consented submission with independent statement and proof reviews, a correction and an appeal. Keep synthetic histories separate. |
 | 2 | Durable receipts | Archive permitted public artifacts and immutable, signed release digests on independent infrastructure. Have a second organization restore a complete edition, verify receipts and demonstrate recovery after upstream loss. |
-| 3 | Verification service | Isolate untrusted runs with denied network access, no secrets, resource limits and disposable storage. Reproduce a pinned Mathlib theorem twice. Compare declarations against a separately authored target and publish the axiom, assumption and dependency reports. |
+| 3 | Verification service | Isolate untrusted runs with denied network access, no secrets, resource limits and disposable storage. Repeat the pinned Mathlib check outside the original organization with independently built dependencies. Compare declarations against a separately authored target and publish the axiom, assumption and dependency reports. |
 | 4 | Catalog quality | Triage the [audit](docs/AUDIT.md) and all conflicting assessments. Review shared links, aliases, detached variants and corrected statements without losing IDs. Track coverage separately by permission and source. Add direct connectors only after checking terms, provenance and request limits. |
 | 5 | Contribution traffic | Retain anonymous reading. Add authenticated write endpoints with idempotency, duplicate checks, abuse reporting, rate limits, moderation and independent audit logs. Until then use public GitHub receipts. Never run arbitrary uploaded code. |
 | 6 | Reader experience | Check the index, graphs, forms and exports with keyboard and screen readers, narrow phones, large text, slow connections and no live upstream. Expand cited histories and make unresolved dependencies accessible as text. Keep unsupported difficulty and significance fields empty. |

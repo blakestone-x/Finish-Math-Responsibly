@@ -48,7 +48,7 @@ class Element {
   remove() { fields.delete(this.id); }
   matches() { return false; }
   closest() { return null; }
-  append() {} after() {} focus() {} replaceChildren() {}
+  add() {} append() {} after() {} focus() {} replaceChildren() {}
   click() { downloads.set(this.download, blobs.get(this.href)); }
 }
 const html = readFileSync('dist/submit.html', 'utf8');
@@ -67,17 +67,24 @@ const catalog = gzipSync(JSON.stringify({
 const assets = new Map([
   ['catalog.json.gz', catalog],
   ['manifest.json', JSON.stringify({revision,total:1,sha256:createHash('sha256').update(catalog).digest('hex')})],
-  ['reviews.json', JSON.stringify({claims:[],verified:[]})]
+  ['reviews.json', JSON.stringify(data.local || {claims:[],verified:[]})]
 ]);
 const requests = [];
 const remote = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
 const context = {
-  document, location:{search:'?problem=' + encodeURIComponent(data.problem)}, crypto:webcrypto,
+  document, Option:class {}, location:{search:'?problem=' + encodeURIComponent(data.problem)}, crypto:webcrypto,
   Blob, Response, URL:LocalURL, URLSearchParams, TextEncoder, AbortSignal, DecompressionStream,
   matchMedia:()=>({matches:false}), setTimeout:fn=>fn(),
   fetch:async path=>{
-    // Exercise the offline fallback. Nothing is delegated to the host fetch.
+    // Nothing is delegated to the host fetch.
     if ([remote + 'manifest.json', remote + 'reviews.json'].includes(path)) {
+      if (data.remote) {
+        if (data.edit && path.endsWith('reviews.json')) {
+          enter({actor:'FixtureUser',notes:'Keep my text',rawReceipt:'Unsaved draft'});
+          field('fixed').checked = true;
+        }
+        return new Response(path.endsWith('reviews.json') ? JSON.stringify(data.remote) : assets.get('manifest.json'));
+      }
       return new Response(null, {status:503});
     }
     requests.push(path);
@@ -121,7 +128,20 @@ async function exportReceipt() {
   return {event, comment, issue:field('post').href};
 }
 (async () => {
-  runInNewContext(readFileSync('dist/submit.js','utf8'), context);
+  context.window = context;
+  if (data.local) context.location.search += '&claim=FMR-900000009&type=statement';
+  const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(scripts, ['continuity.js', 'submit.js']);
+  for (const name of scripts) runInNewContext(readFileSync('dist/'+name,'utf8'), context);
+  if (data.local) {
+    await waitFor(() => !field('build').disabled || field('retry').hidden === false, 'snapshot');
+    process.stdout.write(JSON.stringify({
+      disabled:field('build').disabled, edition:field('edition').textContent,
+      claim:field('published').value, state:field('claimState').textContent,
+      notes:field('notes').value, raw:field('rawReceipt').value, fixed:field('fixed').checked
+    }));
+    return;
+  }
   await waitFor(() => field('build').disabled === false, 'snapshot');
   assert.equal(field('problem').value, data.problem);
   enter({actor:'FixtureAuthor', kind:'disproof', title:'Counterexample at n = 1',
@@ -198,3 +218,34 @@ class SubmissionRoundTrip(unittest.TestCase):
         self.assertNotEqual(changed, original["comment"])
         with self.assertRaisesRegex(ValueError, "comment differs"):
             self.record(dict(original, comment=changed), 1)
+
+    def load_edition(self, local, remote, edit=False):
+        data = dict(problem=PROBLEM, local=local, remote=remote, edit=edit)
+        run = subprocess.run([NODE, "-e", RUNNER], input=json.dumps(data), cwd=ROOT,
+                             capture_output=True, encoding="utf-8", timeout=20)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    def test_review_only_sync_and_in_progress_edits(self):
+        records = [self.record(draft, i) for i, draft in enumerate(self.exports, 1)]
+        old = review.replay(records[:1], {PROBLEM})
+        new = review.replay(records, {PROBLEM})
+        result = self.load_edition(old, new)
+        self.assertFalse(result["disabled"])
+        self.assertIn("reviewed", result["state"])
+        self.assertIn("public GitHub", result["edition"])
+        edited = self.load_edition(old, new, edit=True)
+        self.assertEqual(edited["claim"], "")
+        self.assertEqual(edited["notes"], "Keep my text")
+        self.assertEqual(edited["raw"], "Unsaved draft")
+        self.assertTrue(edited["fixed"])
+
+    def test_unearned_verification_is_rejected_in_either_edition(self):
+        old = review.replay([self.record(self.exports[0], 1)], {PROBLEM})
+        false_claim = dict(old["claims"][0], status="verified")
+        spoof = dict(claims=[false_claim], verified=[PROBLEM])
+        result = self.load_edition(old, spoof)
+        self.assertIn("bundled", result["edition"])
+        self.assertIn("submitted", result["state"])
+        self.assertFalse(result["disabled"])
+        self.assertTrue(self.load_edition(spoof, old)["disabled"])

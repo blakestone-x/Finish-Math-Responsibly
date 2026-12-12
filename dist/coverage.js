@@ -21,7 +21,7 @@ window.FmrCoverage = (() => {
   // Only the snapshot bundle and research log are refreshed by the SPA.
   // The separately published guides and audits belong to the deployed edition.
   function resource(name) {
-    return ['catalog.json.gz','manifest.json','changes.json','reviews.json','research.json','formal-index.json','assignments.json'].includes(name)
+    return ['catalog.json.gz','manifest.json','changes.json','reviews.json','research.json','formal-index.json','assignments.json','triage.json'].includes(name)
       ? state.base + name : name;
   }
   const file = (name,label) => `<a href="${esc(resource(name))}" rel="noreferrer">${esc(label)}</a>`;
@@ -223,12 +223,12 @@ window.FmrCoverage = (() => {
     const files=[
       ['catalog.json.gz','Compressed catalog'],['manifest.json','Snapshot manifest'],['changes.json','Change journal'],
       ['reviews.json','Review ledger summary'],['dossiers.json','Research guides'],['research.json','Collaboration history'],
-      ['collections.json','Direct references'],['formal-index.json','Formal path audit'],['credit.json','Credit register'],['assignments.json','Research briefs']
+      ['collections.json','Direct references'],['formal-index.json','Formal path audit'],['credit.json','Credit register'],['assignments.json','Research briefs'],['triage.json','Conflict queue']
     ];
     const links=files.filter(([path])=>formal||path!=='formal-index.json').map(([path,label])=>`<a class="btn" download href="${esc(resource(path))}">${icon('download')}${esc(label)}</a>`).join('');
     return `<p>Open the gzip archive as UTF-8 JSON. Match each array in <code>rows</code> to the names in <code>columns</code>. Join other files by the exact, case-sensitive problem ID.</p>
       <div class="flex">${links}</div>
-      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs and collaboration history come from the refreshed snapshot. The other files belong to the bundled edition.</p>':''}
+      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs, conflicts and collaboration history come from the refreshed snapshot. The other files belong to the bundled edition.</p>':''}
       <p>Compressed catalog SHA-256</p><code>${esc(m.sha256)}</code>
       <p>Use this digest to compare the downloaded bytes with the manifest. Check the source revision before citing a result.</p>
       <p>${docs('API','Use the snapshots or run the optional API')} · ${docs('SCHEMA','Schema reference')} · ${docs('AUDIT','Audit commands')} · ${href(doc('NOTICE.md'),'Attribution and reuse')}</p>
@@ -260,10 +260,10 @@ window.FmrCoverage = (() => {
     return `<div id="coverage-report">${intro('Coverage & provenance',
       'Trace each record to its source, inspect missing metadata and compare the catalog with the original files. Counts include variants and settled results.')}
       <div class="metrics">${text('Active records',count(m.active??m.total))}${text('Collections',count(state.sources.length))}
-        ${text('Repeated IDs merged',count(m.duplicates))}${text('Conflicting signals',href(idx({evidence:'conflicts'}),count(m.conflicts)))}
+        ${text('Repeated IDs merged',count(m.duplicates))}${text('Conflicting signals','<a href="triage.html">'+count(m.conflicts)+'</a>')}
         ${text('Archived records',href(idx({status:'archived'}),count(m.archived??0)))}</div>
       <div class="meta"><div>Snapshot · ${timestamp} · ${revision} · ${count(m.total)} records in total</div>
-        <div class="flex">${href(project+'/actions/workflows/refresh.yml','Sync runs')} · ${docs('SOURCES','Source notes')} · ${file('catalog.json.gz','Download catalog')}</div></div>
+        <div class="flex"><a href="triage.html">Compare conflicts</a> · ${href(project+'/actions/workflows/refresh.yml','Sync runs')} · ${docs('SOURCES','Source notes')} · ${file('catalog.json.gz','Download catalog')}</div></div>
       <p class="small" id="freshness">${esc(freshness)}</p>
       <div class="tabs" role="group" aria-label="Coverage sections">${nav}</div>${content}</div>`;
   }

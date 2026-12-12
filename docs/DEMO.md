@@ -22,4 +22,10 @@ On [abc](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/ABC.
 
 ## 1:45–2:00 · Check the scope
 
+Open [the verification lab](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html#euler). Switch the exponent from five to six and compare the sums. Inspect the Lean transcript to see exactly which exponent the counterexample refutes.
+
+## For discussion after the tour
+
 Compare the [review ledger](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) with [catalog coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage). A literature milestone and a local review represent different events. The [methods](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#methods) and [review procedure](REVIEWS.md) explain how to evaluate a new submission.
+
+For a longer demonstration, open [a conflicting assessment](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/triage.html?problem=mo-172723), compare the original evidence, then select **Try the walkthrough** in Reviews. Move through the two approvals, challenge and reopening. These five example events are deliberately synthetic. Show the [two Mathlib runs](MATHLIB.md) as an example of real, reproducible compiler evidence.
