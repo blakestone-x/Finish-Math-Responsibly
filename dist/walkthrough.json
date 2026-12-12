@@ -1,0 +1,133 @@
+{
+  "fixture": true,
+  "label": "Synthetic example · no real claim or reviews",
+  "steps": [
+    {
+      "title": "Submit a claim",
+      "explanation": "The author identifies one statement and one proof by their file hashes. No one has approved either yet.",
+      "event": {
+        "id": "FMR-900000001",
+        "round": 1,
+        "ai": "Synthetic fixture only. No human attestations.",
+        "statement_sha256": "4b0ccf5a1dbefaa7e71da0c0c810e999f88675061750ab9785c39954b0620f38",
+        "artifact_sha256": "e4a237f131cf67a12a9065cadbff8ad680457e81b097b05c8d5f9e0b094366a6",
+        "type": "submit",
+        "actor": "FixtureAuthor",
+        "problem": "fixture:review-only",
+        "kind": "proof",
+        "title": "Synthetic claim about a boundary case",
+        "credits": "Fictional roles only",
+        "participants": [
+          "FixtureAuthor"
+        ],
+        "conflicts": [],
+        "statement": "https://fixture.invalid/statement",
+        "artifact": "https://fixture.invalid/proof"
+      },
+      "verified": false,
+      "status": "submitted",
+      "round": 1,
+      "approvals": {},
+      "novelty": null
+    },
+    {
+      "title": "Check the statement",
+      "explanation": "A reviewer compares the target with the source and reports no earlier solution in this example. The proof still needs review.",
+      "event": {
+        "id": "FMR-900000001",
+        "round": 1,
+        "ai": "Synthetic fixture only. No human attestations.",
+        "statement_sha256": "4b0ccf5a1dbefaa7e71da0c0c810e999f88675061750ab9785c39954b0620f38",
+        "artifact_sha256": "e4a237f131cf67a12a9065cadbff8ad680457e81b097b05c8d5f9e0b094366a6",
+        "submission": "ed0e9216d651f1e0dbd3f6a8421e4fed54f33d3aed5e0ce696796142bca7203c",
+        "type": "statement",
+        "actor": "FixtureReader",
+        "independent": true,
+        "human": true,
+        "novelty": "new",
+        "prior_work": "Simulated search only. No claim of priority.",
+        "evidence": "https://fixture.invalid/target-review",
+        "notes": "The example uses the original domain."
+      },
+      "verified": false,
+      "status": "in_review",
+      "round": 1,
+      "approvals": {
+        "statement": "fixturereader"
+      },
+      "novelty": "new"
+    },
+    {
+      "title": "Check the proof",
+      "explanation": "A second reviewer approves the argument. Both approvals apply to the same files, so this example qualifies as verified.",
+      "event": {
+        "id": "FMR-900000001",
+        "round": 1,
+        "ai": "Synthetic fixture only. No human attestations.",
+        "statement_sha256": "4b0ccf5a1dbefaa7e71da0c0c810e999f88675061750ab9785c39954b0620f38",
+        "artifact_sha256": "e4a237f131cf67a12a9065cadbff8ad680457e81b097b05c8d5f9e0b094366a6",
+        "submission": "ed0e9216d651f1e0dbd3f6a8421e4fed54f33d3aed5e0ce696796142bca7203c",
+        "type": "proof",
+        "actor": "FixtureChecker",
+        "independent": true,
+        "human": true,
+        "method": "manuscript",
+        "evidence": "https://fixture.invalid/argument-review",
+        "notes": "The simulated review accepts each step, including the endpoint."
+      },
+      "verified": true,
+      "status": "verified",
+      "round": 1,
+      "approvals": {
+        "proof": "fixturechecker",
+        "statement": "fixturereader"
+      },
+      "novelty": "new"
+    },
+    {
+      "title": "Raise an objection",
+      "explanation": "A reader questions a boundary case. Verification is suspended immediately when the challenge enters the ledger.",
+      "event": {
+        "id": "FMR-900000001",
+        "round": 1,
+        "ai": "Synthetic fixture only. No human attestations.",
+        "statement_sha256": "4b0ccf5a1dbefaa7e71da0c0c810e999f88675061750ab9785c39954b0620f38",
+        "artifact_sha256": "e4a237f131cf67a12a9065cadbff8ad680457e81b097b05c8d5f9e0b094366a6",
+        "submission": "ed0e9216d651f1e0dbd3f6a8421e4fed54f33d3aed5e0ce696796142bca7203c",
+        "type": "challenge",
+        "actor": "FixtureObjector",
+        "evidence": "https://fixture.invalid/objection",
+        "notes": "Does the final inequality hold at the endpoint?"
+      },
+      "verified": false,
+      "status": "challenged",
+      "round": 1,
+      "approvals": {
+        "proof": "fixturechecker",
+        "statement": "fixturereader"
+      },
+      "novelty": "new"
+    },
+    {
+      "title": "Reopen for review",
+      "explanation": "The author responds without changing the files. Round two starts with no approvals. The earlier decisions remain in the history.",
+      "event": {
+        "id": "FMR-900000001",
+        "round": 1,
+        "ai": "Synthetic fixture only. No human attestations.",
+        "statement_sha256": "4b0ccf5a1dbefaa7e71da0c0c810e999f88675061750ab9785c39954b0620f38",
+        "artifact_sha256": "e4a237f131cf67a12a9065cadbff8ad680457e81b097b05c8d5f9e0b094366a6",
+        "submission": "ed0e9216d651f1e0dbd3f6a8421e4fed54f33d3aed5e0ce696796142bca7203c",
+        "type": "reopen",
+        "actor": "FixtureAuthor",
+        "evidence": "https://fixture.invalid/response",
+        "notes": "The first case covers equality. Please check that case again."
+      },
+      "verified": false,
+      "status": "submitted",
+      "round": 2,
+      "approvals": {},
+      "novelty": null
+    }
+  ]
+}

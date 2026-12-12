@@ -1,0 +1,47 @@
+name: Coordinate research
+description: Offer help, request collaboration or document research progress.
+title: "[Research] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Interests are non-exclusive and do not establish priority. Search earlier work first.
+        Share only public information. Use a new linked update to correct a record.
+        Research notes never certify a proof. Submit results separately through the review process.
+  - type: input
+    id: problem
+    attributes:
+      label: Problem ID
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Activity
+      options: [interest, request, offer, attempt, obstacle, partial, update, close]
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Role
+      options: [researcher, reviewer, formalizer, programmer, editor, historian, organizer]
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: "20–1500 characters. Give your method, failure point, remaining gap, concrete request or contribution. Credit collaborators and disclose AI use. Put links below."
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Evidence
+      description: HTTPS link to a public reference or versioned artifact. Required for partial results and failed attempts.
+  - type: input
+    id: parent
+    attributes:
+      label: Earlier issue
+      description: Full research issue URL for this problem. Required when updating or closing your entry. Link a request when offering help.

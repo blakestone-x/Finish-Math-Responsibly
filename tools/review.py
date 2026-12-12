@@ -84,6 +84,8 @@ def validate(event):
     for key in ("artifact", "statement", "evidence"):
         if key in event:
             url = urlsplit(event[key])
+            # urlsplit defers port validation until the port attribute is read.
+            require(url.port != 0 and not url.netloc.endswith(":"), f"invalid port for {key}")
             require(url.scheme == "https" and url.hostname and "@" not in url.netloc
                     and not re.search(r"[\s\\]", event[key]), f"invalid https URL for {key}")
     if kind == "submit":

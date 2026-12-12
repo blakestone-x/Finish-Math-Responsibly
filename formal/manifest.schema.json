@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FMR verifier manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "method", "theorem", "statement_sha256", "artifact_sha256",
+    "check_sha256", "toolchain", "revision", "dependencies", "command",
+    "allowed_axioms", "assumptions", "placeholders", "trust"
+  ],
+  "properties": {
+    "schema": {"const": 1},
+    "method": {"enum": ["lean-core", "lean-mathlib", "certified-computation", "other-assistant"]},
+    "theorem": {"$ref": "#/$defs/text"},
+    "statement_sha256": {"$ref": "#/$defs/hash"},
+    "artifact_sha256": {"$ref": "#/$defs/hash"},
+    "check_sha256": {"$ref": "#/$defs/hash"},
+    "toolchain": {"$ref": "#/$defs/text"},
+    "revision": {"$ref": "#/$defs/revision"},
+    "dependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "revision"],
+        "properties": {
+          "name": {"$ref": "#/$defs/text"},
+          "revision": {"$ref": "#/$defs/revision"}
+        }
+      }
+    },
+    "command": {"$ref": "#/$defs/text"},
+    "allowed_axioms": {"$ref": "#/$defs/list"},
+    "assumptions": {"$ref": "#/$defs/list"},
+    "placeholders": {"type": "array", "maxItems": 0},
+    "trust": {"$ref": "#/$defs/list", "minItems": 1},
+    "lockfile_sha256": {"$ref": "#/$defs/hash"},
+    "computation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input_sha256", "certificate_sha256", "checker_sha256", "soundness", "coverage"],
+      "properties": {
+        "input_sha256": {"$ref": "#/$defs/hash"},
+        "certificate_sha256": {"$ref": "#/$defs/hash"},
+        "checker_sha256": {"$ref": "#/$defs/hash"},
+        "soundness": {"$ref": "#/$defs/text"},
+        "coverage": {"$ref": "#/$defs/text"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"method": {"const": "lean-core"}}},
+      "then": {"properties": {"dependencies": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"method": {"const": "lean-mathlib"}}},
+      "then": {
+        "required": ["lockfile_sha256"],
+        "properties": {"dependencies": {"contains": {"properties": {"name": {"const": "mathlib"}}}}}
+      }
+    },
+    {
+      "if": {"properties": {"method": {"const": "certified-computation"}}},
+      "then": {"required": ["computation"]},
+      "else": {"properties": {"computation": false}}
+    }
+  ],
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+    "revision": {"type": "string", "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$", "minLength": 40, "maxLength": 64},
+    "text": {"type": "string", "pattern": "\\S", "maxLength": 8000},
+    "list": {"type": "array", "items": {"$ref": "#/$defs/text"}, "uniqueItems": true}
+  }
+}

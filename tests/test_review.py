@@ -74,6 +74,16 @@ class LedgerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.replay([first, follow(first, "statement", 1, "A", **fields)])
 
+    def test_https_ports_checked_before_publishing_receipts(self):
+        for url in ("https://example.org:bad", "https://example.org:65536",
+                    "https://example.org:0/report", "https://example.org:/proof"):
+            first = submit()
+            for event in (submit(statement=url), submit(artifact=url),
+                          follow(first, "proof", 1, "B", evidence=url)):
+                with self.subTest(url=url, kind=event["type"]), self.assertRaises(ValueError):
+                    r.validate(r.payload(event))
+        r.validate(r.payload(submit(statement="https://example.org:443/statement")))
+
     def test_no_duplicate_role_or_identity(self):
         first, review, proof = accepted(submit())
         for other in (follow(first, "statement", 2, "B"), follow(first, "proof", 2, "a"),

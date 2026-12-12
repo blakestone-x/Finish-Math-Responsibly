@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: refresh-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -32,11 +32,19 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s tests
           node --check dist/app.js
+          python3 -I tools/research.py
           if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
             git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$BEFORE"
             if git cat-file -e "$BEFORE:ledger/events.jsonl" 2>/dev/null; then
               git show "$BEFORE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
-              python3 -I tools/review.py --base "$RUNNER_TEMP/base.jsonl"
+              git show "$BEFORE:tools/review.py" > "$RUNNER_TEMP/review.py"
+              python3 -I "$RUNNER_TEMP/review.py" --base "$RUNNER_TEMP/base.jsonl"
+            fi
+            if git cat-file -e "$BEFORE:dist/research.json" 2>/dev/null; then
+              git show "$BEFORE:dist/research.json" > "$RUNNER_TEMP/base.json"
+              git show "$BEFORE:tools/research.py" > "$RUNNER_TEMP/research.py"
+              git show "$BEFORE:tools/review.py" > "$RUNNER_TEMP/review.py"
+              python3 -I "$RUNNER_TEMP/research.py" --base "$RUNNER_TEMP/base.json"
             fi
           fi
       - name: Pin the upstream tree and read only registry inputs
@@ -52,10 +60,11 @@ jobs:
           git remote add origin https://github.com/lefttosolve2/open-math-agents.git
           git config remote.origin.promisor true
           git config remote.origin.partialclonefilter blob:none
-          git fetch --no-tags --filter=blob:none --depth=1 origin refs/heads/main
+          timeout 300 git fetch --no-tags --filter=blob:none --depth=1 origin refs/heads/main
           revision="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
           echo "UPSTREAM_REVISION=$revision" >> "$GITHUB_ENV"
-          python3 -I - "$revision" <<'PY'
+          echo "Pinned upstream $revision"
+          python3 -I -u - "$revision" <<'PY'
           import re, subprocess, sys
           from pathlib import Path
 
@@ -65,26 +74,38 @@ jobs:
               raw = subprocess.check_output(["git", "ls-tree", "-z", *args])
               for item in raw.rstrip(b"\0").split(b"\0"):
                   info, name = item.split(b"\t", 1)
-                  yield info.split()[0], name.decode("utf-8")
+                  yield info.split()[0], info.split()[2], name.decode("utf-8")
 
           allowed = re.compile(
-              r"data/(?:extra3\.json\.gz|(?:settled_elsewhere/)?[^/]+\.json)"
+              r"data/(?:extra3\.json\.gz|(?:catalog|extra|extra2|statements|"
+              r"status_overrides|settled_elsewhere(?:/[^/]+)?)\.json)"
               r"|content/(?:community_review|open_review|proposals/[^/]+)\.json"
           )
-          paths = []
-          for mode, name in tree("-r", revision, "--", "data", "content"):
+          paths = {}
+          for mode, oid, name in tree("-r", revision, "--", "data", "content"):
               if allowed.fullmatch(name):
                   if mode != b"100644":
                       raise SystemExit("Upstream registry input is not a regular data file")
-                  paths.append(name)
+                  paths[name] = oid
           if not paths:
               raise SystemExit("No registry data found")
-          subprocess.run(["git", "--literal-pathspecs", "restore", "--source=" + revision,
-                          "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"],
-                         input=("\0".join(paths) + "\0").encode(), check=True)
+          # Request only selected blobs, in one transaction. Do not check out
+          # upstream files or apply upstream attributes, filters or line endings.
+          oids = sorted(set(paths.values()))
+          print(f"Fetching {len(oids)} registry blobs")
+          subprocess.run(["git", "-c", "fetch.negotiationAlgorithm=noop", "fetch", "--no-write-fetch-head", "--no-tags",
+                          "--no-recurse-submodules", "--filter=blob:none", "--stdin", "origin"],
+                         input=b"\n".join(oids) + b"\n", check=True, timeout=480)
+          for name, oid in paths.items():
+              target = Path(name)
+              if ".." in target.parts or not name.isprintable():
+                  raise SystemExit("Invalid upstream input path")
+              target.parent.mkdir(parents=True, exist_ok=True)
+              with target.open("xb") as output:
+                  subprocess.run(["git", "cat-file", "blob", oid], stdout=output, check=True, timeout=30)
 
           proofs = []
-          for mode, name in tree(revision + ":proofs"):
+          for mode, _, name in tree(revision + ":proofs"):
               if name.endswith(".lean"):
                   if mode != b"100644" or not name.isprintable():
                       raise SystemExit("Invalid proof directory entry")
@@ -101,7 +122,13 @@ jobs:
       - name: Recheck every receipt against GitHub
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -I tools/review.py --ids build/ids.txt --online --output dist/reviews.json
+        run: |
+          python3 -I tools/review.py --ids build/ids.txt --online --output dist/reviews.json
+          if test -f "$RUNNER_TEMP/research.py"; then
+            python3 -I "$RUNNER_TEMP/research.py" --base "$RUNNER_TEMP/base.json" --online
+          else
+            python3 -I tools/research.py --online
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: snapshot

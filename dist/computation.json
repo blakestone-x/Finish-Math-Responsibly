@@ -1,0 +1,8 @@
+{
+  "theorem": "R(3,3) = 6",
+  "method": "Exhaustive certificate check for a known theorem",
+  "scope": "Every two-coloring of the 15 edges on six vertices, plus a five-vertex counterexample.",
+  "assumptions": "Trust the checker, Python runtime and host. Only exact integer operations are used.",
+  "checked": 32768,
+  "fingerprint": "01996fcd92bd9f6cc0e868bd7eb8de34d47ac9cf44afa4d8f3fac32308afe389"
+}

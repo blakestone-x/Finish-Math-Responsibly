@@ -1,0 +1,37 @@
+# Reproduce the review walkthrough
+
+**Synthetic example only.** The names, account IDs, timestamps, files, attestations and search results are fictional. The example exercises software. It provides no mathematical evidence or credit.
+
+From a trusted checkout with Python 3.11 or newer, run these commands from the repository root. No account, network connection, token or additional packages are needed for the walkthrough.
+
+```sh
+python3 tools/walkthrough.py
+python3 -m unittest discover -s tests -p 'test_walkthrough.py' -v
+python3 -m unittest discover -s tests -v
+```
+
+The first command replays the example and compares it byte for byte with [the published walkthrough](../dist/walkthrough.json). A mismatch returns a nonzero exit code. The second checks the example, publication safeguards and catalog. The third runs the full suite. Some tests print counts from small synthetic catalogs.
+
+| Synthetic event | Result | Review round | Approvals on record | Counts as verified in the example |
+| --- | --- | ---: | ---: | --- |
+| Submit | submitted | 1 | 0 | No |
+| Statement and prior work | in_review | 1 | 1 | No |
+| Proof | verified | 1 | 2 | Yes |
+| Challenge | challenged | 1 | 2 | No |
+| Reopen | submitted | 2 | 0 | No |
+
+The challenge suspends verification and preserves both earlier reviews. The author responds on the same files. Reopening starts a fresh round. The event itself refers to round one. Reviewers must now cite round two and the original submission digest.
+
+## What runs
+
+[The generator](../tools/walkthrough.py) writes temporary event files and invokes the [review command](../tools/review.py) in process. For each step it generates a receipt, records a simulated issue comment, appends a candidate line, checks the previous bytes as a prefix and replays all receipts with the temporary problem ID list. Only the GitHub comment fetch is simulated. Each result comes from the saved summary for that step. The temporary directory is discarded on exit.
+
+The public example omits GitHub receipt URLs, timestamps and account IDs. Its payloads cannot be replayed directly as ledger lines. The source links use the reserved `.invalid` domain. Never post these examples. Real claims follow the [review procedure](REVIEWS.md) and require actual GitHub receipts, evidence and independent human checks.
+
+When the example changes intentionally, run `python3 tools/walkthrough.py --write` to regenerate only `dist/walkthrough.json`. Inspect the diff and rerun the tests. The generator never writes the live ledger or the public review summary.
+
+## What the checks cover
+
+The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.
+
+These checks do not contact GitHub, test deployment, resolve external links, validate licensing, determine identity or independently verify mathematics. See [automation](AUTOMATION.md) for publication checks and [data credits](../NOTICE.md) for source attribution.

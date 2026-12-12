@@ -1,0 +1,747 @@
+{
+  "GoldbachConjecture.goldbach": {
+    "statement": "For every even integer $n \\ge 4$, there exist primes $p$ and $q$ with $n=p+q$. Repetition is allowed, as in $6=3+3$.",
+    "proposer": "Christian Goldbach and Leonhard Euler, in correspondence",
+    "year": "1742",
+    "significance": "Foundational in additive number theory. Two primes would suffice to represent every even integer above two, with no exceptions.",
+    "difficulty": "Long-standing open problem. A sieve can leave a product of two primes where the argument needs a single prime.",
+    "progress": "Chen proved a version with an almost-prime summand. A separate computation checked the exact statement through four quintillion.",
+    "remaining": "Prove that every larger even integer has a prime pair, or exhibit one with no such pair. A finite search alone cannot settle the universal claim.",
+    "timeline": [
+      {
+        "date": "1742",
+        "title": "Two formulations emerge",
+        "detail": "The Goldbach–Euler correspondence led to the modern two-prime and three-prime questions. Helfgott recounts their origins.",
+        "credit": "Christian Goldbach and Leonhard Euler",
+        "url": "https://arxiv.org/abs/1312.7748"
+      },
+      {
+        "date": "1973",
+        "title": "An almost-prime summand",
+        "detail": "Every sufficiently large even integer is the sum of a prime and a number with at most two prime factors, counted with multiplicity. Tao’s notes explain the sieve argument.",
+        "credit": "Chen Jingrun",
+        "url": "https://terrytao.wordpress.com/2015/01/29/254a-supplement-5-the-linear-sieve-and-chens-theorem-optional/"
+      },
+      {
+        "date": "2014",
+        "title": "Finite verification through 4 × 10¹⁸",
+        "detail": "The team verified every even input from four to this bound. The paper appeared online in 2013 and in the 2014 volume of Mathematics of Computation.",
+        "credit": "Tomás Oliveira e Silva, Siegfried Herzog and Silvio Pardi",
+        "url": "https://doi.org/10.1090/S0025-5718-2013-02787-1"
+      }
+    ],
+    "related": [
+      {
+        "id": "TernaryGoldbachConjecture.ternaryGoldbach",
+        "type": "implies",
+        "note": "Subtract three from an odd integer at least seven. Apply the binary conjecture to the even remainder, then add three back."
+      },
+      {
+        "id": "TwinPrimes.twin_primes",
+        "type": "shares method",
+        "note": "Chen’s sieve gives near misses for both a prescribed sum and a prescribed difference."
+      },
+      {
+        "id": "Erdos969.erdos_969.variants.prime_number_theorem",
+        "type": "uses background",
+        "note": "Prime density motivates estimates for the number of pairs. A count of individual primes cannot ensure every even sum occurs."
+      },
+      {
+        "id": "oeis-a045917",
+        "type": "counts witnesses",
+        "note": "The conjecture says that the unordered pair count for twice n is positive for every n at least two."
+      }
+    ]
+  },
+  "TernaryGoldbachConjecture.ternaryGoldbach": {
+    "statement": "Every odd integer $n>5$ can be written as $n=p+q+r$ for primes $p,q,r$, with repetitions allowed. For example, $7=2+2+3$.",
+    "proposer": "Christian Goldbach and Leonhard Euler, historical origin",
+    "year": "1742",
+    "significance": "Major theorem. It resolves the three-prime question for every admissible odd integer.",
+    "difficulty": "Solved through explicit estimates. The analytic range and the verified finite range had to overlap.",
+    "progress": "Harald Helfgott proved the theorem by combining bounds from the circle method with finite verification carried out with David Platt.",
+    "remaining": "The ternary statement is settled. The stronger binary problem remains open because a three-prime representation need not include a particular prime.",
+    "timeline": [
+      {
+        "date": "1937",
+        "title": "All sufficiently large odd integers",
+        "detail": "Vinogradov proved the asymptotic result. The remaining finite range was too large to check with the bounds then available.",
+        "credit": "Ivan Vinogradov",
+        "url": "https://arxiv.org/abs/1312.7748"
+      },
+      {
+        "date": "2013-05",
+        "title": "Small cases covered",
+        "detail": "The authors verified the ternary assertion up to 8.875 × 10³⁰ by combining prime interval bounds with binary computations.",
+        "credit": "Harald Helfgott and David Platt",
+        "url": "https://arxiv.org/abs/1305.3062"
+      },
+      {
+        "date": "2013-12",
+        "title": "The ranges meet",
+        "detail": "Helfgott’s proof gives effective major-arc and minor-arc estimates that complete the argument for all larger odd integers.",
+        "credit": "Harald Helfgott",
+        "url": "https://arxiv.org/abs/1312.7748"
+      }
+    ],
+    "related": [
+      {
+        "id": "GoldbachConjecture.goldbach",
+        "type": "implied by",
+        "note": "Binary Goldbach would give the special representation with one summand equal to three. The ternary theorem permits any three primes."
+      },
+      {
+        "id": "oeis-a068307",
+        "type": "counts witnesses",
+        "note": "This sequence records the number of decompositions into three primes."
+      }
+    ]
+  },
+  "CollatzConjecture.collatz_conjecture": {
+    "statement": "Set $T(n)=n/2$ for even $n$ and $T(n)=3n+1$ for odd $n$. For every positive integer $n$, does some $k \\ge 0$ satisfy $T^k(n)=1$?",
+    "proposer": "Traditionally attributed to Lothar Collatz",
+    "year": "1930s (attribution uncertain)",
+    "significance": "A basic question in discrete dynamics. Two elementary arithmetic rules determine an orbit whose long-term behavior is difficult to predict.",
+    "difficulty": "Open for individual exceptional orbits. For example, seven climbs to 52 before eventually reaching one. An average tendency to shrink does not force every orbit to descend.",
+    "progress": "For any function f tending to infinity, Tao proved that almost every starting integer n has some iterate below f(n). Here almost every means logarithmic density one, which weights starts by their reciprocals.",
+    "remaining": "The threshold can grow arbitrarily slowly, but it must grow. The theorem allows exceptional starts and does not establish arrival at one. A nontrivial cycle or an unbounded orbit would refute the conjecture.",
+    "timeline": [
+      {
+        "date": "1976",
+        "title": "Descent for almost all starts",
+        "detail": "Terras showed that the starting values whose orbits eventually fall below their initial value have natural density one. Tao reviews the earlier work.",
+        "credit": "Riho Terras",
+        "url": "https://arxiv.org/pdf/1909.03562"
+      },
+      {
+        "date": "2019",
+        "title": "An arbitrarily slow growing threshold",
+        "detail": "Tao lowered the target from the starting value to any function diverging to infinity, using logarithmic density. The exceptional set may still be infinite.",
+        "credit": "Terence Tao",
+        "url": "https://arxiv.org/abs/1909.03562"
+      }
+    ],
+    "related": [
+      {
+        "id": "oeis-a006370",
+        "type": "iterates",
+        "note": "This is the one-step map. Repeated application generates an orbit."
+      },
+      {
+        "id": "oeis-a112695",
+        "type": "measured by",
+        "note": "The number of steps to the familiar cycle would be finite for every positive start if the conjecture holds."
+      },
+      {
+        "id": "oeis-a087970",
+        "type": "measured by",
+        "note": "Orbit maxima measure excursions before descent. A high peak by itself gives no counterexample."
+      }
+    ]
+  },
+  "ComplexityTheory.P_ne_NP": {
+    "statement": "Is $\\mathsf{P}\\ne\\mathsf{NP}$? Equivalently, is there a decision problem whose yes answers have polynomial-length certificates checkable in polynomial time, but which no deterministic polynomial-time algorithm decides?",
+    "proposer": "Stephen Cook and, independently, Leonid Levin",
+    "year": "1971 / 1973",
+    "significance": "Millennium Prize Problem. A polynomial-time algorithm for Boolean satisfiability would also decide every problem in NP in polynomial time.",
+    "difficulty": "Open. Ruling out one algorithm at a time leaves infinitely many alternatives. A separation must rule out every deterministic polynomial-time algorithm for some language in NP.",
+    "progress": "The Cook–Levin theorem makes satisfiability a decisive test. Two historical attempts below reached opposite conclusions. Neither settled the problem.",
+    "remaining": "Prove a separation, or give a correct deterministic polynomial-time decision algorithm for an NP-complete problem. A fast solver on selected inputs is insufficient.",
+    "timeline": [
+      {
+        "date": "1971–73",
+        "title": "Completeness of satisfiability",
+        "detail": "Cook and Levin independently connected nondeterministic computation to satisfiability. Cook’s account explains the reductions.",
+        "credit": "Stephen Cook and Leonid Levin",
+        "url": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
+      },
+      {
+        "date": "2010-08",
+        "title": "Claim of separation challenged",
+        "detail": "Vinay Deolalikar proposed a proof of P ≠ NP. Neil Immerman identified objections to the finite-model argument in the circulated draft. Richard Lipton published his analysis.",
+        "credit": "Vinay Deolalikar · critique by Neil Immerman",
+        "url": "https://rjlipton.com/2010/08/12/fatal-flaws-in-deolalikars-proof/"
+      },
+      {
+        "date": "2013-10",
+        "title": "Claim of equality via 3-SAT",
+        "detail": "A preprint proposed a polynomial-time reduction to a flow problem. If correct, this algorithm would imply P = NP.",
+        "credit": "Frederic Gillet",
+        "url": "https://arxiv.org/abs/1310.1971v1"
+      },
+      {
+        "date": "2014-02",
+        "title": "Author withdraws the equality claim",
+        "detail": "Gillet documented why the proposed general method failed. The version history preserves the original submission and withdrawal.",
+        "credit": "Frederic Gillet",
+        "url": "https://arxiv.org/abs/1310.1971"
+      }
+    ],
+    "related": [
+      {
+        "id": "ComplexityTheory.NP_ne_coNP",
+        "type": "implied by",
+        "note": "If P equaled NP, closure of P under complement would force NP to equal coNP."
+      },
+      {
+        "id": "ComplexityTheory.coP_eq_P",
+        "type": "uses lemma",
+        "note": "Closure under complement explains why separating NP from coNP would suffice."
+      },
+      {
+        "id": "ComplexityTheory.P_eq_BPP",
+        "type": "compares with",
+        "note": "NP asks for a successful certificate. BPP requires a high fraction of correct random choices on every input."
+      },
+      {
+        "id": "opg-p-vs-np",
+        "type": "same question",
+        "note": "The Open Problem Garden record asks about equality of the same two classes."
+      }
+    ]
+  },
+  "ComplexityTheory.NP_ne_coNP": {
+    "statement": "Is $\\mathsf{NP}\\ne\\mathsf{coNP}$, where $\\mathsf{coNP}=\\{L:\\overline{L}\\in\\mathsf{NP}\\}$? Equivalently, does Boolean unsatisfiability lack polynomial-size certificates checkable in polynomial time?",
+    "proposer": "Classical complexity theory · proof-system formulation by Stephen Cook and Robert Reckhow",
+    "year": "1979 (proof-system formulation)",
+    "significance": "Foundational for proof complexity. A separation would also settle P versus NP.",
+    "difficulty": "Open. A lower bound for proofs in one chosen system leaves open the possibility of short proofs in a different system.",
+    "progress": "Cook and Reckhow related equality to the existence of a polynomially bounded propositional proof system. One such system must supply short proofs of all tautologies.",
+    "remaining": "Show that every such system fails to give short proofs for some family, or construct one system that succeeds on all tautologies.",
+    "timeline": [
+      {
+        "date": "1979",
+        "title": "A proof-length criterion",
+        "detail": "A polynomially bounded propositional proof system exists exactly when NP equals coNP. The linked survey discussion gives the criterion and reference.",
+        "credit": "Stephen Cook and Robert Reckhow",
+        "url": "https://arxiv.org/pdf/2104.04711#page=2"
+      }
+    ],
+    "related": [
+      {
+        "id": "ComplexityTheory.P_ne_NP",
+        "type": "implies",
+        "note": "P is closed under complement. If P were NP then NP would be closed under complement too."
+      },
+      {
+        "id": "ComplexityTheory.coP_eq_P",
+        "type": "uses lemma",
+        "note": "A deterministic decider can interchange its accept and reject outputs without increasing its asymptotic runtime."
+      }
+    ]
+  },
+  "ComplexityTheory.coP_eq_P": {
+    "statement": "$\\mathsf{coP}=\\mathsf{P}$. A language has a deterministic polynomial-time decider exactly when its complement does.",
+    "proposer": "Standard closure property",
+    "year": "Classical result",
+    "significance": "Useful lemma. It connects the two class separations involving NP.",
+    "difficulty": "Elementary. The machine halts on every input, so it has a final decision to reverse.",
+    "progress": "Run the original decider and interchange acceptance and rejection. Repeating this operation recovers the original language, proving both inclusions.",
+    "remaining": "The closure property is settled. The analogous question about NP remains open.",
+    "timeline": [
+      {
+        "date": "Textbook",
+        "title": "Complementation of decision problems",
+        "detail": "The discussion of coNP distinguishes complementing a language from taking a set difference between classes.",
+        "credit": "Sanjeev Arora and Boaz Barak",
+        "url": "https://theory.cs.princeton.edu/complexity/NPchap.pdf"
+      }
+    ],
+    "related": [
+      {
+        "id": "ComplexityTheory.NP_ne_coNP",
+        "type": "compares with",
+        "note": "The deterministic proof does not transfer directly to existential certificates. Rejecting one certificate cannot rule out every other certificate."
+      }
+    ]
+  },
+  "ComplexityTheory.P_eq_BPP": {
+    "statement": "Is $\\mathsf{P}=\\mathsf{BPP}$? Can every polynomial-time randomized decision algorithm with error at most $1/3$ on each input be replaced by a deterministic polynomial-time decider?",
+    "proposer": "Derandomization question · conditional result by Russell Impagliazzo and Avi Wigderson",
+    "year": "1997 (conditional result)",
+    "significance": "Central to randomized computation. Equality would remove the need for random bits in bounded-error polynomial-time decision problems.",
+    "difficulty": "Open. Enumerating every sequence of random bits can take exponential time. Efficiently producing a representative sample is the obstacle.",
+    "progress": "Impagliazzo and Wigderson proved equality if some language decidable in single-exponential time has exponential Boolean circuit complexity.",
+    "remaining": "Prove the reverse containment BPP ⊆ P unconditionally, or find a bounded-error problem beyond P.",
+    "timeline": [
+      {
+        "date": "1997",
+        "title": "Hardness would yield derandomization",
+        "detail": "An exponential circuit lower bound for a language in E would yield pseudorandomness strong enough to simulate BPP deterministically in polynomial time.",
+        "credit": "Russell Impagliazzo and Avi Wigderson",
+        "url": "https://www.math.ias.edu/~avi/PUBLICATIONS/MYPAPERS/IW97/proc.pdf"
+      }
+    ],
+    "related": [
+      {
+        "id": "ComplexityTheory.P_subset_BPP",
+        "type": "uses lemma",
+        "note": "One direction follows by ignoring randomness. The reverse direction is open."
+      },
+      {
+        "id": "opg-p-vs-bpp",
+        "type": "same question",
+        "note": "This record asks the same derandomization question."
+      },
+      {
+        "id": "ComplexityTheory.P_ne_NP",
+        "type": "compares with",
+        "note": "These questions compare P with two distinct computational models. The conditional circuit lower bound is a separate hypothesis."
+      }
+    ]
+  },
+  "ComplexityTheory.P_subset_BPP": {
+    "statement": "$\\mathsf{P}\\subseteq\\mathsf{BPP}$. Each deterministic polynomial-time language has a randomized polynomial-time decider with error at most $1/3$ per input.",
+    "proposer": "Direct consequence of the class definitions",
+    "year": "Classical result",
+    "significance": "Basic containment. It identifies the direction that needs work in the derandomization question.",
+    "difficulty": "Elementary. A randomized algorithm is free to ignore its random input.",
+    "progress": "Run the deterministic algorithm for every random bit string. The answer is always correct and the running time remains polynomial.",
+    "remaining": "This inclusion is settled. Equality would require a simulation going the other way.",
+    "timeline": [
+      {
+        "date": "Textbook",
+        "title": "Bounded-error computation",
+        "detail": "Chapter 7 presents randomized computation and the worst-case guarantee on each input.",
+        "credit": "Sanjeev Arora and Boaz Barak",
+        "url": "https://theory.cs.princeton.edu/complexity/book.pdf"
+      }
+    ],
+    "related": [
+      {
+        "id": "ComplexityTheory.P_eq_BPP",
+        "type": "partial result",
+        "note": "This is one of the two inclusions needed for equality."
+      }
+    ]
+  },
+  "Erdos969.erdos_969.variants.prime_number_theorem": {
+    "statement": "Let $\\pi(x)$ count the primes at most $x$. The prime number theorem states that $\\displaystyle\\lim_{x\\to\\infty}\\frac{\\pi(x)\\log x}{x}=1$, with natural logarithms.",
+    "proposer": "Carl Friedrich Gauss and Adrien-Marie Legendre",
+    "year": "Around 1800",
+    "significance": "Foundational theorem. It predicts the leading term in the count of primes up to a large bound.",
+    "difficulty": "Solved and formally verified externally. Early proofs used complex analysis. Elementary proofs still need delicate control of cumulative error.",
+    "progress": "Independent proofs appeared in 1896. Isabelle later checked versions of the theorem. The archive below includes proof documents and downloadable theories.",
+    "remaining": "This is the prime number theorem variant only. Its proof does not resolve the parent Erdős problem. The external verification concerns the theorem in Isabelle. No local replay or comparison with the catalog’s Lean statement is claimed.",
+    "timeline": [
+      {
+        "date": "1896",
+        "title": "Independent analytic proofs",
+        "detail": "Two separate arguments established the asymptotic formula. The historical introduction to the formalization traces both proofs.",
+        "credit": "Jacques Hadamard and Charles Jean de la Vallée Poussin",
+        "url": "https://arxiv.org/abs/cs/0509025"
+      },
+      {
+        "date": "1948",
+        "title": "An elementary route",
+        "detail": "Work by Selberg and Erdős made it possible to avoid complex analysis. Selberg’s proof provided a route to the later formalization.",
+        "credit": "Atle Selberg and Paul Erdős",
+        "url": "https://arxiv.org/abs/cs/0509025"
+      },
+      {
+        "date": "2004–05",
+        "title": "Isabelle checks the limit",
+        "detail": "Avigad reported checking the formal statement in September 2004. The team’s 2005 preprint explains how the elementary proof was formalized.",
+        "credit": "Jeremy Avigad, Kevin Donnelly, David Gray and Paul Raff",
+        "url": "https://arxiv.org/abs/cs/0509025"
+      },
+      {
+        "date": "2018",
+        "title": "A second formalization in the archive",
+        "detail": "The Archive of Formal Proofs publishes the Isabelle theories, proof document and history of this development.",
+        "credit": "Manuel Eberl and Lawrence C. Paulson",
+        "url": "https://isa-afp.org/entries/Prime_Number_Theorem.html"
+      }
+    ],
+    "related": [
+      {
+        "id": "Erdos969.erdos_969",
+        "type": "variant of",
+        "note": "The catalog indexes this known result alongside the wider open problem."
+      },
+      {
+        "id": "TwinPrimes.twin_primes",
+        "type": "background for",
+        "note": "Knowing how many primes occur up to x does not specify how often two primes differ by two."
+      },
+      {
+        "id": "GoldbachConjecture.goldbach",
+        "type": "background for",
+        "note": "A count of individual primes does not determine how often two of them have a prescribed sum."
+      }
+    ]
+  },
+  "TwinPrimes.twin_primes": {
+    "statement": "Are there infinitely many primes $p$ for which $p+2$ is also prime? Equivalently, for consecutive primes $p_n,p_{n+1}$, is $\\liminf_{n\\to\\infty}(p_{n+1}-p_n)=2$?",
+    "proposer": "Alphonse de Polignac, as a case of his broader conjecture",
+    "year": "1849",
+    "significance": "Central question about local prime distribution. It asks for infinitely many occurrences of the smallest possible gap between odd primes.",
+    "difficulty": "Open. Bounds on gaps can show that some small difference occurs infinitely often without identifying that difference.",
+    "progress": "Zhang proved that infinitely many prime gaps stay below a fixed bound. Maynard and Polymath researchers sharply reduced the bound, reaching 246 in 2014.",
+    "remaining": "Reach a gap of two infinitely often or prove that the supply of twin pairs ends. The historical bound of 246 allows gaps larger than two.",
+    "timeline": [
+      {
+        "date": "2013",
+        "title": "A finite bound",
+        "detail": "Zhang established a bound of 70 million for the lower limit of consecutive prime gaps.",
+        "credit": "Yitang Zhang",
+        "url": "https://arxiv.org/abs/1409.8361"
+      },
+      {
+        "date": "2013",
+        "title": "A different sieve",
+        "detail": "Maynard obtained a bound of 600 and extended the argument to clusters of more than two primes.",
+        "credit": "James Maynard",
+        "url": "https://arxiv.org/abs/1409.8361"
+      },
+      {
+        "date": "2014",
+        "title": "The bound falls to 246",
+        "detail": "The collaboration optimized the sieve and documented how the participants combined their improvements.",
+        "credit": "D. H. J. Polymath",
+        "url": "https://arxiv.org/abs/1409.8361"
+      }
+    ],
+    "related": [
+      {
+        "id": "GoldbachConjecture.goldbach",
+        "type": "shares method",
+        "note": "Both ask for a pair of primes with a prescribed linear relation. Chen’s sieve can replace one of the primes by an almost-prime."
+      },
+      {
+        "id": "Erdos969.erdos_969.variants.prime_number_theorem",
+        "type": "uses background",
+        "note": "Global prime counts are useful context, but leave pair correlations unresolved."
+      },
+      {
+        "id": "oeis-a006512",
+        "type": "enumerated by",
+        "note": "The sequence lists the larger member of each twin pair."
+      }
+    ]
+  },
+  "ABC.abc": {
+    "statement": "Let $\\operatorname{rad}(m)=\\prod_{p\\mid m}p$, over distinct primes. For each $\\varepsilon>0$, are there only finitely many coprime positive triples with $a+b=c$ and $c>\\operatorname{rad}(abc)^{1+\\varepsilon}$?",
+    "proposer": "David Masser and Joseph Oesterlé",
+    "year": "1985",
+    "significance": "Far-reaching in Diophantine number theory. A bound on distinct prime factors would constrain how large coprime solutions of additive equations can be.",
+    "difficulty": "Disputed proof. The published argument relies on a comparison in inter-universal Teichmüller theory. The author and critics disagree about which identifications are valid.",
+    "progress": "Mochizuki’s four papers appeared in a journal. Scholze and Stix questioned the argument for Corollary 3.12 of the third paper. Mochizuki responded. These are distinct pieces of evidence.",
+    "remaining": "An independent justification of the contested step or a separate accepted proof would address the uncertainty. The objection does not supply a counterexample to the conjecture.",
+    "timeline": [
+      {
+        "date": "1985",
+        "title": "The radical bound",
+        "detail": "The proposal compares c with a product that counts each prime only once, even when it occurs to a high power.",
+        "credit": "David Masser and Joseph Oesterlé",
+        "url": "https://mathworld.wolfram.com/abcConjecture.html"
+      },
+      {
+        "date": "2018",
+        "title": "Objection to the comparison",
+        "detail": "After discussions in Kyoto, Scholze and Stix reported that they could not derive the claimed inequality in Corollary 3.12.",
+        "credit": "Peter Scholze and Jakob Stix",
+        "url": "https://www.math.uni-bonn.de/people/scholze/WhyABCisStillaConjecture.pdf"
+      },
+      {
+        "date": "2018",
+        "title": "The author responds",
+        "detail": "Mochizuki disputed the simplifications used in the critique. His comments present his account of the disagreement.",
+        "credit": "Shinichi Mochizuki",
+        "url": "https://www.kurims.kyoto-u.ac.jp/~motizuki/Cmt2018-05.pdf"
+      },
+      {
+        "date": "2021",
+        "title": "Journal publication",
+        "detail": "Publications of the Research Institute for Mathematical Sciences devoted a special issue to the four papers. This records publication separately from consensus.",
+        "credit": "Shinichi Mochizuki",
+        "url": "https://ems.press/journals/prims/issues/1507"
+      }
+    ],
+    "related": [
+      {
+        "id": "ABC.abc.variants.lt_constant_mul",
+        "type": "equivalent to",
+        "note": "A constant depending on epsilon absorbs finitely many exceptions. In the reverse direction, start with half the desired epsilon so the extra power eventually absorbs the constant."
+      },
+      {
+        "id": "ABC.abc.variants.quality",
+        "type": "equivalent to",
+        "note": "Taking logarithms rewrites the comparison in terms of the ratio of log c to log rad(abc)."
+      }
+    ]
+  },
+  "RamseyNumbers.ramsey_number_five_five": {
+    "statement": "What is the least $n$ such that every red–blue edge coloring of the complete graph $K_n$ contains a monochromatic $K_5$? This threshold is $R(5,5)$.",
+    "proposer": "Frank Ramsey, underlying existence theorem",
+    "year": "1930",
+    "significance": "Benchmark in extremal graph theory. It asks how large a network must be before five vertices have all ten of their edges the same color.",
+    "difficulty": "Open in the catalog. Even on 43 vertices there are 903 edges, giving two choices apiece before accounting for symmetries.",
+    "progress": "The cited construction and upper bound give 43 ≤ R(5,5) ≤ 46. Exoo supplied a coloring on 42 vertices. Angeltveit and McKay ruled out such colorings on 46 vertices.",
+    "remaining": "Close the gap between the bounds. A valid coloring on 43 vertices would raise the lower bound. A proof that every such coloring has a monochromatic five would establish 43.",
+    "timeline": [
+      {
+        "date": "1989",
+        "title": "A coloring on 42 vertices",
+        "detail": "Exoo exhibited a graph with neither a clique of size five nor an independent set of size five. Color edges red and missing edges blue to obtain the witness.",
+        "credit": "Geoffrey Exoo",
+        "url": "https://arxiv.org/abs/2212.12630"
+      },
+      {
+        "date": "2024",
+        "title": "A replicated upper bound",
+        "detail": "The authors combined linear programming with case enumeration and reported independent replication of the computations. Their theorem gives an upper bound of 46.",
+        "credit": "Vigleik Angeltveit and Brendan D. McKay",
+        "url": "https://arxiv.org/abs/2409.15709"
+      }
+    ],
+    "related": [
+      {
+        "id": "RamseyNumbers.ramsey_number_five_five_upper_bound",
+        "type": "bounded by",
+        "note": "This companion record isolates the upper-bound question from the exact threshold."
+      },
+      {
+        "id": "RamseyNumbers.ramsey_number_four_five",
+        "type": "uses subproblem",
+        "note": "Fix a vertex. Among its red neighbors a red clique of four completes a red five, while a blue five already wins."
+      },
+      {
+        "id": "RamseyNumbers.ramsey_number_three_three",
+        "type": "generalizes",
+        "note": "Replace a triangle by a complete graph on five vertices. The same two-color rule applies."
+      },
+      {
+        "id": "Erdos508.HadwigerNelsonAtLeastFive",
+        "type": "compares with",
+        "note": "Both admit finite witnesses. Here the edges receive colors, while in a unit-distance graph the vertices receive colors."
+      }
+    ]
+  },
+  "RamseyNumbers.ramsey_number_three_three": {
+    "statement": "$R(3,3)=6$. Every red–blue edge coloring of $K_6$ contains a monochromatic triangle, and some coloring of $K_5$ avoids one.",
+    "proposer": "Frank Ramsey, general theorem · exact value recorded by Greenwood and Gleason",
+    "year": "1955 (reference)",
+    "significance": "A first example in Ramsey theory. It shows how a construction and a universal argument can determine a threshold exactly.",
+    "difficulty": "Elementary. One vertex has five incident edges, so at least three share a color.",
+    "progress": "For the lower bound color a five-cycle red and its diagonals blue. Each color forms a five-cycle. For the upper bound pick three neighbors joined to one vertex in red, exchanging colors if needed. A red edge among them closes a red triangle. Otherwise they form a blue triangle.",
+    "remaining": "Both bounds meet at six. Larger cliques require separate bounds.",
+    "timeline": [
+      {
+        "date": "1955",
+        "title": "The exact threshold",
+        "detail": "The table of small Ramsey numbers records this value and references the paper by Greenwood and Gleason.",
+        "credit": "Robert E. Greenwood and Andrew M. Gleason",
+        "url": "https://mathworld.wolfram.com/RamseyNumber.html"
+      },
+      {
+        "date": "2018",
+        "title": "A short two-sided proof",
+        "detail": "The MIT course notes present the five-vertex construction and the pigeonhole argument for six vertices.",
+        "credit": "Christos Nestor Chachamis",
+        "url": "https://math.mit.edu/~apost/courses/18.204_2018/ramsey-numbers.pdf#page=2"
+      }
+    ],
+    "related": [
+      {
+        "id": "RamseyNumbers.ramsey_number_five_five",
+        "type": "special case of",
+        "note": "The diagonal Ramsey problem asks for a clique of the same size in either color. This case asks for three vertices instead of five."
+      },
+      {
+        "id": "RamseyNumbers.ramsey_number_three_four",
+        "type": "compares with",
+        "note": "Keep the red triangle but require four vertices for the blue clique."
+      }
+    ]
+  },
+  "Erdos508.HadwigerNelsonAtLeastFive": {
+    "statement": "For every coloring $c:\\mathbb{R}^2\\to\\{1,2,3,4\\}$, there exist points $x,y$ with $\\lVert x-y\\rVert_2=1$ and $c(x)=c(y)$. Thus at least five colors are necessary.",
+    "proposer": "Edward Nelson, plane coloring problem",
+    "year": "1950",
+    "significance": "Geometric graph theory. A single finite configuration forces a lower bound on colorings of the entire infinite plane.",
+    "difficulty": "Solved lower bound. The key is finding a finite set whose unit-distance constraints cannot all be met with four colors.",
+    "progress": "De Grey produced a finite obstruction with 1,581 vertices. Heule subsequently found examples with 553 vertices by reducing proofs of unsatisfiability.",
+    "remaining": "This proves that four colors fail. It gives no coloring of the whole plane with five colors. The catalog tracks claims about the exact value separately.",
+    "timeline": [
+      {
+        "date": "1950",
+        "title": "The plane coloring question",
+        "detail": "Nelson asked how many colors are needed when points one unit apart must have different colors. De Grey describes this history.",
+        "credit": "Edward Nelson",
+        "url": "https://arxiv.org/abs/1804.02385"
+      },
+      {
+        "date": "2018-04",
+        "title": "A finite obstruction",
+        "detail": "Any valid four-coloring of the plane would restrict to this finite graph. De Grey showed that no such restriction exists.",
+        "credit": "Aubrey D. N. J. de Grey",
+        "url": "https://arxiv.org/abs/1804.02385"
+      },
+      {
+        "date": "2018-05",
+        "title": "Smaller witnesses",
+        "detail": "Heule used clausal proof minimization to extract smaller unit-distance graphs that still require five colors.",
+        "credit": "Marijn J. H. Heule",
+        "url": "https://arxiv.org/abs/1805.12181"
+      }
+    ],
+    "related": [
+      {
+        "id": "Erdos508.HadwigerNelsonProblem",
+        "type": "lower bound for",
+        "note": "An exact answer must respect the obstruction to four colors."
+      },
+      {
+        "id": "Borsuk.borsuk_conjecture.four",
+        "type": "shares method",
+        "note": "Finite sets of diameter one can be studied by drawing edges between points one unit apart and coloring the resulting graph."
+      },
+      {
+        "id": "ComplexityTheory.P_ne_NP",
+        "type": "uses technique",
+        "note": "Graph coloring constraints can be encoded as a Boolean satisfiability instance. Solving a fixed instance gives no general polynomial-time algorithm."
+      },
+      {
+        "id": "RamseyNumbers.ramsey_number_five_five",
+        "type": "compares with",
+        "note": "Ramsey theory colors every edge of a complete graph. Here unit distances specify edges and the colors belong to points."
+      }
+    ]
+  },
+  "Borsuk.borsuk_conjecture.four": {
+    "statement": "Can every bounded $S\\subseteq\\mathbb{R}^4$ of diameter $1$ be partitioned into at most five sets, each of diameter strictly less than $1$?",
+    "proposer": "Karol Borsuk",
+    "year": "1933",
+    "significance": "Geometric partition problem. A regular four-dimensional simplex has five vertices at mutual distance one, so fewer than five parts cannot always suffice.",
+    "difficulty": "Open in the catalog. Proving that five pieces work requires control of every bounded set, including those whose diameter is a supremum never attained by a pair.",
+    "progress": "A 2026 preprint gives a seven-ball covering. A subsequent preprint reports a six-part partition and links a Lean formalization. These are cited research reports, with no local replay claimed.",
+    "remaining": "Prove that five parts always suffice, or construct a set that needs at least six. Even if the reported six-part bound holds, it leaves that distinction unresolved.",
+    "timeline": [
+      {
+        "date": "1933",
+        "title": "Borsuk asks about smaller diameters",
+        "detail": "The general question asked for at most one more piece than the ambient dimension. The introduction to the linked paper recounts the history.",
+        "credit": "Karol Borsuk",
+        "url": "https://arxiv.org/abs/2611.17375"
+      },
+      {
+        "date": "2026-10",
+        "title": "Seven balls of smaller diameter",
+        "detail": "The authors report a cover by seven balls of diameter less than 0.9999. Assign each point to the first covering ball that contains it to get a partition.",
+        "credit": "Andrii Arman, Andriy Bondarenko, Andriy Prymak and Danylo Radchenko",
+        "url": "https://arxiv.org/abs/2610.39078"
+      },
+      {
+        "date": "2026-11",
+        "title": "Six parts reported",
+        "detail": "Chalmers splits the proof by the radius of the smallest enclosing ball. The preprint links a formalization of the six-part theorem.",
+        "credit": "Logan R. Chalmers",
+        "url": "https://arxiv.org/abs/2611.17375"
+      }
+    ],
+    "related": [
+      {
+        "id": "Borsuk.borsuk_conjecture.four.eight_parts",
+        "type": "implies",
+        "note": "Five parts would certainly suffice for a request allowing eight. The converse does not follow."
+      },
+      {
+        "id": "Borsuk.borsuk_conjecture.four.nine_parts",
+        "type": "implies",
+        "note": "A partition using at most five parts also uses at most nine."
+      },
+      {
+        "id": "Erdos508.HadwigerNelsonAtLeastFive",
+        "type": "shares method",
+        "note": "For a finite set of diameter one, a color class avoids diameter one exactly when no two of its points are a unit apart. This equivalence requires care for infinite sets."
+      }
+    ]
+  },
+  "Erdos3.erdos_3.variants.green_tao": {
+    "statement": "For each integer $k\\ge 1$, there are positive integers $a,d$ such that $a+jd$ is prime for every integer $0\\le j<k$. For example, $5,11,17,23,29$ have common difference six.",
+    "proposer": "Folklore question · theorem by Ben Green and Terence Tao",
+    "year": "2004 (proof)",
+    "significance": "Landmark in additive combinatorics. The primes occupy a vanishing proportion of the integers but still contain evenly spaced patterns of every finite length.",
+    "difficulty": "Solved. A theorem requiring positive density among all integers cannot be applied directly to primes. Green and Tao transferred a density argument to a sparse setting.",
+    "progress": "Green and Tao proved the progression theorem, including an extension to subsets of the primes of positive relative upper density. A later exposition simplified parts of the argument.",
+    "remaining": "The progression length may be prescribed. Its common difference may depend on the length, so this theorem cannot prescribe a difference of two for infinitely many prime pairs.",
+    "timeline": [
+      {
+        "date": "2004",
+        "title": "Proof announced",
+        "detail": "Green and Tao showed how to embed a suitable part of the primes in a larger set with enough uniformity for a density argument.",
+        "credit": "Ben Green and Terence Tao",
+        "url": "https://arxiv.org/abs/math/0404188"
+      },
+      {
+        "date": "2008",
+        "title": "Journal publication",
+        "detail": "The paper appeared in volume 167 of the Annals of Mathematics. This is the journal version of the earlier result.",
+        "credit": "Ben Green and Terence Tao",
+        "url": "https://annals.math.princeton.edu/2008/167-2/p03"
+      },
+      {
+        "date": "2014",
+        "title": "A shorter route through transference",
+        "detail": "The exposition incorporates simplifications of the relative version of Szemerédi’s theorem used in the proof.",
+        "credit": "David Conlon, Jacob Fox and Yufei Zhao",
+        "url": "https://arxiv.org/abs/1403.2957"
+      }
+    ],
+    "related": [
+      {
+        "id": "Erdos969.erdos_969.variants.prime_number_theorem",
+        "type": "uses background",
+        "note": "The prime number theorem explains why the primes have density zero among the integers."
+      },
+      {
+        "id": "TwinPrimes.twin_primes",
+        "type": "compares with",
+        "note": "Twin primes require a fixed gap. A long arithmetic progression can have a very large gap."
+      },
+      {
+        "id": "oeis-a113593",
+        "type": "refined by",
+        "note": "The sequence asks how small the common difference can be. The theorem guarantees existence."
+      }
+    ]
+  },
+  "oeis-a045917": {
+    "statement": "For positive integers $n$, let $a(n)=\\#\\{(p,q):p,q\\ \\text{prime},\\ p\\le q,\\ p+q=2n\\}$. For instance, $a(7)=2$ because $14=3+11=7+7$.",
+    "proposer": "OEIS contributors · sequence A045917",
+    "year": "Sequence record",
+    "significance": "A way to measure Goldbach representations. Counting each pair once makes it possible to compare the number of witnesses for different even integers.",
+    "difficulty": "Individual values are computable. Positivity for every index from two onward is exactly the open binary Goldbach question.",
+    "progress": "For a fixed n, list primes p at most n and test whether 2n − p is prime. Each admissible pair appears once. The repeated pair contributes one when n itself is prime.",
+    "remaining": "The catalog leaves the sequence entry unassessed. Its definition alone makes no conjecture about all terms. The stronger positivity statement has its own problem record.",
+    "timeline": [
+      {
+        "date": "Sequence",
+        "title": "Counting convention",
+        "detail": "The OEIS entry specifies unordered prime pairs. Its examples and programs allow the equal-prime case.",
+        "credit": "OEIS Foundation and contributors to A045917",
+        "url": "https://oeis.org/A045917"
+      },
+      {
+        "date": "2014",
+        "title": "A finite consequence",
+        "detail": "The binary Goldbach computation implies positive counts from index two through 2 × 10¹⁸. Verifying existence does not require computing every count.",
+        "credit": "Tomás Oliveira e Silva, Siegfried Herzog and Silvio Pardi",
+        "url": "https://doi.org/10.1090/S0025-5718-2013-02787-1"
+      }
+    ],
+    "related": [
+      {
+        "id": "GoldbachConjecture.goldbach",
+        "type": "counts witnesses",
+        "note": "A zero at any index at least two would refute binary Goldbach. Index one lies outside its domain."
+      },
+      {
+        "id": "oeis-a068307",
+        "type": "compares with",
+        "note": "The second sequence counts three-prime decompositions. A two-prime decomposition of 2n gives a three-prime decomposition of 2n + 3 by adding three."
+      }
+    ]
+  }
+}

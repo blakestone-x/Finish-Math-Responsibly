@@ -1,0 +1,236 @@
+[
+  {
+    "name": "Clay Mathematics Institute",
+    "url": "https://www.claymath.org/millennium-problems/",
+    "scope": "All seven Millennium Prize Problems. Follow each page to the official description. Prize decisions belong to CMI.",
+    "license": "Links only. Consult CMI and the respective authors for reuse.",
+    "checked": "2026-12-12",
+    "records": [
+      {
+        "id": "wp-birch-and-swinnerton-dyer-conjecture",
+        "title": "Birch and Swinnerton-Dyer conjecture",
+        "url": "https://www.claymath.org/millennium/birch-and-swinnerton-dyer-conjecture/",
+        "note": "Official description by Andrew Wiles."
+      },
+      {
+        "id": "wp-hodge-conjecture",
+        "title": "Hodge conjecture",
+        "url": "https://www.claymath.org/millennium/hodge-conjecture/",
+        "note": "Official description by Pierre Deligne."
+      },
+      {
+        "id": "NavierStokes.navier_stokes_existence_and_smoothness_R3",
+        "title": "Navier–Stokes existence and smoothness",
+        "url": "https://www.claymath.org/millennium/navier-stokes-equation/",
+        "note": "Official description by Charles L. Fefferman. This link maps to the whole-space case. The periodic case has a separate catalog record."
+      },
+      {
+        "id": "opg-p-vs-np",
+        "title": "P versus NP",
+        "url": "https://www.claymath.org/millennium/p-vs-np/",
+        "note": "Official description by Stephen Cook."
+      },
+      {
+        "id": "PoincareConjecture.poincare_conjecture",
+        "title": "Poincaré conjecture",
+        "url": "https://www.claymath.org/millennium/poincare-conjecture/",
+        "note": "Official description by John Milnor. The three-dimensional problem. See the historical account of Perelman’s solution."
+      },
+      {
+        "id": "wp-riemann-hypothesis",
+        "title": "Riemann hypothesis",
+        "url": "https://www.claymath.org/millennium/riemann-hypothesis/",
+        "note": "Official description by E. Bombieri."
+      },
+      {
+        "id": "wpc-yang-mills-existence-and-mass-gap",
+        "title": "Yang–Mills existence and mass gap",
+        "url": "https://www.claymath.org/millennium/yang-mills-the-maths-gap/",
+        "note": "Official description by Arthur Jaffe and Edward Witten."
+      }
+    ]
+  },
+  {
+    "name": "International Mathematical Olympiad",
+    "url": "https://www.imo-official.org/problems/",
+    "scope": "English contest papers and shortlists with solutions, 2022–2025. These are practice and comparison materials.",
+    "license": "© International Mathematical Olympiad. Links only.",
+    "checked": "2026-12-12",
+    "records": [
+      {
+        "id": "",
+        "title": "IMO 2025 problems",
+        "url": "https://www.imo-official.org/assets/documents/problems/2025/2025_eng.pdf",
+        "note": "Official English paper for both days, problems 1–6."
+      },
+      {
+        "id": "",
+        "title": "IMO 2025 shortlist and solutions",
+        "url": "https://www.imo-official.org/assets/documents/problems/2025/IMO2025SL.pdf",
+        "note": "Wider selection of candidate problems. Use the subject code and number when citing a solution."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problems",
+        "url": "https://www.imo-official.org/assets/documents/problems/2024/2024_eng.pdf",
+        "note": "Official English paper for both days, problems 1–6."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 shortlist and solutions",
+        "url": "https://www.imo-official.org/assets/documents/problems/2024/IMO2024SL.pdf",
+        "note": "Wider selection of candidate problems. Use the subject code and number when citing a solution."
+      },
+      {
+        "id": "",
+        "title": "IMO 2023 problems",
+        "url": "https://www.imo-official.org/assets/documents/problems/2023/2023_eng.pdf",
+        "note": "Official English paper for both days, problems 1–6."
+      },
+      {
+        "id": "",
+        "title": "IMO 2023 shortlist and solutions",
+        "url": "https://www.imo-official.org/assets/documents/problems/2023/IMO2023SL.pdf",
+        "note": "Wider selection of candidate problems. Use the subject code and number when citing a solution."
+      },
+      {
+        "id": "",
+        "title": "IMO 2022 problems",
+        "url": "https://www.imo-official.org/assets/documents/problems/2022/2022_eng.pdf",
+        "note": "Official English paper for both days, problems 1–6."
+      },
+      {
+        "id": "",
+        "title": "IMO 2022 shortlist and solutions",
+        "url": "https://www.imo-official.org/assets/documents/problems/2022/IMO2022SL.pdf",
+        "note": "Wider selection of candidate problems. Use the subject code and number when citing a solution."
+      }
+    ]
+  },
+  {
+    "name": "MAA Putnam Archive",
+    "url": "https://maa.org/maa-putnam-archive/",
+    "scope": "William Lowell Putnam Mathematical Competition, 2022–2025. Papers and solutions from the Mathematical Association of America.",
+    "license": "Links only. Consult MAA for reuse.",
+    "checked": "2026-12-12",
+    "records": [
+      {
+        "id": "",
+        "title": "Putnam 2025 problems",
+        "url": "https://maa.org/wp-content/uploads/2026/02/2025-Putnam-Problems-for-Sessions-A-and-B.pdf",
+        "note": "Official two-session paper. Cite the year and problem label, such as A1 or B4."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2025 solutions",
+        "url": "https://maa.org/wp-content/uploads/2026/02/2025OfficialSolutions.pdf",
+        "note": "Consult the published solutions by session and problem number."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2024 problems",
+        "url": "https://maa.org/wp-content/uploads/2026/02/2024-Putnam-Problems.pdf",
+        "note": "Official two-session paper. Cite the year and problem label, such as A1 or B4."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2024 solutions",
+        "url": "https://maa.org/wp-content/uploads/2026/02/2024-Putnam-Solutions.pdf",
+        "note": "Consult the published solutions by session and problem number."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2023 problems",
+        "url": "https://maa.org/wp-content/uploads/2025/02/2023-Putnam-Problems.pdf",
+        "note": "Official two-session paper. Cite the year and problem label, such as A1 or B4."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2023 solutions",
+        "url": "https://maa.org/wp-content/uploads/2025/02/2023-Putnam-Problems-and-Solutions.pdf",
+        "note": "Consult the published solutions by session and problem number."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2022 problems",
+        "url": "https://maa.org/wp-content/uploads/2024/10/2022_Putnam_Competitions.pdf",
+        "note": "Official two-session paper. Cite the year and problem label, such as A1 or B4."
+      },
+      {
+        "id": "",
+        "title": "Putnam 2022 solutions",
+        "url": "https://maa.org/wp-content/uploads/2024/10/2022-Putnam-solutions.pdf",
+        "note": "Consult the published solutions by session and problem number."
+      }
+    ]
+  },
+  {
+    "name": "Mathlib for Lean 4",
+    "url": "https://github.com/leanprover-community/mathlib4",
+    "scope": "Selected declarations and contest formalizations by Mathlib contributors. Each source link fixes a file revision. No local Lean replay is implied.",
+    "license": "Apache-2.0 for Mathlib code. Contest statements retain their own terms.",
+    "checked": "2026-12-12",
+    "records": [
+      {
+        "id": "wp-riemann-hypothesis",
+        "title": "RiemannHypothesis",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/f1d23bf8abfec4356d6244d4312d37a6d53bc89a/Mathlib/NumberTheory/LSeries/RiemannZeta.lean",
+        "note": "Definition by David Loeffler in RiemannZeta.lean. It states the condition on nontrivial zeros. The definition alone provides no proof."
+      },
+      {
+        "id": "Mersenne.infinitely_many_mersenne_primes",
+        "title": "lucas_lehmer_sufficiency",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/f1d23bf8abfec4356d6244d4312d37a6d53bc89a/Mathlib/NumberTheory/LucasLehmer.lean",
+        "note": "A passing test proves primality for a single Mersenne number with exponent above one. Infinitude is a separate question. File by Mario Carneiro, Alastair Irving, Kim Morrison and Ainsley Pahljina."
+      },
+      {
+        "id": "Fermat.infinite_fermat_primes",
+        "title": "Nat.pepin_primality",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/af91b10639455980660a841248276e69b23846b7/Mathlib/NumberTheory/Fermat.lean",
+        "note": "A sufficient test for one Fermat number. It does not settle infinitude. File by Moritz Firsching and Ralf Stephan."
+      },
+      {
+        "id": "Fermat.exists_fermat_not_squarefree",
+        "title": "Nat.fermat_primeFactors_one_lt",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/af91b10639455980660a841248276e69b23846b7/Mathlib/NumberTheory/Fermat.lean",
+        "note": "Restricts prime divisors for indices above one. Multiplicity still needs a separate argument. File by Moritz Firsching and Ralf Stephan."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problem 1 · Floor sums and divisibility",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/95cdc7a6aba073b8cca8ba8d806e352b4e8ca0e5/Archive/Imo/Imo2024Q1.lean",
+        "note": "Lean declaration Imo2024Q1.result in the archive by Joseph Myers. Compare with the IMO 2024 paper, day 1."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problem 2 · Eventual constancy of a greatest common divisor",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/3edb3c0658f69f197b1e501b1f7623f3f7b3898c/Archive/Imo/Imo2024Q2.lean",
+        "note": "Lean declaration Imo2024Q2.result in the archive by Joseph Myers. Compare with the IMO 2024 paper, day 1."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problem 3 · Eventual periodicity of a subsequence",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/d6ce0c86570974905616ecd3ad373daacdd58d58/Archive/Imo/Imo2024Q3.lean",
+        "note": "Lean declaration Imo2024Q3.result in the archive by Joseph Myers. Compare with the IMO 2024 paper, day 1."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problem 5 · Turbo the snail and hidden monsters",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/c023b122913af98d2d33f8f20ace221de3b6688b/Archive/Imo/Imo2024Q5.lean",
+        "note": "Lean declaration Imo2024Q5.result in the archive by Joseph Myers. Compare with the IMO 2024 paper, day 2."
+      },
+      {
+        "id": "",
+        "title": "IMO 2024 problem 6 · Functions on the rationals",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/70cebc908bcbecd2c276fe4992b1772a296c6f77/Archive/Imo/Imo2024Q6.lean",
+        "note": "Lean declaration imo2024q6 in the archive by Joseph Myers. Compare with the IMO 2024 paper, day 2."
+      },
+      {
+        "id": "",
+        "title": "IMO 2025 problem 3 · A sharp bound for bonza functions",
+        "url": "https://github.com/leanprover-community/mathlib4/blob/b5d0cc06b31c729ed3eb5c7fc55d7b767f8be9c7/Archive/Imo/Imo2025Q3.lean",
+        "note": "Lean declaration Imo2025Q3.result in the archive by Yi Yuan. Compare with the IMO 2025 paper, day 1."
+      }
+    ]
+  }
+]

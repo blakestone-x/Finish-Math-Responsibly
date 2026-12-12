@@ -7,9 +7,10 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 COLUMNS = "id title source fields status url authors formal proof variant evidence references date".split()
+COLUMNS += "origin metadataUrl kind parent conflicts archived duplicateOrigins sourceRevision relations".split()
 ROOT = Path(__file__).resolve().parents[1]
 UP = "https://github.com/lefttosolve2/open-math-agents"
 ALIASES = {
@@ -20,10 +21,11 @@ STATUS = {"open", "unassessed", "pending", "flagged", "known", "reported", "clai
 
 
 def valid_url(url):
-    if not isinstance(url, str) or re.search(r'[\s\\]', url):
+    if not isinstance(url, str) or not url.isprintable() or re.search(r'[\s\\]', url):
         return False
     try:
         parsed = urlsplit(url)
+        _ = parsed.port
         return bool(parsed.scheme in ("http", "https") and parsed.hostname and "@" not in parsed.netloc)
     except ValueError:
         return False
@@ -37,8 +39,52 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def unique_keys(items):
+    result = dict(items)
+    if len(result) != len(items):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
 def load(path):
-    return json.loads(path.read_bytes())
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+
+
+def load_relations(path):
+    inverse = {"variant-of": "has-variant", "related": "related", "equivalent": "equivalent"}
+    records = load(path)
+    if not isinstance(records, list):
+        raise ValueError("Expected an array of relations")
+    links = defaultdict(list)
+    pairs = set()
+    for item in records:
+        if not isinstance(item, dict) or set(item) != {"id", "target", "type", "evidence"}:
+            raise ValueError("Invalid relation keys")
+        left, right, kind, url = (item[k] for k in ("id", "target", "type", "evidence"))
+        if not all(isinstance(v, str) and v.strip() for v in (left, right, kind, url)):
+            raise ValueError("Invalid relation value")
+        pair = frozenset((left, right))
+        if left == right or pair in pairs or kind not in inverse or not valid_url(url):
+            raise ValueError(f"Invalid or repeated relation for {left} and {right}")
+        pairs.add(pair)
+        links[left].append([kind, right, url])
+        links[right].append([inverse[kind], left, url])
+    return links
+
+
+def conflicts_for(tags, proof):
+    conflicts = []
+    if "flagged" in tags and tags & {"confirmed", "checked"}:
+        conflicts.append("Statement both flagged and approved")
+    if "confirmed" in tags and tags & {"known", "elsewhere"}:
+        conflicts.append("Confirmation overlaps a prior result")
+    if "confirmed" in tags and proof is False:
+        conflicts.append("Confirmation without a matching proof file")
+    if "claimed" in tags and tags & {"confirmed", "known", "elsewhere", "solved"}:
+        conflicts.append("Claim and settlement reports coexist")
+    if "open" in tags and tags & {"confirmed", "known", "elsewhere", "solved", "claimed"}:
+        conflicts.append("Explicit open status conflicts with a result report")
+    return conflicts
 
 
 def select_status(p, signals, proof):
@@ -59,14 +105,18 @@ def select_status(p, signals, proof):
         return "known"
     if "checked" in signals or proof:
         return "pending"
-    if p.get("kind") == "open" or "open" in signals:
+    if p.get("kind") == "open" or "open" in signals or "source-open" in signals:
         return "open"
     return "unassessed"
 
 
 def new_problems(path):
-    for record in load(path):
-        if set(record) != {"id", "title", "fields", "ref", "authors", "issue"}:
+    records = load(path)
+    if not isinstance(records, list):
+        raise ValueError("Expected an array of community records")
+    seen = set()
+    for record in records:
+        if not isinstance(record, dict) or set(record) != {"id", "title", "fields", "ref", "authors", "issue"}:
             raise ValueError("Invalid community record keys")
         if not (type(record["issue"]) is int and record["issue"] > 0
                 and record["id"] == f'fmr-{record["issue"]}' and valid_url(record["ref"])
@@ -75,6 +125,9 @@ def new_problems(path):
                         all(isinstance(v, str) and v.strip() for v in record[k])
                         for k in ("authors", "fields"))):
             raise ValueError("Invalid community record")
+        if record["id"] in seen:
+            raise ValueError("Duplicate community ID")
+        seen.add(record["id"])
         yield dict(record, source="Finish Math Responsibly", kind="unformalized")
 
 
@@ -83,16 +136,26 @@ def reconcile(root, revision, proofs, community):
     def read(rel):
         raw = (root / rel).read_bytes()
         hashes[rel] = sha(raw)
-        return json.loads(gzip.decompress(raw) if rel.endswith(".gz") else raw)
+        return json.loads(gzip.decompress(raw) if rel.endswith(".gz") else raw, object_pairs_hook=unique_keys)
 
     catalog = read("data/catalog.json")
     formal_rev = catalog["meta"]["upstreamCommit"]
     if not re.fullmatch(r"[a-f0-9]{40}", formal_rev):
         raise ValueError("Invalid Formal Conjectures revision")
     problems = {}
+    overlaps = defaultdict(list)
+    aliases = community.with_name("aliases.json")
+    relations = load_relations(aliases) if aliases.exists() else {}
     def add(p, origin):
         key = p["id"]
-        if not (key and key.isprintable() and "/" not in key and key not in problems
+        if not (isinstance(key, str) and key.strip() and key.isprintable()
+                and not re.search(r"[\\/]", key) and key not in {".", ".."} and key not in problems
+                and (origin == "registry/problems.json" or not re.fullmatch(r"fmr-[0-9]+", key))
+                and isinstance(p.get("source"), str) and p["source"].strip()
+                and isinstance(p.get("authors", []), list)
+                and isinstance(p.get("references", []), list)
+                and isinstance(p.get("fields", []), list)
+                and all(isinstance(f, str) for f in p.get("fields", []))
                 and isinstance(p["title"], str) and p["title"].strip()
                 and p.get("kind") in ("open", "unformalized", "known", "warmup")):
             raise ValueError(f"Duplicate or invalid problem {key!r} in {origin}")
@@ -107,6 +170,8 @@ def reconcile(root, revision, proofs, community):
     lengths["data/extra2.json"] = len(extra["rows"])
     declared["data/extra2.json"] = extra["meta"]["total"]
     for key, title, index, fields, _, ref, authors, *_ in extra["rows"]:
+        if type(index) is not int or not 0 <= index < len(extra["sources"]):
+            raise ValueError("Invalid source index")
         add(dict(id=key, title=title, source=extra["sources"][index], fields=fields,
                  ref=ref, authors=authors, kind="unformalized"), "data/extra2.json")
 
@@ -127,8 +192,12 @@ def reconcile(root, revision, proofs, community):
     for qid, title, fields, _, _, _, _, _, author, _ in mo["rows"]:
         key = f"mo-{qid}"
         if key in problems:
-            if problems[key][1] != "data/extra2.json":
+            if (problems[key][1] != "data/extra2.json" or overlaps[key]
+                    or not problems[key][0]["source"].startswith("MathOverflow")):
                 raise ValueError(f"Unexpected duplicate {key}")
+            overlaps[key].append("data/extra3.json.gz")
+            if author and not problems[key][0]["authors"]:
+                problems[key][0]["authors"] = [author]
             duplicate_count += 1
             continue
         add(dict(id=key, title=title, source="MathOverflow", fields=fields,
@@ -163,7 +232,11 @@ def reconcile(root, revision, proofs, community):
 
     rows = []
     for key, (p, origin) in sorted(problems.items()):
-        variant = bool(re.search(r"\.variants?\.", key))
+        stem = re.split(r"\.variants?\.", key, maxsplit=1)[0]
+        parent = stem if stem != key else ""
+        variant = bool(parent)
+        if p["kind"] == "unformalized" and not variant and re.fullmatch(r"open(?: \(Lean\))?", p.get("erdosState") or "", re.I):
+            facts[key].append(("source-open", origin, {}))
         if not variant and re.match(r"^(proved|solved|disproved)\b", p.get("erdosState") or "", re.I):
             facts[key].append(("elsewhere", origin, {}))
         tags = {t for t, _, _ in facts[key]}
@@ -175,12 +248,15 @@ def reconcile(root, revision, proofs, community):
         formal = ""
         if origin == "data/catalog.json" and p.get("file"):
             formal = (f"https://github.com/google-deepmind/formal-conjectures/blob/{formal_rev}/"
-                      f"{p['file']}#L{int(p.get('line') or 1)}")
+                      f"{quote(p['file'])}#L{int(p.get('line') or 1)}")
         elif key in statements:
-            formal = f"{UP}/blob/{revision}/statements/{key}.lean"
+            formal = f"{UP}/blob/{revision}/statements/{quote(key)}.lean"
         links, dates, evidence = [], [], []
+        links.extend(u for u in p.get("references", []) if valid_url(u))
+        metadata_url = f"{UP}/blob/{revision}/{quote(origin)}"
         if origin == "registry/problems.json":
             links.append(f"https://github.com/blakestone-x/Finish-Math-Responsibly/issues/{p['issue']}")
+            metadata_url = links[-1]
         for tag, path, note in facts[key]:
             evidence.append([tag, path])
             if not isinstance(note, dict):
@@ -190,6 +266,8 @@ def reconcile(root, revision, proofs, community):
                 dates.append(day)
             if type(note.get("pr")) is int:
                 links.append(f"{UP}/pull/{note['pr']}")
+            if type(note.get("issue")) is int:
+                links.append(f"{UP}/issues/{note['issue']}")
             for field in ["source", "issue", "sources", "evidence"]:
                 x = note.get(field)
                 links.extend(u for u in (x if isinstance(x, list) else [x]) if valid_url(u))
@@ -198,51 +276,133 @@ def reconcile(root, revision, proofs, community):
         fields = list(dict.fromkeys(f for f in p.get("fields", []) if f))
         authors = [a for a in p.get("authors", []) if isinstance(a, str) and a.strip()]
         rows.append([key, title, source, fields, status, url, authors, formal,
-                     proof, variant, evidence, list(dict.fromkeys(links)), max(dates, default="")])
+                     proof, variant, evidence, list(dict.fromkeys(links)), max(dates, default=""),
+                     origin, metadata_url, p["kind"], parent, conflicts_for(tags, proof), False,
+                     overlaps.get(key, []), revision, sorted(relations.get(key, []))])
 
     meta = dict(inputs=lengths, declared=declared, duplicates=duplicate_count,
                 formalRevision=formal_rev, proofFiles=len(proofs) if proofs is not None else None,
                 matchedProofs=len(problems.keys() & proofs) if proofs is not None else None,
+                proofHash=sha(encode(sorted(proofs))) if proofs is not None else None,
+                unmatchedProofs=sorted(proofs - problems.keys()) if proofs is not None else None,
+                aliasesHash=sha(aliases.read_bytes()) if aliases.exists() else None,
+                unmatchedRelations=sorted(relations.keys() - problems.keys()),
                 unmatchedStatements=sorted(statements.keys() - problems.keys()),
                 unmatchedEvidence=sorted(facts.keys() - problems.keys()),
                 upstreamFiles=hashes, communityHash=sha(community.read_bytes()))
     return rows, meta
 
 
-def build_index(rows, meta, revision, out):
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    counts = dict(sorted(Counter(row[4] for row in rows).items()))
-    if not counts.keys() <= STATUS or len(rows) != sum(meta["inputs"].values()) - meta["duplicates"]:
-        raise ValueError("Count mismatch")
-    old = {}
+def source_stats(rows):
+    groups = defaultdict(list)
+    active = {row[0] for row in rows if not row[18]}
+    for row in rows:
+        groups[row[2]].append(row)
+    result = {}
+    for name, group in sorted(groups.items()):
+        live = [r for r in group if not r[18]]
+        result[name] = dict(
+            total=len(group), active=len(live), archived=len(group) - len(live),
+            counts=dict(sorted(Counter(r[4] for r in group).items())),
+            conflicts=sum(bool(r[17]) for r in live), variants=sum(bool(r[9]) for r in live),
+            duplicates=sum(len(r[19]) for r in live),
+            missingParent=sum(bool(r[16]) and r[16] not in active for r in live),
+            missingUrl=sum(not r[5] for r in live), missingFormal=sum(not r[7] for r in live),
+            missingAuthors=sum(not r[6] for r in live), missingFields=sum(not r[3] for r in live),
+            missingEvidence=sum(not r[10] for r in live),
+        )
+    return result
+
+
+def archive(row, revision):
+    row = row.copy()
+    if len(row) == 13:  # Schema 1 did not retain the exact file.
+        parent = re.split(r"\.variants?\.", row[0], maxsplit=1)[0] if row[9] else ""
+        row.extend(["", f"{UP}/tree/{revision}", "", parent, [], True, [], revision, []])
+    row[18] = True
+    return row
+
+
+def different(before, after):
+    # Rotating the pin alone should not produce thousands of problem events.
+    for i, (a, b) in enumerate(zip(before, after)):
+        if i in (14, 20) or a == b:
+            continue
+        if i == 7 and re.sub(r"/blob/[0-9a-f]{40}/", "/", a) == re.sub(r"/blob/[0-9a-f]{40}/", "/", b):
+            continue
+        return True
+    return False
+
+
+def build_index(rows, meta, revision, out, synced=None):
+    now = synced or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ").strftime("%Y-%m-%dT%H:%M:%SZ") != now:
+        raise ValueError("Invalid UTC timestamp")
+    rows = sorted(rows, key=lambda r: r[0])
+    active = {row[0] for row in rows}
+    if (len(active) != len(rows) or len(rows) != sum(meta["inputs"].values()) - meta["duplicates"]
+            or any(len(r) != len(COLUMNS) or r[18] or r[4] not in STATUS for r in rows)):
+        raise ValueError("Duplicate ID, invalid row or count mismatch")
+    old, history, manifest = {}, [], {}
     file = out / "catalog.json.gz"
-    if file.exists():
-        manifest = load(out / "manifest.json")
-        if sha(file.read_bytes()) != manifest["sha256"]:
+    changes_file = out / "changes.json"
+    manifest_file = out / "manifest.json"
+    if file.exists() or manifest_file.exists() or changes_file.exists():
+        manifest = load(manifest_file)
+        raw = file.read_bytes()
+        if sha(raw) != manifest["sha256"]:
             raise ValueError("Previous snapshot hash mismatch")
-        prev = json.loads(gzip.decompress(file.read_bytes()))
+        prev = json.loads(gzip.decompress(raw))
+        schema = manifest["schema"]
+        if (schema not in (1, 2) or prev["columns"] != (COLUMNS if schema == 2 else COLUMNS[:13])
+                or any(manifest.get(k) != v for k, v in prev["meta"].items())
+                or any(len(r) != len(prev["columns"]) for r in prev["rows"])):
+            raise ValueError("Incompatible previous catalog")
         old = {row[0]: row for row in prev["rows"]}
-        if len(old.keys() - {row[0] for row in rows}) > max(5, len(old) // 100):
-            raise ValueError("Over 1% of IDs missing. Investigate upstream before replacing this snapshot.")
-        if prev["rows"] == rows and prev["columns"] == COLUMNS and manifest["communityHash"] == meta["communityHash"]:
+        if len(old) != len(prev["rows"]) or len(old) != manifest["total"]:
+            raise ValueError("Invalid previous snapshot count")
+        if schema == 2:
+            if sha(changes_file.read_bytes()) != manifest["changesHash"]:
+                raise ValueError("Previous history hash mismatch")
+            history = load(changes_file)["history"]
+        elif changes_file.exists():
+            last = load(changes_file)
+            if last["changes"]:
+                history.append(last)
+        live = {key for key, row in old.items() if schema == 1 or not row[18]}
+        if len(live - active) > max(5, len(live) // 100):
+            raise ValueError("Unexpected ID loss. Investigate upstream before replacing this snapshot.")
+        rows.extend(archive(old[key], manifest["revision"]) for key in sorted(old.keys() - active))
+        rows.sort(key=lambda row: row[0])
+        if (prev["rows"] == rows and manifest["revision"] == revision
+                and all(manifest.get(k) == v for k, v in meta.items())):
             print("Unchanged snapshot")
-            return
+            return rows
     changes = []
     if old:
         for row in rows:
-            previous = old.pop(row[0], None)
-            if previous != row:
-                changes.append([row[0], previous[4] if previous else None, row[4]])
-        changes.extend([key, value[4], None] for key, value in old.items())
-    header = dict(schema=1, revision=revision, synced=now, total=len(rows), counts=counts)
+            before = old.get(row[0])
+            if not before or different(before, row) or (len(before) == 13 and row[18]):
+                was_live = before and (len(before) == 13 or not before[18])
+                changes.append([row[0], before[4] if was_live else None, None if row[18] else row[4]])
+        if changes:
+            history.append(dict(revision=revision, synced=now, previous=manifest["sha256"], changes=changes))
+    counts = dict(sorted(Counter(row[4] for row in rows).items()))
+    sources = source_stats(rows)
+    header = dict(schema=2, revision=revision, synced=now, total=len(rows), counts=counts,
+                  active=len(active), archived=len(rows) - len(active),
+                  conflicts=sum(s["conflicts"] for s in sources.values()),
+                  variants=sum(s["variants"] for s in sources.values()))
     payload = gzip.compress(encode(dict(meta=header, columns=COLUMNS, rows=rows)), compresslevel=7, mtime=0)
+    journal = encode(dict(revision=revision, changes=changes, history=history))
+    metadata = encode(dict(**header, **meta, sources=sources, sha256=sha(payload), changesHash=sha(journal)))
     out.mkdir(parents=True, exist_ok=True)
-    for path, raw in [(file, payload), (out / "changes.json", encode(dict(revision=revision, changes=changes))),
-                      (out / "manifest.json", encode(dict(**header, **meta, sha256=sha(payload))))]:
+    for path, raw in [(file, payload), (changes_file, journal), (manifest_file, metadata)]:
         tmp = path.with_suffix(".part")
         tmp.write_bytes(raw)
         tmp.replace(path)
     print(json.dumps(header, indent=2))
+    return rows
 
 
 def main():
@@ -252,6 +412,8 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--proofs", type=Path, help="one proof basename per line")
     group.add_argument("--without-proofs", action="store_true", help="bootstrap from status files only")
+    parser.add_argument("--out", type=Path, help="alternate output directory, including ids.txt")
+    parser.add_argument("--synced", help="reproducible UTC timestamp, YYYY-MM-DDTHH:MM:SSZ")
     args = parser.parse_args()
     if not re.fullmatch("[a-f0-9]{40}", args.revision):
         raise ValueError("Invalid git revision")
@@ -264,9 +426,10 @@ def main():
     rows, meta = reconcile(args.upstream, args.revision, proofs, ROOT / "registry/problems.json")
     if len(rows) < 60000 or not any(row[4] == "reported" for row in rows):
         raise ValueError("Incomplete catalog or missing reviews")
-    build_index(rows, meta, args.revision, ROOT / "dist")
-    (ROOT / "build").mkdir(exist_ok=True)
-    (ROOT / "build/ids.txt").write_text("".join(row[0] + "\n" for row in rows), encoding="utf-8")
+    rows = build_index(rows, meta, args.revision, args.out or ROOT / "dist", args.synced)
+    build = args.out or ROOT / "build"
+    build.mkdir(exist_ok=True)
+    (build / "ids.txt").write_text("".join(row[0] + "\n" for row in rows), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,629 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Finish Math Responsibly read API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/meta": {
+      "get": {
+        "summary": "Catalog revision, date and counts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems": {
+      "get": {
+        "summary": "Case-insensitive substring search with AND semantics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "field",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Search"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems/{id}": {
+      "get": {
+        "summary": "Exact canonical ID lookup",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Detail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems/{id}/assignment": {
+      "get": {
+        "summary": "Non-exclusive research brief",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Assignment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems/{id}/activity": {
+      "get": {
+        "summary": "Get activity",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "activity": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "activity"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems/{id}/evidence": {
+      "get": {
+        "summary": "Get evidence",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "evidence": {
+                      "$ref": "#/components/schemas/Evidence"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "evidence"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    },
+    "/v1/problems/{id}/related": {
+      "get": {
+        "summary": "Get related",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Snapshot data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "related": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "related"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid parameters"
+          },
+          "404": {
+            "description": "No such route or ID"
+          },
+          "429": {
+            "description": "Wait 60 seconds"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Event": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "interest",
+              "request",
+              "offer",
+              "attempt",
+              "obstacle",
+              "partial",
+              "update",
+              "close"
+            ]
+          },
+          "role": {
+            "enum": [
+              "researcher",
+              "reviewer",
+              "formalizer",
+              "programmer",
+              "editor",
+              "historian",
+              "organizer"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 1500
+          },
+          "actor": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://github\\.com/blakestone-x/Finish-Math-Responsibly/issues/[1-9][0-9]{0,15}$"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "pattern": "^https://github\\.com/blakestone-x/Finish-Math-Responsibly/issues/[1-9][0-9]{0,15}$"
+              }
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            ]
+          }
+        },
+        "required": [
+          "problem",
+          "kind",
+          "role",
+          "summary",
+          "actor",
+          "actor_id",
+          "at",
+          "url",
+          "parent",
+          "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "fields",
+          "source",
+          "status"
+        ]
+      },
+      "Evidence": {
+        "type": "object",
+        "properties": {
+          "evidence": {
+            "type": "array",
+            "items": {}
+          },
+          "claims": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "references": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "evidence",
+          "claims",
+          "verified",
+          "references"
+        ]
+      },
+      "Search": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "revision",
+          "items"
+        ]
+      },
+      "Detail": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "dossier": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "problem",
+          "dossier",
+          "activity",
+          "evidence",
+          "related"
+        ]
+      },
+      "Assignment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "statement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "exclusive": {
+            "const": false
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "submit": {
+            "type": "object"
+          },
+          "remaining": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            }
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "title",
+          "statement",
+          "status",
+          "exclusive",
+          "archived",
+          "requests",
+          "steps",
+          "submit",
+          "remaining",
+          "activity",
+          "evidence",
+          "related"
+        ]
+      }
+    }
+  }
+}

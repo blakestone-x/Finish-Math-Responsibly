@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Serve a read-only snapshot using Python 3.10+ and the standard library."""
+import argparse
+import gzip
+import json
+import re
+import time
+from collections import defaultdict, deque
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+ISSUES = "https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new"
+SUFFIXES = ("evidence", "related", "assignment", "activity")
+
+
+def load(folder):
+    with gzip.open(folder / "catalog.json.gz") as stream:
+        catalog = json.load(stream)
+    def read(name):
+        return json.loads((folder / name).read_bytes())
+    return Index(catalog, read("reviews.json"), read("dossiers.json"), read("research.json"))
+
+
+class Index:
+    def __init__(self, catalog, reviews, dossiers, research):
+        self.meta = catalog["meta"]
+        self.dossiers = dossiers
+        self.rows, self.text = {}, {}
+        self.claims, self.events, self.children = (defaultdict(list) for _ in range(3))
+        self.verified = set(reviews["verified"])
+        for claim in reviews["claims"]:
+            self.claims[claim["problem"]].append(claim)
+        for event in research["events"]:
+            self.events[event["problem"]].append(event)
+        for values in catalog["rows"]:
+            row = dict(zip(catalog["columns"], values, strict=True))
+            pid = row["id"]
+            if pid in self.rows:
+                raise ValueError("duplicate ID")
+            self.rows[pid] = row
+            if row.get("parent"):
+                self.children[row["parent"]].append(pid)
+            self.text[pid] = " ".join(str(x) for x in (
+                pid, row["title"], row["source"], *row["fields"], *row["authors"],
+                dossiers.get(pid, {}), *[e["summary"] for e in self.events.get(pid, [])]
+            )).casefold()
+
+    def search(self, params):
+        terms = params.get("q", "").casefold().split()
+        if len(terms) > 12:
+            raise ValueError("use at most 12 search terms")
+        limit, offset = int(params.get("limit", 25)), int(params.get("offset", 0))
+        if not 1 <= limit <= 100 or offset < 0:
+            raise ValueError("limit must be 1–100 and offset nonnegative")
+        field = params.get("field", "").casefold()
+        filters = {k: params[k].casefold() for k in ("status", "source") if params.get(k)}
+        matches = []
+        for pid, row in self.rows.items():
+            if any(t not in self.text[pid] for t in terms):
+                continue
+            if field and field not in (f.casefold() for f in row["fields"]):
+                continue
+            if any(row[k].casefold() != v for k, v in filters.items()):
+                continue
+            matches.append(row)
+        return dict(total=len(matches), offset=offset, limit=limit,
+                    revision=self.meta["revision"], items=matches[offset:offset+limit])
+
+    def related(self, row, dossier):
+        items = list(dossier.get("related", []))
+        for kind, target, url in row.get("relations", []):
+            items.append(dict(id=target, type=kind, url=url))
+        if row.get("parent") in self.rows:
+            items.append(dict(id=row["parent"], type="identifier-parent"))
+        items.extend(dict(id=p, type="identifier-child") for p in self.children.get(row["id"], []))
+        return items
+
+    def detail(self, pid, section):
+        row = self.rows[pid]
+        dossier = self.dossiers.get(pid, {})
+        activity = self.events.get(pid, [])
+        evidence = dict(source=row["url"], metadata=row.get("metadataUrl"),
+                        evidence=row["evidence"], references=row["references"],
+                        formal=row["formal"], proof=row["proof"], conflicts=row.get("conflicts", []),
+                        claims=self.claims.get(pid, []), verified=pid in self.verified)
+        related = self.related(row, dossier)
+        if section == "assignment":
+            closed = {e["parent"] for e in activity if e["kind"] == "close"}
+            return dict(id=pid, revision=self.meta["revision"], title=row["title"],
+                        statement=dossier.get("statement"), status=row["status"],
+                        archived=row.get("archived", False), evidence=evidence, related=related,
+                        remaining=dossier.get("remaining"), exclusive=False,
+                        requests=[e for e in activity if e["kind"] == "request" and e["url"] not in closed],
+                        activity=activity,
+                        steps=["Check the source, exact formulation and prior work.",
+                               "Identify a gap or reproduce a specific step. Record unsuccessful attempts.",
+                               "Cite a fixed version, disclose AI use and credit each contribution.",
+                               "Submit any result for independent statement and proof review."],
+                        submit={key: f"{ISSUES}?template={key}.yml&problem={quote(pid, safe='')}"
+                                for key in ("research", "proof", "correction")})
+        sections = dict(activity=activity, evidence=evidence, related=related)
+        return {section: sections[section], "id": pid} if section else dict(
+            problem=row, dossier=dossier or None, **sections)
+
+    def query(self, target):
+        if len(target) > 2048:
+            raise ValueError("URL too long")
+        url = urlsplit(target)
+        parts = url.path.strip("/").split("/")
+        params = parse_qs(url.query, strict_parsing=True, keep_blank_values=True,
+                          max_num_fields=6, errors="strict")
+        if parts == ["v1", "problems"]:
+            if params.keys() - {"q", "limit", "offset", "source", "field", "status"} or any(
+                    len(v) != 1 or len(v[0]) > 200 for v in params.values()):
+                raise ValueError("invalid search parameters")
+            return self.search({k: v[0] for k, v in params.items()})
+        if params:
+            raise ValueError("unexpected query parameters")
+        if parts == ["openapi.json"]:
+            return json.loads((ROOT / "schemas/openapi.json").read_bytes())
+        if parts == ["v1", "meta"]:
+            return self.meta
+        if parts[:2] == ["v1", "problems"] and len(parts) in (3, 4):
+            if len(parts) == 3 or parts[3] in SUFFIXES:
+                return self.detail(unquote(parts[2], errors="strict"), parts[3] if len(parts)==4 else "")
+        raise KeyError(target)
+
+
+class Limiter:
+    """Sliding window. Single-threaded HTTPServer serializes updates."""
+    def __init__(self, limit=60):
+        self.limit = limit
+        self.clients = defaultdict(deque)
+
+    def allow(self, client):
+        now = time.monotonic()
+        if len(self.clients) >= 4096:
+            for ip in list(self.clients):
+                if self.clients[ip][-1] <= now - 60:
+                    del self.clients[ip]
+            if client not in self.clients and len(self.clients) >= 4096:
+                return False
+        hits = self.clients[client]
+        while hits and hits[0] <= now - 60:
+            hits.popleft()
+        if len(hits) >= self.limit:
+            return False
+        hits.append(now)
+        return True
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 5
+
+    def reply(self, code, data):
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(body)))
+        if code == 429:
+            self.send_header("Retry-After", "60")
+        if code == 405:
+            self.send_header("Allow", "GET, HEAD")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_GET(self):
+        if not self.server.limiter.allow(self.client_address[0]):
+            return self.reply(429, {"error": "rate limit"})
+        try:
+            data = self.server.index.query(self.path)
+        except KeyError:
+            return self.reply(404, {"error": "unknown route or problem"})
+        except ValueError:
+            return self.reply(400, {"error": "invalid parameters"})
+        self.reply(200, data)
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        self.reply(405, {"error": "read only"})
+
+    do_DELETE = do_PATCH = do_PUT = do_POST
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", default=8080, type=int)
+    parser.add_argument("--dist", type=Path, default=ROOT / "dist")
+    args = parser.parse_args()
+    index = load(args.dist)
+    with HTTPServer((args.host, args.port), Handler) as server:
+        server.index = index
+        server.limiter = Limiter()
+        print(f"Serving {len(index.rows)} problems at http://{args.host}:{server.server_port}", flush=True)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

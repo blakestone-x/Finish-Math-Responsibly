@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "method": "certified-computation",
+  "theorem": "R(3,3) = 6",
+  "statement_sha256": "4f903b3ac4f054927da7d20a19b72e5e8f083dd4e492fc137316c9dd39346b99",
+  "artifact_sha256": "01996fcd92bd9f6cc0e868bd7eb8de34d47ac9cf44afa4d8f3fac32308afe389",
+  "check_sha256": "77b204da9f33cc40f371567dfaf9d7e9ec67da4bdca558d3d8ed5190ca093b28",
+  "toolchain": "CPython 3.12.16",
+  "revision": "2c2462afc5d978d31f3d073001fc202d269917ff",
+  "dependencies": [],
+  "command": "python3 -I tools/certificate.py",
+  "allowed_axioms": [],
+  "assumptions": [],
+  "placeholders": [],
+  "trust": ["Checker source and its correspondence to the statement", "Python interpreter, standard library and host"],
+  "computation": {
+    "input_sha256": "4f903b3ac4f054927da7d20a19b72e5e8f083dd4e492fc137316c9dd39346b99",
+    "certificate_sha256": "01996fcd92bd9f6cc0e868bd7eb8de34d47ac9cf44afa4d8f3fac32308afe389",
+    "checker_sha256": "77b204da9f33cc40f371567dfaf9d7e9ec67da4bdca558d3d8ed5190ca093b28",
+    "soundness": "One five-vertex coloring avoids every monochromatic triangle. Each six-vertex coloring has a specific triple with three equal edge colors.",
+    "coverage": "All ten triples on five vertices and every length-15 binary tuple on six vertices, in lexicographic edge order."
+  }
+}

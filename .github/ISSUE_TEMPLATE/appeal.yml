@@ -1,0 +1,36 @@
+name: Appeal a project decision
+description: Request independent reconsideration of a public project decision.
+title: "[Appeal] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use a safe reference only. Do not name private parties, quote harmful content or share confidential evidence. Report sensitive incidents through the hosting platform. See [governance](https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/GOVERNANCE.md). For a new error, [request a correction](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml).
+  - type: input
+    id: decision
+    attributes:
+      label: Decision and date
+      description: Provide a safe issue number, problem ID, version or brief description.
+    validations:
+      required: true
+  - type: textarea
+    id: grounds
+    attributes:
+      label: What should be reconsidered?
+      description: Identify the disputed reasoning, missed evidence, conflict or process concern. Cite public sources where safe.
+    validations:
+      required: true
+  - type: textarea
+    id: remedy
+    attributes:
+      label: Requested outcome
+      description: Identify affected records and any changes you propose.
+    validations:
+      required: true
+  - type: textarea
+    id: interests
+    attributes:
+      label: Role and interests
+      description: Describe your involvement, relevant interests and any AI assistance, or write “none”. Omit private details.
+    validations:
+      required: true

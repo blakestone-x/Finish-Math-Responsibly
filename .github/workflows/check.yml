@@ -40,6 +40,15 @@ jobs:
           git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- \
             dist/catalog.json.gz dist/manifest.json dist/changes.json dist/reviews.json
           test "$(git ls-tree HEAD -- ledger/events.jsonl | cut -d' ' -f1)" = 100644
+          test "$(git ls-tree HEAD -- dist/research.json | cut -d' ' -f1)" = 100644
+          git show HEAD:dist/research.json > "$RUNNER_TEMP/candidate.json"
+          if git cat-file -e "$BASE:tools/research.py" 2>/dev/null; then
+            git show "$BASE:tools/research.py" > "$RUNNER_TEMP/research.py"
+            git show "$BASE:dist/research.json" > "$RUNNER_TEMP/base.json"
+          else
+            # Only the empty registry can bootstrap before a trusted verifier exists.
+            python3 -I -c 'import json,sys; sys.exit(json.load(open(sys.argv[1])) != {"schema":1,"events":[]})' "$RUNNER_TEMP/candidate.json"
+          fi
           git show "$BASE:tools/review.py" > "$RUNNER_TEMP/review.py"
           git show "$BASE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
           git show HEAD:ledger/events.jsonl > "$RUNNER_TEMP/candidate.jsonl"
@@ -59,3 +68,6 @@ jobs:
         run: |
           cd "$RUNNER_TEMP"
           python3 -I review.py --base base.jsonl --ledger candidate.jsonl --ids ids.txt --online
+          if test -f research.py; then
+            python3 -I research.py --catalog catalog.json.gz --registry candidate.json --base base.json --online
+          fi

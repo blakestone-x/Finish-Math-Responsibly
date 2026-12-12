@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "interest",
+              "request",
+              "offer",
+              "attempt",
+              "obstacle",
+              "partial",
+              "update",
+              "close"
+            ]
+          },
+          "role": {
+            "enum": [
+              "researcher",
+              "reviewer",
+              "formalizer",
+              "programmer",
+              "editor",
+              "historian",
+              "organizer"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 1500
+          },
+          "actor": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://github\\.com/blakestone-x/Finish-Math-Responsibly/issues/[1-9][0-9]{0,15}$"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "pattern": "^https://github\\.com/blakestone-x/Finish-Math-Responsibly/issues/[1-9][0-9]{0,15}$"
+              }
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "const": ""
+              },
+              {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://"
+              }
+            ]
+          }
+        },
+        "required": [
+          "problem",
+          "kind",
+          "role",
+          "summary",
+          "actor",
+          "actor_id",
+          "at",
+          "url",
+          "parent",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "events"
+  ]
+}

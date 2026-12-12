@@ -1,0 +1,25 @@
+# Two minutes with Finish Math Responsibly
+
+Start the [guided tour](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#demo) or use the direct links below. These examples document published work and public claims. They do not award local review credit.
+
+## 0:00–0:30 · Follow one implication
+
+Open [Goldbach’s conjecture](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/GoldbachConjecture.goldbach). Find the computation through 4 × 10¹⁸. Why is the problem still open? The search stops at a finite bound.
+
+Follow **implies** to [ternary Goldbach](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/TernaryGoldbachConjecture.ternaryGoldbach). Subtracting three from an odd number gives an even number. In the other direction, a sum of three primes need not contain three. Read how Helfgott and Platt’s finite check fits into Helfgott’s proof.
+
+## 0:30–0:50 · Find the missing quantifier
+
+Open [Collatz](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/CollatzConjecture.collatz_conjecture) and follow the 2019 source. Tao’s theorem allows exceptional starting values and a growing bound. The conjecture requires **every** starting value to reach **one**.
+
+## 0:50–1:20 · Compare two claims
+
+Open [P versus NP](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/ComplexityTheory.P_ne_NP). Compare the objection to Deolalikar’s proposed separation with Gillet’s withdrawal of a proposed algorithm. Both remain in the history. Follow the connection to [NP versus coNP](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/ComplexityTheory.NP_ne_coNP) to see why a proof there could settle both questions.
+
+## 1:20–1:45 · Check what the evidence establishes
+
+On [abc](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/ABC.abc), compare the critique, the author’s response and the journal issue. On the [prime number theorem](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/Erdos969.erdos_969.variants.prime_number_theorem), open the 2018 archive entry to inspect the Isabelle proof. Check the statement before transferring any conclusion to the parent Erdős question.
+
+## 1:45–2:00 · Check the scope
+
+Compare the [review ledger](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) with [catalog coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage). A literature milestone and a local review represent different events. The [methods](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#methods) and [review procedure](REVIEWS.md) explain how to evaluate a new submission.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Finish Math Responsibly contribution record v1",
+  "description": "Optional companion to one fixed artifact. Entry order does not assign priority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "problem", "artifact_sha256", "contributions"],
+  "properties": {
+    "version": {"const": 1},
+    "problem": {"$ref": "#/$defs/text"},
+    "artifact_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+    "contributions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "role", "contribution", "source"],
+        "properties": {
+          "name": {"$ref": "#/$defs/text", "description": "Public name, alias, tool version or unknown."},
+          "role": {
+            "enum": ["proposer", "prior_work", "proof", "counterexample", "key_idea",
+                     "partial_result", "computation", "exposition", "translation",
+                     "formalization", "target", "statement_review", "proof_review",
+                     "replication", "gap_report", "correction", "curation", "software",
+                     "archive", "ai_tool", "operator", "other"]
+          },
+          "contribution": {"$ref": "#/$defs/text"},
+          "source": {"$ref": "#/$defs/text", "description": "Public citation, fixed version or evidence link."}
+        }
+      }
+    }
+  },
+  "$defs": {"text": {"type": "string", "pattern": "\\S"}}
+}

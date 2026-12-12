@@ -1,0 +1,6 @@
+R(3,3) = 6
+
+The least positive integer n such that every assignment of one of two colors
+to each unordered pair of distinct vertices of the complete graph on n
+vertices has a monochromatic triangle is 6. A monochromatic triangle consists
+of three distinct vertices whose three pairs all receive the same color.
