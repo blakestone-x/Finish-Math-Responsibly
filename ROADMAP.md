@@ -30,6 +30,10 @@ The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dalla
 
 The ledger rechecks every historical receipt against its GitHub comment. An edited or deleted comment can stop a refresh even for unrelated claims. Keep the last validated snapshot available and report the break. Before live intake at scale, implement a separately reviewed recovery record that preserves the original history, suspends dependent conclusions and permits unrelated updates. Test deleted, edited and renamed accounts. The [account checks](docs/REVIEWS.md#record-a-submission) now cover participants and declared conflicts by GitHub login and numeric ID. Tests exercise a rename, a reused login and failed lookup. A changed or unavailable binding still blocks publication. The next recovery drill needs a reviewed process for preserving a historical binding without treating a new owner of the login as the original contributor. Independent stewards must still check alternate accounts and undisclosed conflicts.
 
+## Edition recovery
+
+The [recovery drill](docs/RECOVERY.md) packages committed files and checks an offline restore against the original tree. Priority 2 stays open. A same-repository rehearsal cannot establish independent custody. Arrange a second operator, independently signed digest records, permitted off-site preservation of referenced evidence and a documented recovery drill with upstream services unavailable. Record which receipts can only be checked structurally when offline.
+
 ## Maintaining continuity
 
 Start from the latest public branch and the [deployment guide](docs/DEPLOYMENT.md). Check the [latest builds](https://github.com/blakestone-x/Finish-Math-Responsibly/actions), active reviews, [open issues](https://github.com/blakestone-x/Finish-Math-Responsibly/issues), changed input hashes and known gaps before importing more data. Record changes, verification steps and residual uncertainty in the public commit or pull request. Preserve all historical events, including superseded and withdrawn work.

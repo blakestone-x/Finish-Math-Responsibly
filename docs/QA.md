@@ -1,5 +1,9 @@
 # Reproduce the review walkthrough
 
+For a full snapshot including the real ledger, use the [offline recovery drill](RECOVERY.md). Reproduce the archive tests with `python3 -m unittest discover -s tests -p test_recovery.py -v`. They use temporary Git repositories to check exact committed bytes, offline recovery, invalid archives and refusal to overwrite prior work.
+
+## Synthetic claims and reviews
+
 **Synthetic example only.** The names, account IDs, timestamps, files, attestations and search results are fictional. The example exercises software. It provides no mathematical evidence or credit.
 
 From a trusted checkout with Python 3.11 or newer, run these commands from the repository root. No account, network connection, token or additional packages are needed for the walkthrough.

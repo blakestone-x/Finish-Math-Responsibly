@@ -1,0 +1,60 @@
+name: Rehearse edition recovery
+on:
+  schedule:
+    - cron: '43 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    if: github.repository == 'blakestone-x/Finish-Math-Responsibly' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Reproduce a committed edition and compare the restored files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP"
+          for archive in edition.tar repeat.tar; do
+            (cd "$GITHUB_WORKSPACE" && python3 -I tools/recovery.py pack "$RUNNER_TEMP/$archive")
+          done
+          cmp edition.tar repeat.tar
+          digest=$(sha256sum edition.tar | cut -d' ' -f1)
+          tool="$GITHUB_WORKSPACE/tools/recovery.py"
+          python3 -I "$tool" verify edition.tar --sha256 "$digest"
+          python3 -I "$tool" restore edition.tar --sha256 "$digest" --to restored
+          diff -qr --exclude=.git "$GITHUB_WORKSPACE" restored
+          git -C "$GITHUB_WORKSPACE" --work-tree="$RUNNER_TEMP/restored" diff --exit-code --no-ext-diff --no-textconv HEAD --
+          printf '%s\n%s\n' "$GITHUB_SHA" "$digest" > edition.txt
+          printf 'Commit `%s`  \nTar SHA-256 `%s`\n' "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay stored evidence and indexes in the recovered tree
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/restored"
+          python3 -I tools/audit.py
+          python3 -I tools/review.py
+          python3 -I tools/research.py
+          python3 -I tools/credit.py
+          python3 -I tools/formal.py --check formal/receipt.json
+          python3 -I tools/formal_index.py --reuse --check
+          python3 -I tools/euler.py --check dist/certificate.json
+          python3 -I tools/triage.py --dist dist --check
+          python3 -I tools/brief.py --check dist/assignments.json --dist dist
+          python3 -I tools/math_feed.py --check --dist dist
+          python3 tools/walkthrough.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: edition-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/edition.tar
+            ${{ runner.temp }}/edition.txt
+          retention-days: 7
+          if-no-files-found: error

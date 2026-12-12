@@ -14,6 +14,10 @@ These checks establish consistency with public receipts. Stewards still need to 
 
 Contributors edit the source inputs. Once a generated file exists on the base branch, the receipt job rejects manual changes or removal. During initial setup include all seven generated files. Without a trusted base catalog the claim ledger must be empty. A new research registry starts empty. Initial credit entries may document sources, with no dispute decisions or approval votes. Review those sources and all new workflows and validators carefully before merging. Proposed workflow changes can affect the checks themselves.
 
+## Edition recovery
+
+[Rehearse edition recovery](../.github/workflows/recovery.yml) runs read-only on main pushes, daily at 06:43 UTC and on manual dispatch. It packs the triggering revision twice, compares the archives, restores into a new directory, compares all files against checkout and replays stored evidence and indexes. The [recovery guide](RECOVERY.md) explains the seven-day artifact and the separate trust checks needed for an independent mirror. This job cannot publish to main, update the live site or approve research.
+
 ## Refresh and publication
 
 [Refresh catalog and receipts](../.github/workflows/refresh.yml) runs after a push to `main`, daily at 05:27 UTC and on manual dispatch. Only the official repository's `main` branch can publish. A newer run cancels an older run for the same branch. A fork can reproduce the build locally. Independent operators should update the repository guard, receipt origin and public links together.

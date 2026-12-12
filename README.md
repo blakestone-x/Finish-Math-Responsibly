@@ -41,7 +41,7 @@ An imported label describes a source’s assessment. A paper, proof filename, vo
 
 [Goldbach’s conjecture](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/GoldbachConjecture.goldbach) connects a finite computation to an open question. Follow the [related results](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/history.html) and inspect the chronology. Compare the [review ledger](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) with [source coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage). Each answers a different question.
 
-[Run a mirror](docs/DEPLOYMENT.md) · [Present the demo](docs/DEMO.md) · [Download a research brief](docs/BRIEFS.md) · [Check a historical edition](docs/EDITION.md)
+[Recover an edition offline](docs/RECOVERY.md) · [Run a mirror](docs/DEPLOYMENT.md) · [Present the demo](docs/DEMO.md) · [Download a research brief](docs/BRIEFS.md) · [Check a historical edition](docs/EDITION.md)
 
 ## Run the checks
 
