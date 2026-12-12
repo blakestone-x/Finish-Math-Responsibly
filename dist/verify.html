@@ -14,7 +14,7 @@
 <a class="skip" href="#main">Skip to verification</a>
 <header><div class="wrap bar">
 <a class="brand" href="./"><img src="mark.svg" width="40" height="40" alt="">Finish Math Responsibly</a>
-<nav aria-label="Research"><a href="./#index">Problems</a><a href="atlas.html">Atlas</a><a href="./#review">Reviews</a><a href="verify.html" class="current" aria-current="page">Verify</a></nav>
+<nav aria-label="Research"><a href="./#index">Problems</a><a href="history.html">Histories</a><a href="./#review">Reviews</a><a href="verify.html" class="current" aria-current="page">Verify</a></nav>
 <button id="theme">Dark mode</button>
 </div></header>
 <main id="main" class="wrap" tabindex="-1">
@@ -52,8 +52,8 @@
 <div>
 <div class="kicker">Statement correspondence</div>
 <h2>Which claim falls?</h2>
-<p>In 1966, L. J. Lander and T. R. Parkin found four positive fifth powers whose sum is itself a fifth power. This disproves the original claim that producing a fifth power would require at least five such summands.</p>
-<p>The <a href="./#p/EulerSumOfPowers.eulers_sum_of_powers_conjecture">catalog’s formal question</a> starts at exponent six. A counterexample at five cannot decide it. Change the exponent and compare the two sides using exact integers.</p>
+<p>Euler’s conjecture predicts that a sum of two or more positive integer fifth powers can equal a fifth power only if there are at least five summands. In 1966, L. J. Lander and T. R. Parkin found an example with just four.</p>
+<p>The <a href="./#p/EulerSumOfPowers.eulers_sum_of_powers_conjecture">catalog’s formal question</a> starts at exponent six. A counterexample at five cannot decide it. Changing the exponent checks only the displayed numbers using exact integers. The separate offline search checks uniqueness up to permutation for four summands and targets through 144 at exponent five.</p>
 <p><a href="https://doi.org/10.1090/S0002-9904-1966-11654-3">Original paper</a> · <a href="certificate.json">Certificate</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/CERTIFICATE.md">Reproduce the bounded search</a></p>
 </div>
 <figure>
@@ -68,7 +68,7 @@
 <div class="kicker">Formal verification</div>
 <h2>Reverse a list twice</h2>
 <p>For every type and every finite list of elements of that type, reversing the list twice returns the original. A separate target file specifies the proposition. Lean checks a proof against it, then reports the axioms it used.</p>
-<p>The panel shows a recorded Lean run. To repeat it, use the pinned compiler and verify the transcript. The build used Lean core with no external packages. No visitor submissions run here.</p>
+<p>The browser compares the saved receipt’s SHA-256 with the digest recorded in the page’s script. To repeat the proof check, use the pinned compiler and verify the transcript. The build used Lean core with no external packages. No visitor submissions run here.</p>
 <p><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/FORMAL.md">Replay instructions</a> · <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/actions/runs/49029679069/job/150810429103">CI run</a> · <a href="lean.json">Receipt</a></p>
 </div>
 <div class="terminal"><span>Target.lean</span><pre id="target">∀ (α : Type u) (xs : List α),

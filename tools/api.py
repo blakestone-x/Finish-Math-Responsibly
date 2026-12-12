@@ -14,6 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 ISSUES = "https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new"
 SUFFIXES = ("evidence", "related", "assignment", "activity")
 
+TWIN_ANCHOR = "https://en.wikipedia.org/wiki/Landau%27s_problems#Twin_prime_conjecture"
+REFERENCE_CORRECTIONS = {
+    "GoldbachConjecture.goldbach": "https://arxiv.org/abs/1312.7748v1",
+    "TernaryGoldbachConjecture.ternaryGoldbach": "https://arxiv.org/abs/1312.7748v1",
+    "LegendreConjecture.legendre_conjecture": "https://en.wikipedia.org/wiki/Legendre%27s_conjecture",
+    "LegendreConjecture.legendre_conjecture.ferreira_large_n": "https://arxiv.org/abs/2307.08725",
+}
+
+
+def reference(row):
+    """Retire a correction when the imported URL changes."""
+    correction = REFERENCE_CORRECTIONS.get(row["id"]) if row["url"] == TWIN_ANCHOR else None
+    return dict(recommendedReference=correction or row["url"] or row["formal"] or row.get("metadataUrl"),
+                sourceMismatch=bool(correction))
+
 
 def load(folder):
     with gzip.open(folder / "catalog.json.gz") as stream:
@@ -39,6 +54,7 @@ class Index:
             pid = row["id"]
             if pid in self.rows:
                 raise ValueError("duplicate ID")
+            row.update(reference(row))
             self.rows[pid] = row
             if row.get("parent"):
                 self.children[row["parent"]].append(pid)
@@ -82,6 +98,7 @@ class Index:
         dossier = self.dossiers.get(pid, {})
         activity = self.events.get(pid, [])
         evidence = dict(source=row["url"], metadata=row.get("metadataUrl"),
+                        recommendedReference=row["recommendedReference"], sourceMismatch=row["sourceMismatch"],
                         evidence=row["evidence"], references=row["references"],
                         formal=row["formal"], proof=row["proof"], conflicts=row.get("conflicts", []),
                         claims=self.claims.get(pid, []), verified=pid in self.verified)

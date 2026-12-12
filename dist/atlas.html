@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<meta name="description" content="Follow connections between mathematical problems and browse the catalog by subject.">
+<title>Problem atlas · Finish Math Responsibly</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas.css">
+<script defer src="atlas.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to atlas</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><img src="mark.svg" width="40" height="40" alt="">Finish Math Responsibly</a>
+<nav aria-label="Research"><a href="index.html#index">Problems</a><a href="atlas.html" class="current" aria-current="page">Atlas</a><a href="history.html">Histories</a><a href="index.html#review">Reviews</a><a href="verify.html">Verify</a></nav>
+<button id="theme" type="button">Dark mode</button>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+<div class="atlas-intro">
+<div><h1>Problem atlas</h1><p>Trace a result to its neighbors or browse by subject.</p></div>
+<a class="btn" href="#subjects">Browse subjects ↓</a>
+</div>
+<noscript>Enable JavaScript to explore the graph, or browse the <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/tree/main/dist">source files</a>.</noscript>
+<p id="status" role="status">Checking the catalog fingerprint…</p>
+<div id="explorer" hidden>
+<section aria-labelledby="network-title">
+<div class="atlas-head"><h2 id="network-title">Connected problems</h2><p id="totals"></p></div>
+<div class="tools">
+<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="find" type="search" enterkeyhint="search" aria-controls="matches" aria-label="Search connected problems by title, subject, author or ID" placeholder="Search connected problems"></label>
+<div class="picker"><select id="choose" aria-label="Choose a problem to explore"></select><button type="button" id="show">Explore</button></div>
+</div>
+<p id="results" role="status"></p>
+<div id="matches"></div>
+<div id="map">
+<svg id="paths" aria-hidden="true"></svg>
+<div id="center"></div>
+<ul id="neighbors" aria-label="Linked problems"></ul>
+</div>
+<p class="atlas-hint">Outgoing links start at the selected problem. Incoming links start at a neighbor. Choose a title to explore its connections.</p>
+<a class="jump-search" href="#find">Back to problem search ↑</a>
+</section>
+<section id="subjects" aria-labelledby="subject-title" tabindex="-1">
+<div class="atlas-head"><div><h2 id="subject-title">Browse subjects</h2><p id="subject-count" role="status"></p></div>
+<label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="topic" type="search" enterkeyhint="search" aria-controls="topics" placeholder="Find a subject" aria-label="Find a subject"></label>
+</div>
+<a class="jump-search" href="#find">Back to problem search ↑</a>
+<ul id="topics"></ul>
+<p class="atlas-hint" id="snapshot"></p>
+</section>
+</div>
+</main>
+<footer><div class="wrap"><div><b>Finish Math Responsibly</b><span>Open source · Ad-free · Public evidence</span></div><div><a href="index.html#demo">Guided tour</a><a href="index.html#coverage">Data &amp; API</a><a href="index.html#methods">Standards</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/PRIVACY.md">Privacy</a></div></div></footer>
+</body>
+</html>

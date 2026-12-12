@@ -906,6 +906,96 @@
           "source": "Mathematics of Computation 83 (2014), pp. 2033–2060, DOI 10.1090/S0025-5718-2013-02787-1."
         }
       ]
+    },
+    {
+      "id": "borsuk-seven-ball",
+      "type": "record",
+      "problem": "Borsuk.borsuk_conjecture.four",
+      "recorded": "2026-12-12",
+      "date": "2026-10",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/2610.39078",
+      "note": "Preprint evidence only. These entries do not assign precedence or establish the five-part claim.",
+      "contributions": [
+        {
+          "name": "Andrii Arman",
+          "role": "partial_result",
+          "contribution": "The authors report a cover by seven balls of diameter less than 0.9999. Assign each point to the first covering ball that contains it to get a partition.",
+          "source": "2610.39078, four-dimensional upper bound."
+        },
+        {
+          "name": "Andriy Bondarenko",
+          "role": "partial_result",
+          "contribution": "The authors report a cover by seven balls of diameter less than 0.9999. Assign each point to the first covering ball that contains it to get a partition.",
+          "source": "2610.39078, four-dimensional upper bound."
+        },
+        {
+          "name": "Andriy Prymak",
+          "role": "partial_result",
+          "contribution": "The authors report a cover by seven balls of diameter less than 0.9999. Assign each point to the first covering ball that contains it to get a partition.",
+          "source": "2610.39078, four-dimensional upper bound."
+        },
+        {
+          "name": "Danylo Radchenko",
+          "role": "partial_result",
+          "contribution": "The authors report a cover by seven balls of diameter less than 0.9999. Assign each point to the first covering ball that contains it to get a partition.",
+          "source": "2610.39078, four-dimensional upper bound."
+        }
+      ]
+    },
+    {
+      "id": "borsuk-six-chalmers",
+      "type": "record",
+      "problem": "Borsuk.borsuk_conjecture.four",
+      "recorded": "2026-12-12",
+      "date": "2026-11",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/2611.17375",
+      "note": "Preprint evidence only. These entries do not assign precedence or establish the five-part claim.",
+      "contributions": [
+        {
+          "name": "Logan R. Chalmers",
+          "role": "partial_result",
+          "contribution": "Chalmers splits the proof by the radius of the smallest enclosing ball. The preprint links a formalization of the six-part theorem.",
+          "source": "2611.17375, four-dimensional upper bound."
+        }
+      ]
+    },
+    {
+      "id": "borsuk-six-tolmachev",
+      "type": "record",
+      "problem": "Borsuk.borsuk_conjecture.four",
+      "recorded": "2026-12-12",
+      "date": "2026-11",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/2611.16775v1",
+      "note": "Preprint evidence only. These entries do not assign precedence or establish the five-part claim.",
+      "contributions": [
+        {
+          "name": "Alexander Tolmachev",
+          "role": "partial_result",
+          "contribution": "The preprint uses contact points and power diagrams with error-controlled computation. It identifies the six-part result of Chalmers as independent.",
+          "source": "2611.16775v1, four-dimensional upper bound."
+        }
+      ]
+    },
+    {
+      "id": "a045917-entry-author",
+      "type": "record",
+      "problem": "oeis-a045917",
+      "recorded": "2026-12-12",
+      "date": "unknown",
+      "basis": "primary",
+      "evidence": "https://oeis.org/A045917",
+      "note": "The sequence entry and the historical conjecture have distinct authorship. The source also credits further contributors.",
+      "contributions": [
+        {
+          "name": "Felice Russo",
+          "role": "curation",
+          "contribution": "Authored the OEIS entry on counts of unordered Goldbach decompositions.",
+          "source": "OEIS Foundation, A045917, AUTHOR field."
+        }
+      ]
     }
   ],
   "records": {
@@ -1209,6 +1299,34 @@
       "history": [
         42
       ]
+    },
+    "borsuk-seven-ball": {
+      "status": "documented",
+      "current": 43,
+      "history": [
+        43
+      ]
+    },
+    "borsuk-six-chalmers": {
+      "status": "documented",
+      "current": 44,
+      "history": [
+        44
+      ]
+    },
+    "borsuk-six-tolmachev": {
+      "status": "documented",
+      "current": 45,
+      "history": [
+        45
+      ]
+    },
+    "a045917-entry-author": {
+      "status": "documented",
+      "current": 46,
+      "history": [
+        46
+      ]
     }
   },
   "byProblem": {
@@ -1280,17 +1398,33 @@
       "unit-distance-smaller"
     ],
     "Borsuk.borsuk_conjecture.four": [
-      "borsuk-origin"
+      "borsuk-origin",
+      "borsuk-seven-ball",
+      "borsuk-six-chalmers",
+      "borsuk-six-tolmachev"
     ],
     "Erdos3.erdos_3.variants.green_tao": [
       "green-tao-preprint",
       "green-tao-exposition"
     ],
     "oeis-a045917": [
-      "goldbach-count-consequence"
+      "goldbach-count-consequence",
+      "a045917-entry-author"
     ]
   },
   "byContributor": {
+    "Alexander Tolmachev": [
+      "borsuk-six-tolmachev"
+    ],
+    "Andrii Arman": [
+      "borsuk-seven-ball"
+    ],
+    "Andriy Bondarenko": [
+      "borsuk-seven-ball"
+    ],
+    "Andriy Prymak": [
+      "borsuk-seven-ball"
+    ],
     "Atle Selberg": [
       "prime-theorem-elementary"
     ],
@@ -1329,6 +1463,9 @@
     "D. H. J. Polymath": [
       "bounded-gaps-polymath"
     ],
+    "Danylo Radchenko": [
+      "borsuk-seven-ball"
+    ],
     "David Conlon": [
       "green-tao-exposition"
     ],
@@ -1343,6 +1480,9 @@
     ],
     "Edward Nelson": [
       "unit-distance-origin"
+    ],
+    "Felice Russo": [
+      "a045917-entry-author"
     ],
     "Frederic Gillet": [
       "gillet-proposal",
@@ -1391,6 +1531,9 @@
     ],
     "Leonid Levin": [
       "levin-search"
+    ],
+    "Logan R. Chalmers": [
+      "borsuk-six-chalmers"
     ],
     "Manuel Eberl": [
       "prime-theorem-isabelle-analytic"

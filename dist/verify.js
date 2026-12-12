@@ -28,7 +28,21 @@ function powers(exponent) {
   const k=BigInt(exponent);
   return [[27n,84n,110n,133n].reduce((s,b)=>s+b**k,0n),144n**k];
 }
-if(typeof module!=='undefined') module.exports={checkRamsey,graph,powers};
+async function digest(bytes) {
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function decode(bytes) {
+  // Keep any BOM as input so the same strict layout rules apply as in Python.
+  return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+}
+async function savedLeanLog(bytes) {
+  // Exact receipt from job 150810429103. This comparison does not run Lean.
+  if(await digest(bytes)!=='8b3ff3e424c87141494e02b456c98eb133d87c95a9129d1caf0c1d29961ac0f5')
+    throw Error('Unexpected Lean receipt.');
+  return JSON.parse(decode(bytes)).log;
+}
+if(typeof module!=='undefined') module.exports={checkRamsey,graph,powers,savedLeanLog,decode};
 if(typeof document!=='undefined') {
   const byId=id=>document.getElementById(id);
   function theme(value) {
@@ -81,10 +95,9 @@ if(typeof document!=='undefined') {
     if (!r.ok) throw Error('Could not read '+path);
     return r;
   }
-  resource('lean.json').then(r=>r.json()).then(receipt=>{
-    if(receipt.result!=='passed'||receipt.version!=='4.19.0'||!receipt.log) throw Error();
-    byId('report').textContent=receipt.log;
-  }).catch(()=>{byId('report').textContent='Could not read the saved receipt. Follow the CI link to inspect the run.';});
+  resource('lean.json').then(r=>r.arrayBuffer()).then(savedLeanLog).then(log=>{
+    byId('report').textContent=log;
+  }).catch(()=>{byId('report').textContent='Could not verify the saved receipt. Follow the CI link to inspect the run.';});
   byId('replay').onclick=async()=>{
     const out=byId('result');
     byId('replay').disabled=true;
@@ -92,10 +105,8 @@ if(typeof document!=='undefined') {
     out.textContent='Checking the certificate…';
     try {
       const [bytes,m]=await Promise.all([resource('ramsey.txt').then(r=>r.arrayBuffer()),resource('computation.json').then(r=>r.json())]);
-      const hash=await crypto.subtle.digest('SHA-256',bytes);
-      const hex=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');
-      if(hex!==m.fingerprint) throw Error('The certificate differs from its digest.');
-      const n=checkRamsey(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+      if(await digest(bytes)!==m.fingerprint) throw Error('The certificate differs from its digest.');
+      const n=checkRamsey(decode(bytes));
       out.textContent='Passed here. All '+n.toLocaleString('en-US')+' witnesses and the five-point example check out.';
       out.className='result passed';
     } catch(e) {

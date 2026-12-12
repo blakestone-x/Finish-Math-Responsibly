@@ -4,7 +4,7 @@ h1{font-size:clamp(2.4rem,5vw,3.8rem);margin:0}
 h2{font-size:clamp(2rem,3.6vw,2.65rem);margin:.5rem 0 1rem}
 .jump{display:flex;gap:.5rem 1.6rem;font-size:.95rem;flex-wrap:wrap;margin-bottom:2rem}
 main section{display:grid;grid-template-columns:1fr minmax(350px,.97fr);align-items:center;gap:6%;border-top:1px solid var(--line);padding:3rem 0}
-section p{line-height:1.75}section a,aside a{font-weight:500}
+section p{line-height:1.75;margin:1rem 0}section a,aside a{font-weight:500}
 .kicker{font-size:.86rem;color:var(--accent);font-weight:620}
 .result{color:var(--muted);font-size:.93rem}.passed{color:var(--teal)}.failed{color:var(--red)}
 details{padding:.6rem 0;font-size:.93rem}summary{font-weight:550}

@@ -148,6 +148,11 @@ jobs:
               python3 -I "tools/$name.py" --online
             fi
           done
+      - name: Build and replay curated research briefs without credentials
+        run: |
+          set -euo pipefail
+          python3 -I tools/brief.py --dossiers --dist dist --output dist/assignments.json
+          python3 -I tools/brief.py --check dist/assignments.json --dist dist
       - name: Test the rebuilt distribution without credentials
         run: |
           set -euo pipefail
@@ -164,6 +169,7 @@ jobs:
             dist/changes.json
             dist/reviews.json
             dist/formal-index.json
+            dist/assignments.json
 
   publish:
     needs: build
@@ -179,10 +185,10 @@ jobs:
         with:
           name: snapshot
           path: ${{ runner.temp }}/snapshot
-      - name: Publish only the five generated files
+      - name: Publish only the six generated files
         run: |
           set -euo pipefail
-          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json; do
+          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json; do
             file="$RUNNER_TEMP/snapshot/$name"
             test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
             install -m 0644 "$file" "dist/$name"

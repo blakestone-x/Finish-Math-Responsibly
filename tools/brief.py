@@ -58,7 +58,7 @@ def load(folder):
 
 def flags(brief):
     evidence = brief["evidence"]
-    return dict(catalogConflict=bool(evidence["conflicts"]),
+    result = dict(catalogConflict=bool(evidence["conflicts"]),
                 contestedReview=any(c["status"] == "contested" for c in evidence["claims"]),
                 statusUnknown=brief["status"] == "unassessed",
                 statementFlagged=brief["status"] == "flagged",
@@ -67,6 +67,16 @@ def flags(brief):
                 sourceLinkShared=brief["sourceLinkCount"] > 1,
                 formalLinkMissing=not evidence["formal"],
                 proofPresenceUnknown=evidence["proof"] is None)
+    # Earlier frozen editions predate the separate editorial reference.
+    if "sourceMismatch" in evidence:
+        result["sourceMismatch"] = evidence["sourceMismatch"]
+    return result
+
+
+def proof_url(pid, revision, present):
+    if present is True:
+        return f"{sync.UP}/blob/{revision}/proofs/{quote(pid, safe='')}.lean"
+    return None
 
 
 def assignment(index, snapshot, counts, pid):
@@ -87,11 +97,11 @@ def assignment(index, snapshot, counts, pid):
         if data["archived"] else
         "This assessment comes from a snapshot. Check the current source, prior work and corrections."
     ) + " A proof filename alone cannot establish correctness."
-    if data["flags"]["sourceLinkShared"]:
+    if data["flags"]["sourceMismatch"]:
+        data["sourceLimit"] += " The imported link points to twin primes. Use the recommended reference for this target."
+    elif data["flags"]["sourceLinkShared"]:
         data["sourceLimit"] += " Several IDs share this URL. Check that the linked section covers this target."
-    data["evidence"]["proofUrl"] = (
-        f"{sync.UP}/blob/{row['sourceRevision']}/proofs/{quote(pid, safe='')}.lean"
-        if row["proof"] is True else None)
+    data["evidence"]["proofUrl"] = proof_url(pid, row["sourceRevision"], row["proof"])
     data["statementLimit"] = (
         "This editorial synopsis may omit hypotheses. Check domains, quantifiers and variants against the source."
         if data["statement"] else
@@ -145,6 +155,15 @@ def check(document):
         expected = {kind: f"{api.ISSUES.removeprefix(GITHUB)}?template={kind}.yml&problem={quote(pid, safe='')}"
                     for kind in ("research", "proof", "correction")}
         require(b["githubOrigin"] == GITHUB and b["submit"] == expected, f"invalid intake for {pid}")
+        require(b["evidence"]["proofUrl"] == proof_url(pid, b["sourceRevision"], b["evidence"]["proof"]),
+                f"invalid proof reference for {pid}")
+        evidence = b["evidence"]
+        if "recommendedReference" in evidence or "sourceMismatch" in evidence:
+            ref = api.reference(dict(id=pid, url=evidence["source"], formal=evidence["formal"],
+                                     metadataUrl=evidence["metadata"]))
+            require(evidence["recommendedReference"] == ref["recommendedReference"]
+                    and evidence["sourceMismatch"] is ref["sourceMismatch"],
+                    f"invalid recommended reference for {pid}")
     return len(items)
 
 
@@ -174,7 +193,8 @@ def main():
             parser.error("--check does not write output")
         count = verify(args.check, args.dist)
         mode = "including snapshot replay" if args.dist else "without snapshot replay"
-        print(f"Checked {count} brief(s) {mode}.")
+        noun = "brief" if count == 1 else "briefs"
+        print(f"Checked {count} {noun} {mode}.")
         return
     document = export(*load(args.dist or DIST), args.id)
     check(document)

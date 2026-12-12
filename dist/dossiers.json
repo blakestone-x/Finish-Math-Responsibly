@@ -107,10 +107,10 @@
     "remaining": "The threshold can grow arbitrarily slowly, but it must grow. The theorem allows exceptional starts and does not establish arrival at one. A nontrivial cycle or an unbounded orbit would refute the conjecture.",
     "timeline": [
       {
-        "date": "1976",
+        "date": "1976–77",
         "title": "Descent for almost all starts",
-        "detail": "Terras showed that the starting values whose orbits eventually fall below their initial value have natural density one. Tao reviews the earlier work.",
-        "credit": "Riho Terras",
+        "detail": "Terras in 1976 and Everett independently in 1977 showed that starting values whose orbits eventually fall below their initial value have natural density one. Tao reviews both results.",
+        "credit": "Riho Terras and C. J. Everett",
         "url": "https://arxiv.org/pdf/1909.03562"
       },
       {
@@ -135,14 +135,14 @@
       {
         "id": "oeis-a087970",
         "type": "measured by",
-        "note": "Orbit maxima measure excursions before descent. A high peak by itself gives no counterexample."
+        "note": "A087970 tracks orbit maxima for starts of the form $2^n+1$. A high peak by itself gives no counterexample."
       }
     ]
   },
   "ComplexityTheory.P_ne_NP": {
     "statement": "Is $\\mathsf{P}\\ne\\mathsf{NP}$? Equivalently, is there a decision problem whose yes answers have polynomial-length certificates checkable in polynomial time, but which no deterministic polynomial-time algorithm decides?",
-    "proposer": "Stephen Cook and, independently, Leonid Levin",
-    "year": "1971 / 1973",
+    "proposer": "Foundational work by Stephen Cook, Richard Karp and, independently, Leonid Levin",
+    "year": "1971–73",
     "significance": "Millennium Prize Problem. A polynomial-time algorithm for Boolean satisfiability would also decide every problem in NP in polynomial time.",
     "difficulty": "Open. Ruling out one algorithm at a time leaves infinitely many alternatives. A separation must rule out every deterministic polynomial-time algorithm for some language in NP.",
     "progress": "The Cook–Levin theorem makes satisfiability a decisive test. Two historical attempts below reached opposite conclusions. Neither settled the problem.",
@@ -151,8 +151,8 @@
       {
         "date": "1971–73",
         "title": "Completeness of satisfiability",
-        "detail": "Cook and Levin independently connected nondeterministic computation to satisfiability. Cook’s account explains the reductions.",
-        "credit": "Stephen Cook and Leonid Levin",
+        "detail": "Cook established a completeness theorem. Karp developed polynomial many-one reductions between natural problems. Levin independently studied universal search problems.",
+        "credit": "Stephen Cook, Richard Karp and Leonid Levin",
         "url": "https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf"
       },
       {
@@ -261,7 +261,7 @@
     "year": "1997 (conditional result)",
     "significance": "Central to randomized computation. Equality would remove the need for random bits in bounded-error polynomial-time decision problems.",
     "difficulty": "Open. Enumerating every sequence of random bits can take exponential time. Efficiently producing a representative sample is the obstacle.",
-    "progress": "Impagliazzo and Wigderson proved equality if some language decidable in single-exponential time has exponential Boolean circuit complexity.",
+    "progress": "Impagliazzo and Wigderson proved that $\\mathsf{P}=\\mathsf{BPP}$ follows if some language in $E=\\mathrm{DTIME}(2^{O(n)})$ requires Boolean circuits of size $2^{\\Omega(n)}$.",
     "remaining": "Prove the reverse containment BPP ⊆ P unconditionally, or find a bounded-error problem beyond P.",
     "timeline": [
       {
@@ -296,7 +296,7 @@
     "year": "Classical result",
     "significance": "Basic containment. It identifies the direction that needs work in the derandomization question.",
     "difficulty": "Elementary. A randomized algorithm is free to ignore its random input.",
-    "progress": "Run the deterministic algorithm for every random bit string. The answer is always correct and the running time remains polynomial.",
+    "progress": "Ignore the random bits and run the deterministic algorithm once. It always gives the correct answer in polynomial time.",
     "remaining": "This inclusion is settled. Equality would require a simulation going the other way.",
     "timeline": [
       {
@@ -489,8 +489,8 @@
       },
       {
         "date": "2024",
-        "title": "A replicated upper bound",
-        "detail": "The authors combined linear programming with case enumeration and reported independent replication of the computations. Their theorem gives an upper bound of 46.",
+        "title": "Two implementations of the upper bound",
+        "detail": "The proof combines linear programming with case enumeration. Each coauthor implemented the computations independently and obtained consistent results. Their theorem gives an upper bound of 46.",
         "credit": "Vigleik Angeltveit and Brendan D. McKay",
         "url": "https://arxiv.org/abs/2409.15709"
       }
@@ -615,7 +615,7 @@
     "year": "1933",
     "significance": "Geometric partition problem. A regular four-dimensional simplex has five vertices at mutual distance one, so fewer than five parts cannot always suffice.",
     "difficulty": "Open in the catalog. Proving that five pieces work requires control of every bounded set, including those whose diameter is a supremum never attained by a pair.",
-    "progress": "A 2026 preprint gives a seven-ball covering. A subsequent preprint reports a six-part partition and links a Lean formalization. These are cited research reports, with no local replay claimed.",
+    "progress": "A seven-ball covering was followed by two independent reports of six-part partitions. One links a Lean formalization. Neither six-part result has been replayed here.",
     "remaining": "Prove that five parts always suffice, or construct a set that needs at least six. Even if the reported six-part bound holds, it leaves that distinction unresolved.",
     "timeline": [
       {
@@ -638,6 +638,13 @@
         "detail": "Chalmers splits the proof by the radius of the smallest enclosing ball. The preprint links a formalization of the six-part theorem.",
         "credit": "Logan R. Chalmers",
         "url": "https://arxiv.org/abs/2611.17375"
+      },
+      {
+        "date": "2026-11",
+        "title": "An independent six-part bound",
+        "credit": "Alexander Tolmachev",
+        "url": "https://arxiv.org/abs/2611.16775v1",
+        "detail": "The preprint uses contact points and power diagrams with error-controlled computation. It identifies the six-part result of Chalmers as independent."
       }
     ],
     "related": [
@@ -709,7 +716,7 @@
   },
   "oeis-a045917": {
     "statement": "For positive integers $n$, let $a(n)=\\#\\{(p,q):p,q\\ \\text{prime},\\ p\\le q,\\ p+q=2n\\}$. For instance, $a(7)=2$ because $14=3+11=7+7$.",
-    "proposer": "OEIS contributors · sequence A045917",
+    "proposer": "Felice Russo, author of the OEIS entry, and subsequent contributors",
     "year": "Sequence record",
     "significance": "A way to measure Goldbach representations. Counting each pair once makes it possible to compare the number of witnesses for different even integers.",
     "difficulty": "Individual values are computable. Positivity for every index from two onward is exactly the open binary Goldbach question.",
@@ -720,7 +727,7 @@
         "date": "Sequence",
         "title": "Counting convention",
         "detail": "The OEIS entry specifies unordered prime pairs. Its examples and programs allow the equal-prime case.",
-        "credit": "OEIS Foundation and contributors to A045917",
+        "credit": "Felice Russo, the OEIS Foundation and contributors to A045917",
         "url": "https://oeis.org/A045917"
       },
       {

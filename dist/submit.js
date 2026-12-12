@@ -456,10 +456,10 @@ if (typeof document !== 'undefined') {
     }
     refreshLinks();
   }
-  async function chooseClaim(raw = '') {
+  async function chooseClaim(raw = '', automatic = false) {
     const request = ++bindingRequest;
     const id = read('published');
-    bind(null);
+    if (!automatic) bind(null);
     write('importError', '');
     try {
       const pasted = raw ? await readSubmission(raw) : null;
@@ -476,6 +476,10 @@ if (typeof document !== 'undefined') {
           'The original submission differs from the published claim. Check the ledger before continuing.');
       }
       if (request !== bindingRequest) return;
+      if (automatic && version !== initialVersion) {
+        $('published').value = '';
+        return;
+      }
       requireField(catalog?.has((live || pasted).problem), 'This submission needs a recognized catalog ID.');
       $('published').value = live?.id || '';
       bind(live || pasted, !live);
@@ -487,34 +491,74 @@ if (typeof document !== 'undefined') {
     }
   }
 
-  async function loadData() {
-    $('retry').hidden = true;
-    $('build').disabled = $('loadReceipt').disabled = true;
-    write('snapshot', 'Checking the catalog fingerprint…');
-    try {
-      const load = async (path, binary = false) => {
-        const response = await fetch(path, {
-          credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(30000)
-        });
-        if (!response.ok) throw new Error('Unavailable snapshot');
-        return binary ? response.arrayBuffer() : response.json();
-      };
-      const [manifest, bytes, ledger] = await Promise.all([
-        load('manifest.json'), load('catalog.json.gz', true), load('reviews.json')
-      ]);
+  // Resolve one snapshot before enabling claim selection. Never refresh an
+  // already selected claim or rebuild a user's file controls in the background.
+  async function readEdition(base, signal, local) {
+    async function load(name, binary = false) {
+      const response = await fetch(base + name, {
+        signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'
+      });
+      if (!response.ok) throw new Error('Unavailable snapshot');
+      return binary ? response.arrayBuffer() : response.json();
+    }
+    const [manifest, ledger] = await Promise.all([load('manifest.json'), load('reviews.json')]);
+    const same = local && manifest.sha256 === local.manifest.sha256;
+    if (local) requireField(same || manifest.synced > local.manifest.synced, 'Older remote catalog.');
+    let items;
+    if (same) {
+      requireField(manifest.revision === local.manifest.revision && manifest.total === local.items.size,
+        'Inconsistent catalog metadata.');
+      items = local.items;
+    } else {
+      const bytes = await load('catalog.json.gz', true);
       requireField(await sha256(bytes) === manifest.sha256, 'Catalog bytes changed.');
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       const {meta, columns, rows} = await new Response(stream).json();
       const [id, title, source, archived] = ['id','title','source','archived'].map(key => columns.indexOf(key));
       requireField([1, 2].includes(meta.schema) && manifest.revision === meta.revision &&
         manifest.total === rows.length && Math.min(id, title, source) >= 0, 'Invalid snapshot.');
-      const items = new Map();
+      items = new Map();
       for (const row of rows) items.set(row[id], {title: row[title], source: row[source], archived: row[archived]});
-      requireField(items.size === rows.length && Array.isArray(ledger.claims), 'Inconsistent IDs.');
+      requireField(items.size === rows.length, 'Inconsistent IDs.');
+    }
+    const published = new Map();
+    for (const claim of ledger.claims) {
+      requireField(items.has(claim.problem) && !published.has(claim.id) &&
+        Array.isArray(claim.events) && claim.events.length && Number.isSafeInteger(claim.round) &&
+        claim.round > 0 && claim.approvals && typeof claim.status === 'string',
+        'Invalid claim history.');
+      published.set(claim.id, claim);
+    }
+    // A stale cache or a partial publication must never undo a known event.
+    if (local) for (const [id, prior] of local.published) {
+      const next = published.get(id);
+      requireField(next && next.submission === prior.submission && next.round >= prior.round &&
+        prior.events.every((e, i) => JSON.stringify(next.events[i]) === JSON.stringify(e)),
+        'Review history diverged.');
+    }
+    return {manifest, items, published};
+  }
+
+  async function loadData() {
+    $('retry').hidden = true;
+    $('published').disabled = $('build').disabled = $('loadReceipt').disabled = true;
+    write('snapshot', 'Checking the catalog fingerprint…');
+    try {
+      const local = await readEdition('', AbortSignal.timeout(30000));
+      let edition = local;
+      try {
+        // Review-only updates do not change the catalog fingerprint or sync time.
+        const base = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
+        edition = await readEdition(base, AbortSignal.timeout(6000), local);
+      } catch { /* Keep the complete bundled edition on any remote failure. */ }
+      const {manifest, items, published} = edition;
       catalog = items;
-      for (const claim of ledger.claims) {
-        claims.set(claim.id, claim);
-        $('published').add(new Option(claim.id + ' · ' + claim.title, claim.id));
+      write('edition', edition === local ?
+        'Using bundled records. Public updates could not be confirmed. Check the latest claim and round on GitHub.' :
+        'Loaded the public GitHub review snapshot. This tab will keep that edition while you work.');
+      for (const [id, claim] of published) {
+        claims.set(id, claim);
+        $('published').add(new Option(id + ' · ' + claim.title, id));
       }
       const claimId = query.get('claim');
       write('snapshot', 'Catalog fingerprint matched. ' + items.size.toLocaleString('en-US') +
@@ -524,13 +568,19 @@ if (typeof document !== 'undefined') {
         claimId && !claims.has(claimId) ? 'Claim absent from the snapshot. Check its original receipt.' :
           'The selected claim supplies the original digest, fixed files and current round.');
       refreshProblem();
-      $('build').disabled = $('loadReceipt').disabled = false;
       if (claims.has(claimId)) {
-        $('published').value = claimId;
-        await chooseClaim();
+        // Only auto-select a deep link if the editor is untouched, including
+        // while the initial comment digest is being checked.
+        if (version === initialVersion && !read('rawReceipt')) {
+          $('published').value = claimId;
+          await chooseClaim('', true);
+        }
+        if (!selected) write('claimHint', 'Select ' + claimId + ' to use the linked claim, or paste a receipt.');
       }
+      $('published').disabled = $('build').disabled = $('loadReceipt').disabled = false;
     } catch {
       const message = 'Could not check the catalog and review snapshot. Use HTTPS or localhost with a recent browser, then retry. The review guide includes the offline command.';
+      write('edition', message);
       write('snapshot', message);
       write('problemHint', message);
       write('claimHint', message);
@@ -742,5 +792,6 @@ if (typeof document !== 'undefined') {
   else if (query.has('claim')) $('type').value = 'statement';
   changeType();
   refreshProblem();
+  const initialVersion = version;
   loadData();
 }

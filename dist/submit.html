@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Prepare a local receipt for a mathematical submission, review, objection or correction.">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' https://raw.githubusercontent.com">
 <title>Prepare a receipt · Finish Math Responsibly</title>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css">
@@ -24,12 +24,13 @@
 <button type="button" class="icon" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13Z"/></svg>
 </button>
-<a class="btn" href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md" target="_blank" rel="noopener">Review guide ↗</a>
+<a class="btn" href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md" target="_blank" rel="noopener">Review guide</a>
 </div></div></header>
 <main class="wrap" id="content" tabindex="-1">
 <section class="intro">
 <h1>Prepare a receipt</h1>
 <p>Turn a submission or review into an exact, reproducible GitHub comment. Your files and draft stay in this tab. Nothing is posted or saved automatically.</p>
+<p class="small" role="status" id="edition">Checking the public catalog and review history. You can start typing now.</p>
 </section>
 <noscript>Enable JavaScript or follow the <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md">command-line guide</a>.</noscript>
 <div class="layout">
@@ -89,13 +90,13 @@
 </fieldset>
 <fieldset id="followup" class="block" hidden disabled>
 <legend>Original submission</legend>
-<label>Published claim<select id="published"><option value="">Select a claim</option></select></label>
+<label>Published claim<select id="published" disabled><option value="">Select a claim</option></select></label>
 <p class="small" id="claimHint"></p>
 <details id="paste">
 <summary>Use an original submission receipt</summary>
 <p class="small">For a new claim, copy the entire five-line comment from GitHub’s Markdown source. A digest check alone cannot authenticate its author.</p>
 <label>FMR v1 comment<textarea id="rawReceipt" rows="5" autocapitalize="off"></textarea></label>
-<button type="button" id="loadReceipt">Check and use receipt</button>
+<button type="button" id="loadReceipt" disabled>Check and use receipt</button>
 <p class="error" id="importError" role="alert"></p>
 </details>
 <div id="binding" hidden>
@@ -147,6 +148,7 @@
 <section class="block">
 <h2>Checks in this tab</h2>
 <p id="snapshot" role="status">Checking the catalog fingerprint…</p>
+<p class="small">This page checks GitHub once when opened. If GitHub is unavailable, it uses the bundled catalog and claims, which may be older. Confirm the latest round on the issue before posting. Open a new tab to check again without losing this draft.</p>
 <button type="button" id="retry" hidden>Retry loading data</button>
 <p>A valid digest identifies the exact text. Reviewers and maintainers still check identity, evidence, prior work and the mathematics.</p>
 <details id="inspector">

@@ -1,0 +1,97 @@
+'use strict';
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {gunzipSync} = require('node:zlib');
+const {createHash} = require('node:crypto');
+const vm = require('node:vm');
+const katex = require('../dist/vendor/katex.min.js');
+const guides = require('../dist/dossiers.json');
+const credits = require('../dist/credit.json');
+const manifest = require('../dist/manifest.json');
+const file = name => readFileSync(join(__dirname, '../dist', name));
+const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('published guides and credits resolve against the exact bundled edition', () => {
+  const compressed = file('catalog.json.gz');
+  assert.equal(checksum(compressed), manifest.sha256);
+  const {columns, rows, meta} = JSON.parse(gunzipSync(compressed));
+  assert.equal(meta.revision, manifest.revision);
+  assert.equal(rows.length, manifest.total);
+  const id = columns.indexOf('id');
+  assert.ok(id >= 0);
+  const ids = new Set(rows.map(row => row[id]));
+  const journal = file('changes.json');
+  if (manifest.changesHash) assert.equal(checksum(journal), manifest.changesHash);
+  assert.equal(JSON.parse(journal).revision, manifest.revision);
+  for (const problem of Object.keys(credits.byProblem)) assert.ok(ids.has(problem), problem);
+  for (const [problem, guide] of Object.entries(guides)) {
+    assert.ok(ids.has(problem), problem);
+    for (const key of ['statement', 'significance', 'difficulty', 'progress', 'remaining', 'proposer', 'year']) {
+      assert.ok(typeof guide[key] === 'string' && guide[key].trim(), problem + ' / ' + key);
+    }
+    assert.ok(guide.timeline.length, problem + ' needs cited history');
+    for (const entry of guide.timeline) {
+      for (const key of ['date', 'title', 'detail', 'credit', 'url']) {
+        assert.ok(typeof entry[key] === 'string' && entry[key].trim(), problem + ' timeline / ' + key);
+      }
+    }
+    for (const edge of guide.related) {
+      assert.ok(ids.has(edge.id) && edge.id !== problem, problem + ' → ' + edge.id);
+      assert.ok(edge.type.trim() && edge.note.trim(), problem + ' needs a relationship explanation');
+    }
+  }
+});
+
+test('all guide expressions render to native MathML with bundled KaTeX', t => {
+  const config = {output:'mathml', strict:'error', trust:false, maxExpand:300, maxSize:6};
+  let formulas = 0;
+  function inspect(value, key) {
+    if (value && typeof value === 'object') {
+      for (const [name, child] of Object.entries(value)) inspect(child, key + '/' + name);
+    } else if (typeof value === 'string') {
+      const pieces = value.split(/(\$[^$\n]+\$)/);
+      for (const [i, part] of pieces.entries()) {
+        if (i % 2 === 0) {
+          assert.ok(!part.includes('$'), key + ' has an unmatched math delimiter');
+          continue;
+        }
+        const tex = part.slice(1, -1);
+        const html = katex.renderToString(tex, config);
+        assert.match(html, /<math xmlns="http:\/\/www\.w3\.org\/1998\/Math\/MathML">/, key);
+        assert.match(html, /<annotation encoding="application\/x-tex">/, key);
+        assert.doesNotMatch(html, /katex-error|<merror|<script|<a\s|<img\s/i, key);
+        formulas++;
+      }
+    }
+  }
+  inspect(guides, 'guides');
+  assert.ok(formulas > 0);
+  t.diagnostic(formulas + ' expressions in ' + Object.keys(guides).length + ' guides');
+});
+
+test('the shipped credit renderer loads locally and links each guide and contributor', async () => {
+  const window = {};
+  const requests = [];
+  const fetch = async path => {
+    requests.push(path);
+    return {ok: true, json: async () => credits};
+  };
+  vm.runInNewContext(file('credits.js').toString(), {window, URL, fetch}, {filename:'credits.js'});
+  const renderer = window.FmrCredit;
+  assert.equal(await renderer.load(), true);
+  assert.deepEqual(requests, ['credit.json']);
+  const directory = renderer.directory();
+  for (const id of Object.keys(guides)) {
+    const html = renderer.problem(id);
+    assert.ok(html.includes('href="#credits"'), 'Missing credits for ' + id);
+    assert.ok(directory.includes('href="#p/' + encodeURIComponent(id) + '"'), id);
+  }
+  for (const name of Object.keys(credits.byContributor)) {
+    if (name.toLowerCase() === 'unknown') continue;
+    const encoded = encodeURIComponent(name).replaceAll("'", '&#39;');
+    assert.ok(directory.includes('href="#person/' + encoded + '"'), name);
+    assert.ok(renderer.person(name).includes('href="#p/'), name);
+  }
+});

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
+<meta name="description" content="Explore mathematical implications, related problems and research milestones. Follow the evidence from each event to its source.">
+<title>Research histories · Finish Math Responsibly</title>
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="font" href="vendor/inter.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="vendor/source-serif-4.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="history.css">
+<script defer src="vendor/katex.min.js"></script>
+<script defer src="history.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header>
+  <div class="bar wrap">
+    <a href="index.html#index" class="brand"><img src="mark.svg" alt="" width="40" height="40">Finish Math Responsibly</a>
+    <nav aria-label="Primary">
+      <a href="index.html#index">Problems</a>
+      <a href="history.html" class="current" aria-current="page">Histories</a>
+      <a href="index.html#review">Reviews</a>
+      <a href="index.html#coverage">Coverage</a>
+      <a href="index.html#methods">Standards</a>
+    </nav>
+    <div class="actions">
+      <a class="icon" href="index.html#saved" aria-label="Saved problems" title="Saved problems" data-icon="bookmark"></a>
+      <button class="icon" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
+      <a class="btn primary" id="contribute" href="submit.html"><span data-icon="plus"></span>Contribute</a>
+    </div>
+  </div>
+</header>
+<main id="content" class="wrap" tabindex="-1">
+  <section class="atlas-intro" aria-labelledby="page-title">
+    <div>
+      <h1 id="page-title">Research histories</h1>
+      <p>Follow the connections between problems and trace their history.</p>
+    </div>
+    <div id="chooser" hidden>
+      <label class="eyeline" for="problem">Explore a problem</label>
+      <div class="problem-controls">
+        <span class="select"><select id="problem"></select><span data-icon="down"></span></span>
+        <button id="prev" aria-label="Previous problem" title="Previous problem" data-icon="prev"></button>
+        <button id="next" aria-label="Next problem" title="Next problem" data-icon="next"></button>
+      </div>
+    </div>
+  </section>
+  <p class="loading" id="load" role="status">Loading the research atlas…</p>
+  <noscript>Enable JavaScript to explore the atlas or <a href="dossiers.json">read the source data</a>.</noscript>
+  <div id="atlas" hidden>
+    <p class="atlas-notice" role="status" id="notice" hidden></p>
+    <section class="overview" aria-labelledby="connections">
+      <div class="network">
+        <div class="map-controls">
+          <h2 id="connections">Connections <span class="count" id="link-count"></span></h2>
+          <label class="select">
+            <span class="sr-only">Filter by relationship</span>
+            <select id="relation"></select><span data-icon="down"></span>
+          </label>
+        </div>
+        <span class="sr-only" id="keys">Use the arrow keys to inspect connections. Escape returns to the problem in focus.</span>
+        <div id="map" role="group" aria-label="Problem connections" aria-describedby="how keys">
+          <svg id="lines" aria-hidden="true"></svg>
+          <div id="nodes"></div>
+        </div>
+        <div class="map-caption">
+          <p class="small" id="how">Select a connection to read the explanation. Arrows show implications.</p>
+          <a class="small" href="#history">History <span data-icon="south"></span></a>
+        </div>
+      </div>
+      <div class="inspector">
+        <div class="inspector-tools">
+          <span class="eyeline" id="view-label"></span>
+          <button class="icon" id="copy" aria-label="Copy link to selection" title="Copy link to selection" data-icon="link"></button>
+        </div>
+        <div id="detail" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </section>
+    <section id="history" aria-labelledby="history-title" tabindex="-1">
+      <div class="history-heading">
+        <h2 id="history-title">Research history</h2>
+        <div class="scope" role="group" aria-label="History scope">
+          <button id="current-only" aria-pressed="true">In focus</button>
+          <button id="compare" aria-pressed="false" hidden>Both problems</button>
+          <button id="all-problems" aria-pressed="false">All problems</button>
+        </div>
+      </div>
+      <div class="history-layout">
+        <div>
+          <div class="query">
+            <label class="search"><span data-icon="search"></span><input type="search" id="find" placeholder="Search events, people or years" aria-label="Search events, people or years"></label>
+            <label class="select">
+              <span class="sr-only">Order events</span>
+              <select id="order">
+                <option value="old">Oldest first</option>
+                <option value="new">Newest first</option>
+              </select><span data-icon="down"></span>
+            </label>
+          </div>
+          <p id="result" class="small" role="status"></p>
+          <ol id="events"></ol>
+          <div class="empty" id="no-events" hidden>
+            <h3>No matching events</h3>
+            <p>Try a different name or year, or include all problems in the research guides.</p>
+            <button id="reset">Show all events</button>
+          </div>
+        </div>
+        <aside id="context" aria-labelledby="context-title"></aside>
+      </div>
+    </section>
+    <div class="atlas-notes">
+      <p class="small">The atlas covers selected records from the <a href="index.html#index">problem index</a>. A connection can describe shared techniques, evidence or context. Each timeline entry links to its source. The <a href="credit.json">credit register</a> tracks selected contributions and <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/CREDIT-REGISTRY.md">explains their attribution</a>.</p>
+      <a href="dossiers.json" class="small">Source data <span data-icon="external"></span></a>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap">
+  <div><b>Finish Math Responsibly</b><span>Open source · Ad-free · Community reviewed</span></div>
+  <div><a href="index.html#demo">Guided tour</a><a href="index.html#coverage">Data &amp; API</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/GOVERNANCE.md">Governance</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/PRIVACY.md">Privacy</a><a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/NOTICE.md">Credits</a></div>
+</div></footer>
+<div id="toast" role="status"></div>
+</body>
+</html>

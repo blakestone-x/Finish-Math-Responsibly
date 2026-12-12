@@ -1,0 +1,122 @@
+"""Offline tests for per-ID assignment exports and independent archive checks."""
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from urllib.parse import parse_qs, urljoin, urlsplit
+
+from tools import api, brief
+
+ID = "A.β+&?#"
+OLD = "c" * 40
+
+
+class BriefTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dist = Path(tmp.name)
+        self.out = self.dist / "assignments.json"
+        self.snapshot("a" * 40)
+
+    def snapshot(self, revision):
+        row = dict(id=ID, title="An example", authors=["Author"], fields=["Algebra"],
+                   source="Source", url="https://example.org", metadataUrl="https://example.org/data",
+                   formal="", proof=True, origin="data/catalog.json", sourceRevision=revision,
+                   variant=False, parent="", archived=False, status="open", evidence=[], references=[],
+                   conflicts=[])
+        archive = dict(row, id="retired", parent=ID, variant=True, archived=True,
+                       proof=None, status="unassessed", sourceRevision=OLD, conflicts=["check"])
+        meta = dict(schema=2, revision=revision, synced="2026-01-01T00:00:00Z", total=2)
+        catalog = dict(meta=meta, columns=list(row), rows=[list(r.values()) for r in (row, archive)])
+        raw = gzip.compress(brief.encode(catalog), mtime=0)
+        (self.dist / "catalog.json.gz").write_bytes(raw)
+        events = [dict(problem=ID, summary="Find a reference", kind="request", url="u1"),
+                  dict(problem=ID, summary="Found it", kind="close", parent="u1", url="u2")]
+        files = {"manifest.json": dict(**meta, sha256=sha256(raw).hexdigest()),
+                 "reviews.json": dict(verified=[], claims=[dict(problem="retired", status="contested")]),
+                 "dossiers.json": {ID: dict(statement="An editorial summary", remaining="Check all cases")},
+                 "research.json": dict(events=events)}
+        for name, data in files.items():
+            (self.dist / name).write_bytes(brief.encode(data))
+
+    def test_api_equivalence_and_encoded_intake(self):
+        index, pin = brief.load(self.dist)
+        single = brief.export(index, pin, ID)
+        self.assertEqual(brief.export(index, pin)["assignments"], {ID: single})
+        self.assertEqual(brief.check(single), 1)
+        data = single["brief"]
+        self.assertEqual(single["sha256"], sha256(brief.encode(data)).hexdigest())
+        self.assertFalse(data["exclusive"])
+        self.assertEqual(data["requests"], [])
+        self.assertEqual(len(data["activity"]), 2)
+        self.assertTrue(data["flags"]["sourceLinkShared"])
+        self.assertEqual(data["sourceLinkCount"], 2)
+        self.assertIn("/proofs/A.%CE%B2%2B%26%3F%23.lean", data["evidence"]["proofUrl"])
+        original = index.detail(ID, "assignment")
+        for key in ("statement", "remaining", "steps", "related", "requests", "activity"):
+            self.assertEqual(data[key], original[key])
+        for key, link in data["submit"].items():
+            self.assertEqual(urljoin(data["githubOrigin"], link), original["submit"][key])
+            self.assertEqual(parse_qs(urlsplit(link).query), {"template": [key + ".yml"], "problem": [ID]})
+
+    def test_archived_id_retains_source_and_unknowns(self):
+        index, pin = brief.load(self.dist)
+        item = brief.export(index, pin, "retired")
+        self.assertEqual(brief.check(item), 1)
+        data = item["brief"]
+        self.assertTrue(data["archived"])
+        self.assertEqual(data["sourceRevision"], OLD)
+        self.assertNotEqual(data["revision"], OLD)
+        self.assertIsNone(data["statement"])
+        self.assertIsNone(data["evidence"]["proofUrl"])
+        for key in ("statusUnknown", "catalogConflict", "proofPresenceUnknown",
+                    "contestedReview", "statementMissing", "formalLinkMissing"):
+            self.assertTrue(data["flags"][key], key)
+        with self.assertRaisesRegex(ValueError, "unknown problem ID"):
+            brief.export(index, pin, "Retired")
+
+    def test_old_collection_remains_checkable_after_refresh(self):
+        old = brief.export(*brief.load(self.dist))
+        self.out.write_bytes(brief.encode(old) + b"\n")
+        self.assertEqual(brief.verify(self.out, self.dist), 1)
+        self.snapshot("b" * 40)
+        self.assertEqual(brief.verify(self.out), 1)
+        with self.assertRaisesRegex(ValueError, "differ"):
+            brief.verify(self.out, self.dist)
+        self.assertNotEqual(brief.export(*brief.load(self.dist))["assignments"][ID]["sha256"],
+                            old["assignments"][ID]["sha256"])
+
+    def test_modified_record_digest_intake_and_inputs(self):
+        item = brief.export(*brief.load(self.dist), ID)
+        item["brief"]["title"] = "Changed"
+        with self.assertRaisesRegex(ValueError, "digest"):
+            brief.check(item)
+        item["brief"]["submit"]["proof"] = "//example.org/problem"
+        item["sha256"] = sha256(brief.encode(item["brief"])).hexdigest()
+        with self.assertRaisesRegex(ValueError, "invalid intake"):
+            brief.check(item)
+        (self.dist / "catalog.json.gz").write_bytes(b"corrupt")
+        with self.assertRaisesRegex(ValueError, "catalog SHA-256"):
+            brief.load(self.dist)
+
+    def test_cli_reproducible_and_unknown_id_cannot_replace_output(self):
+        command = [sys.executable, "-I", brief.__file__, "--dist", str(self.dist)]
+        subprocess.run(command + [ID, "-o", str(self.out)], check=True)
+        self.assertEqual(self.out.read_bytes(), subprocess.check_output(command + [ID]))
+        failure = subprocess.run(command + ["unknown", "-o", str(self.out)], capture_output=True)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn(b"unknown problem ID", failure.stderr)
+        self.assertEqual(brief.verify(self.out, self.dist), 1)
+
+    def test_shipped_edition_is_self_contained(self):
+        path = api.ROOT / "dist/assignments.json"
+        self.assertGreater(brief.verify(path), 0)
+        document = json.loads(path.read_bytes())
+        dossiers = path.with_name("dossiers.json").read_bytes()
+        if sha256(dossiers).hexdigest() == document["snapshot"]["sha256"]["dossiers.json"]:
+            self.assertEqual(document["assignments"].keys(), json.loads(dossiers).keys())

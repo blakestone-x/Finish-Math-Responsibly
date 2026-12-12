@@ -41,7 +41,7 @@ jobs:
           test "$(git rev-parse HEAD^1)" = "$BASE"
           mkdir "$RUNNER_TEMP/receipts"
           work="$RUNNER_TEMP/receipts"
-          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json; do
+          for name in catalog.json.gz manifest.json changes.json reviews.json formal-index.json assignments.json; do
             test "$(git ls-tree HEAD -- "dist/$name" | cut -d' ' -f1)" = 100644
             if git cat-file -e "$BASE:dist/$name" 2>/dev/null; then
               git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- "dist/$name"

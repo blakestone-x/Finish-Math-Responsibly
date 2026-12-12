@@ -1,0 +1,68 @@
+.atlas-intro,.atlas-head,.tools,#topics a{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.atlas-intro{padding:48px 0 36px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.atlas-intro p{margin-top:10px;font-size:1.06rem}
+.atlas-head{margin-bottom:18px;flex-wrap:wrap}
+.atlas-head h2{margin:0}
+.atlas-head p,.atlas-hint,#results{font-size:.89rem}
+.atlas-hint,#results:not(:empty),#subject-count{margin-top:8px}
+.picker{display:flex;gap:10px;min-width:0;flex:1;max-width:49%}
+.tools select{height:48px;flex:1;width:0;padding:0 12px;border-color:var(--faint);text-overflow:ellipsis}
+#explorer .search{border-color:var(--faint)}
+#explorer .search:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+#matches{display:flex;flex-wrap:wrap;gap:5px 18px}
+#matches a{padding:6px 0;font-size:.92rem;overflow-wrap:anywhere}
+#map{position:relative;isolation:isolate;display:grid;grid-template-columns:32% 55%;justify-content:space-between;align-items:center;padding:28px;margin:18px 0 12px;background:radial-gradient(var(--line) 1px,transparent 1.35px) 0 0/16px 16px,var(--pale);border:1px solid var(--line);border-radius:14px}
+#paths{width:100%;height:100%;position:absolute;inset:0;z-index:-1;fill:none;stroke:var(--accent);stroke-width:1.6;pointer-events:none}
+#paths circle{fill:var(--accent)}
+#center,#neighbors li{background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere;box-shadow:0 2px 5px #14295709}
+#center{padding:22px;border:2px solid var(--accent)}
+#center h3{font-size:clamp(1.35rem,2.2vw,1.95rem);margin:10px 0}
+#center p{font-size:.94rem;margin-bottom:18px}
+#center .primary{white-space:normal}
+#center small,.relation{font-weight:620;font-size:.77rem;color:var(--teal)}
+#center small{color:var(--accent)}
+#neighbors,#topics{list-style:none;padding:0;margin:0;display:grid;gap:12px;min-width:0}
+#neighbors li{padding:12px 18px}
+#neighbors a{font-weight:620;display:inline-block;padding:3px 0;line-height:1.3}
+#neighbors p{font-size:.875rem;line-height:1.5}
+.relation{display:block}
+#subjects{margin:50px 0}
+#subjects .search{max-width:380px}
+#topics{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+#topics li{border-top:1px solid var(--line)}
+#topics a{height:100%;padding:12px 4px;line-height:1.4;font-size:.94rem;font-weight:520;overflow-wrap:anywhere}
+#topics a:hover{background:var(--pale)}
+#topics span{font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:450}
+#snapshot{margin-top:20px}
+@media(max-width:920px){#topics{grid-template-columns:repeat(2,minmax(0,1fr))}#map{padding:18px;grid-template-columns:36% 55%}#center{padding:16px}}
+@media(max-width:680px){
+ .atlas-intro,.tools,.atlas-head{align-items:stretch;flex-direction:column;gap:10px}
+ .atlas-intro{padding:24px 0 20px;margin-bottom:20px}.atlas-intro .btn{align-self:flex-start}
+ .tools .picker,#subjects .search,#explorer .search{flex:auto;width:100%;max-width:100%}
+ #map{display:block;padding:14px}#paths{display:none}
+ #neighbors{padding:0 0 0 16px;margin:0 0 0 12px;border-left:2px solid var(--accent);padding-top:14px}
+ #neighbors li{position:relative;padding:10px 13px}
+ #neighbors li::before{content:'';height:2px;width:16px;background:var(--accent);position:absolute;left:-17px;top:28px}
+ #topics{grid-template-columns:1fr}
+ #theme{font-size:.8rem;padding:8px}
+ .bar nav{flex-wrap:wrap;height:auto;min-height:42px}
+ .bar nav a{min-height:44px}
+ #neighbors a,#matches a,#theme{min-height:44px;display:inline-flex;align-items:center}
+ #center small a{display:inline-block;padding:7px 0}
+}
+@media(forced-colors:active){#paths{stroke:CanvasText}#center,#neighbors li{border-color:CanvasText}}
+
+.jump-search,#center .history-link{font-size:.88rem;display:inline-flex;min-height:44px;align-items:center}
+#center .history-link{display:flex;width:fit-content;margin-top:6px}
+#neighbors summary{color:var(--accent);font-size:.82rem;padding:8px 0;min-height:36px}
+#neighbors details{margin-top:6px;border-top:1px solid var(--line)}
+#neighbors details p{padding-bottom:5px}
+#center h3:focus-visible{outline-offset:4px;border-radius:4px}
+#explorer :is(a,summary,input,button,select,h3){scroll-margin-block:20px}
+#subject-title{scroll-margin-top:1.5rem}
+#topics a:focus-visible{outline-offset:-2px}
+@media(max-width:410px){
+ .bar nav{justify-content:flex-start;column-gap:14px;row-gap:0}
+ .bar nav a{font-size:.84rem}
+ .brand{max-width:165px;white-space:normal}
+}
