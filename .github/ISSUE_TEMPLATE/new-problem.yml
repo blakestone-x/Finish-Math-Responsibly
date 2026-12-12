@@ -1,0 +1,36 @@
+name: Suggest a problem
+description: Add a sourced question or connect a missing variant.
+title: "[Problem] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the index and [existing proposals](https://github.com/blakestone-x/Finish-Math-Responsibly/issues?q=is%3Aissue) first. Include the usual name or source ID in the title. A proposal does not establish that a question is open.
+  - type: input
+    id: source
+    attributes:
+      label: Original source
+      description: Link the earliest accessible statement, including a page or theorem number if applicable. For an original question, use a dated public version.
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: Exact question
+      description: Give the domain, quantifiers and hypotheses in your own words. Explain any difference from the source.
+    validations:
+      required: true
+  - type: textarea
+    id: prior
+    attributes:
+      label: Current evidence
+      description: Where did you check for previous work? Link related problems, known cases, proposed solutions and any conflicting reports. Give the date of your search.
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: Provenance and permissions
+      description: Credit the proposer and source. Identify your role, any AI assistance and reuse terms. When permission is uncertain, share only a citation and link.
+    validations:
+      required: true

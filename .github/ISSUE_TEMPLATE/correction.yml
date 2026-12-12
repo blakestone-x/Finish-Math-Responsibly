@@ -1,0 +1,51 @@
+name: Challenge or correct a record
+description: Report a gap, prior result, missing credit, duplicate or source error.
+title: "[Correction] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can flag a problem without providing a replacement proof. Give public evidence and keep private correspondence, personal data and credentials out of issues. Cite this issue from any resulting [ledger event](https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md).
+  - type: input
+    id: problem
+    attributes:
+      label: Problem ID
+      description: For a data import problem, give the source name or affected range instead.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL
+    validations:
+      required: true
+  - type: input
+    id: claim
+    attributes:
+      label: Claim issue URL if applicable
+  - type: dropdown
+    id: action
+    attributes:
+      label: Requested action
+      options:
+        - Correct metadata, credit, licensing or duplicate
+        - challenge
+        - reopen
+        - withdraw
+        - retract
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and affected version
+      description: Identify the disputed line, record or version and explain what changes. Link an earlier result, reproducible example or citation if available. For a ledger change include both statement and proof hashes when known.
+    validations:
+      required: true
+  - type: textarea
+    id: disclosure
+    attributes:
+      label: Context
+      description: Explain your relationship to the work, interests and AI assistance or write “none”.
+    validations:
+      required: true

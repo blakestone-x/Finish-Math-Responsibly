@@ -1,0 +1,77 @@
+name: Submit a result
+description: Record a proof, disproof, partial result or formalization for review.
+title: "[Claim] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title this issue with the problem ID and a short claim. Submit one version per receipt. A timestamp records a submission, without conferring priority or verification. See [the review guide](https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md) for the signed-in comment required for the public ledger.
+  - type: input
+    id: problem
+    attributes:
+      label: Problem ID
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL
+      description: Link the catalog record or original question.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Result type
+      options:
+        - proof
+        - disproof
+        - partial
+        - formalization
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What does the argument establish?
+      description: State the theorem and outline the key step. Compare assumptions and quantifiers to the source. Identify excluded cases, conjectural inputs and limitations.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Fixed versions and SHA-256 digests
+      description: Link each file at a full commit or permanent archive version and hash its exact bytes. Use the statement as a separate review target.
+      placeholder: |
+        Statement URL and SHA-256
+        Proof or counterexample URL and SHA-256
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: How to check the result
+      description: Provide a readable argument or a public manuscript. For formal or computational work include pinned dependencies, commands, reproducible logs, target theorem, assumptions and unchecked steps.
+    validations:
+      required: true
+  - type: textarea
+    id: prior
+    attributes:
+      label: Earlier work and other submissions
+      description: Cite previous results and dated preprints, independent work, related issues and earlier versions. Explain the difference. Describe any remaining novelty uncertainty.
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: People, tools and terms
+      description: Credit the proposer, authors, contributors and formalizers separately, with public GitHub logins where available. Disclose interests, AI models and tasks or write “none”. Specify the artifact license.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Responsibility
+      options:
+        - label: I checked the claim as submitted and have permission to share the material posted here.
+          required: true

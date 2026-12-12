@@ -1,0 +1,91 @@
+name: Review a result
+description: Publish an independent statement or proof review tied to a specific version.
+title: "[Review] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use one review per issue. The two approvals require distinct independent people. A form alone cannot certify a result. Follow [the review guide](https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/docs/REVIEWS.md) to bind the event to your account on the original claim. Anyone can [flag a concern](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml).
+  - type: input
+    id: problem
+    attributes:
+      label: Problem ID
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source URL
+    validations:
+      required: true
+  - type: input
+    id: claim
+    attributes:
+      label: Claim issue URL
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Review type
+      options:
+        - statement
+        - proof
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Versions independently checked
+      description: Give the public statement and artifact URLs and the SHA-256 digest you computed for each. Report a mismatch as a challenge.
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: Proof review method
+      options:
+        - manuscript
+        - formal
+        - Statement review only
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What did you verify?
+      description: |
+        For the statement, compare the original and claimed conclusions, quantifiers, assumptions, definitions and boundary cases. Cite your dated prior-work search.
+        For the proof, explain the crucial inferences you checked. Link reproducible evidence for any machine checks, including the exact target, dependencies, commands, logs and permitted axioms. Identify gaps.
+    validations:
+      required: true
+  - type: dropdown
+    id: novelty
+    attributes:
+      label: Prior work assessment
+      description: Use “uncertain” if novelty is unresolved. A formalization of a known result is valuable in its own right.
+      options:
+        - new
+        - known
+        - uncertain
+        - Outside my proof review
+    validations:
+      required: true
+  - type: dropdown
+    id: decision
+    attributes:
+      label: Recommendation
+      options:
+        - Pass for the scope reviewed
+        - Needs revision
+        - Challenge
+        - Unable to determine
+    validations:
+      required: true
+  - type: textarea
+    id: disclosure
+    attributes:
+      label: Independence and assistance
+      description: Identify relationships, overlapping work, incentives, and AI assistance or write “none”. Recuse yourself from approval if conflicted. A model cannot act as the reviewer.
+    validations:
+      required: true

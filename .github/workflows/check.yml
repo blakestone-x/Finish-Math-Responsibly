@@ -1,0 +1,61 @@
+name: Check contributions
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run offline software tests
+        run: |
+          python3 -m unittest discover -s tests
+          node --check dist/app.js
+
+  receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # For pull_request, HEAD is the test merge and HEAD^1 is its base.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Read trusted code and IDs from the base commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          git diff --exit-code --no-ext-diff --no-textconv --stat "$BASE" HEAD -- \
+            dist/catalog.json.gz dist/manifest.json dist/changes.json dist/reviews.json
+          test "$(git ls-tree HEAD -- ledger/events.jsonl | cut -d' ' -f1)" = 100644
+          git show "$BASE:tools/review.py" > "$RUNNER_TEMP/review.py"
+          git show "$BASE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
+          git show HEAD:ledger/events.jsonl > "$RUNNER_TEMP/candidate.jsonl"
+          git show "$BASE:dist/catalog.json.gz" > "$RUNNER_TEMP/catalog.json.gz"
+          cd "$RUNNER_TEMP"
+          python3 -I - <<'PY'
+          import gzip, json
+          from pathlib import Path
+          with gzip.open("catalog.json.gz", "rt", encoding="utf-8") as stream:
+              catalog = json.load(stream)
+          key = catalog["columns"].index("id")
+          Path("ids.txt").write_text("".join(row[key] + "\n" for row in catalog["rows"]), encoding="utf-8")
+          PY
+      - name: Authenticate public receipts and enforce append-only history
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -I review.py --base base.jsonl --ledger candidate.jsonl --ids ids.txt --online
