@@ -198,17 +198,42 @@ jobs:
           for name in "${files[@]}"; do
             file="$RUNNER_TEMP/snapshot/$name"
             test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
-            test ! -L "dist/$name"
           done
-          for name in "${files[@]}"; do
-            install -m 0644 "$RUNNER_TEMP/snapshot/$name" "dist/$name"
-            git add -- "dist/$name"
-          done
-          if git diff --cached --quiet; then
-            echo "The public snapshot is unchanged."
-            exit 0
-          fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Refresh public catalog and review evidence'
-          git push origin HEAD:refs/heads/main
+          previous=
+          for attempt in 1 2 3; do
+            # Keep intermediate commits so we can reject a rewritten main.
+            git fetch --no-tags origin refs/heads/main
+            base=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
+            test "$base" != "$previous" || exit 1
+            git merge-base --is-ancestor "$GITHUB_SHA" "$base"
+            # Only the independent math feed can change beneath this build.
+            git diff --no-ext-diff --no-textconv --no-renames --name-only -z \
+              "$GITHUB_SHA" "$base" > "$RUNNER_TEMP/main.paths"
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                dist/math-feed.json|dist/math-feed.json.gz) ;;
+                *) echo '::notice::Main changed outside the math feed. Skipping the stale catalog.'
+                   exit 0 ;;
+              esac
+            done < "$RUNNER_TEMP/main.paths"
+            git checkout --detach "$base"
+            test ! -L dist
+            for name in "${files[@]}"; do
+              test ! -L "dist/$name"
+              install -m 0644 "$RUNNER_TEMP/snapshot/$name" "dist/$name"
+              git add -- "dist/$name"
+            done
+            if git diff --cached --quiet; then
+              echo "The public snapshot is unchanged."
+              exit 0
+            fi
+            git commit -m 'Refresh public catalog and review evidence' -- "${files[@]/#/dist/}"
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            echo "Publication attempt $attempt failed. Checking for a concurrent feed update."
+            previous=$base
+          done
+          exit 1

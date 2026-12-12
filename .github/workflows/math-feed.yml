@@ -47,6 +47,18 @@ jobs:
           jq -e '.full_name == "blakestone-x/math" and .private == false and .visibility == "public"' \
             "$RUNNER_TEMP/source.json" >/dev/null
 
+          # With no new commits, audit the cached pair and avoid downloading the
+          # entire history every quarter-hour. Manual/implementation runs rebuild.
+          if test "$GITHUB_EVENT_NAME" = schedule && test -f dist/math-feed.json; then
+            python3 -I tools/math_feed.py --check --dist dist
+            upstream=$(git -c http.followRedirects=false -c credential.helper= ls-remote \
+              --exit-code https://github.com/blakestone-x/math.git refs/heads/main)
+            if test "${upstream%%[[:space:]]*}" = "$(jq -er .revision dist/math-feed.json)"; then
+              echo 'The published source revision is current.'
+              exit 0
+            fi
+          fi
+
           # Full ancestry lets the importer reject rewrites. Never check out submissions.
           timeout 600 git clone --bare --single-branch --branch main --no-tags \
             -c http.followRedirects=false -c credential.helper= \
