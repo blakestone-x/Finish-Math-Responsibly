@@ -1,0 +1,17 @@
+.receipt-builder{max-width:850px;margin:26px 0 52px;overflow-wrap:anywhere}
+.receipt-builder .rb-privacy{background:var(--tint);padding:14px 18px;border-radius:9px;color:var(--ink);margin:16px 0 24px}
+.receipt-builder fieldset{border:0;border-top:1px solid var(--line);min-width:0;padding:16px 0 0;margin:0 0 25px}
+.receipt-builder legend{padding:0 12px 0 0;font:560 1.35rem/1.25 var(--serif);letter-spacing:-.03em}
+.receipt-builder .rb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 20px}
+.receipt-builder label{display:grid;gap:6px;min-width:0;font-size:.89rem;font-weight:550}
+.receipt-builder input,.receipt-builder select,.receipt-builder textarea{border:1px solid var(--line);border-radius:8px;width:100%;max-width:100%;padding:10px 12px;font-size:.94rem;font-weight:400;background:var(--bg);color:var(--ink)}
+.receipt-builder input[type=file]{padding:8px;overflow:hidden;text-overflow:ellipsis}
+.receipt-builder input::file-selector-button{background:var(--pale);border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:4px 9px;margin-right:8px;cursor:pointer}
+.receipt-builder .rb-wide{grid-column:1/-1}
+.receipt-builder p{font-size:.93rem}
+.receipt-builder .rb-status:not(:empty){margin-top:16px;color:var(--teal)}
+.receipt-builder .rb-status.rb-error{color:var(--red)}
+.receipt-builder .rb-result{margin:20px 0}
+.receipt-builder textarea{height:15rem;font: .84rem/1.5 var(--mono);background:var(--pale);resize:vertical;overflow-wrap:anywhere}
+.receipt-builder .rb-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+@media(max-width:640px){.receipt-builder .rb-grid{grid-template-columns:minmax(0,1fr)}.receipt-builder input,.receipt-builder select{font-size:1rem}}

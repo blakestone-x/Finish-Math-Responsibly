@@ -30,7 +30,6 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          python3 -m unittest discover -s tests
           node --check dist/app.js
           python3 -I tools/research.py
           if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
@@ -119,6 +118,10 @@ jobs:
         run: |
           python3 tools/sync.py --upstream /tmp/upstream --revision "$UPSTREAM_REVISION" \
             --proofs /tmp/proofnames.txt
+      - name: Test the generated snapshot and issued evidence
+        run: |
+          python3 -m unittest discover -s tests
+          python3 -I tools/audit.py --upstream /tmp/upstream
       - name: Recheck every receipt against GitHub
         env:
           GITHUB_TOKEN: ${{ github.token }}
