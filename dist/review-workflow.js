@@ -328,6 +328,7 @@ window.FmrReview = (() => {
     return `<div id="review">
       <section class="intro">
         <h1>Review ledger</h1>
+        <p id="freshness" class="small" role="status">${typeof syncNote==='string'?esc(syncNote):''}</p>
         <p>Follow claims through independent checks, objections and corrections. Prepare a receipt here and post it yourself on GitHub.</p>
         <div class="flex">
           ${builder('submit', 'Prepare a submission', null, 'btn primary')}

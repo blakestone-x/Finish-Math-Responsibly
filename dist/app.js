@@ -486,6 +486,7 @@ async function start(){
   ]);
   dossiers=guide;events=notes.events;walk=tour;collections=bridges;
   accept(bundle,'');
+  FmrContinuity.check(null,{ledger,events},byId);
   route(true);addEventListener('hashchange',()=>route());
   try{
     const [remote,activity]=await Promise.all([get(baseURL+'manifest.json'),get(baseURL+'research.json')]);
@@ -494,17 +495,19 @@ async function start(){
     if(!same && remote.synced===local.synced)throw new Error('Conflicting editions');
     const fresh=same?null:await readCatalog(baseURL,remote);
     const reviews=fresh?fresh.ledger:await get(baseURL+'reviews.json');
-    const changed=checkHistory(ledger,events,reviews,activity,fresh?
-      new Set(fresh.data.rows.map(row=>row[fresh.data.columns.indexOf('id')])):byId);
+    const ids=fresh?new Set(fresh.data.rows.map(row=>row[fresh.data.columns.indexOf('id')])):byId;
+    const changed=checkHistory(ledger,events,reviews,activity,ids);
+    FmrContinuity.check({ledger,events},{ledger:reviews,events:activity.events},ids);
     if(fresh){
       formalIndex=await get(baseURL+'formal-index.json').catch(()=>null);
       accept(fresh,baseURL);
     }
+    if(same && changed)activeBase=baseURL;
     ledger=reviews;events=activity.events;
     syncNote=fresh?'Using the latest public GitHub snapshot.':'The bundled catalog matches GitHub. Review and research histories checked separately.';
     if(fresh || changed){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');
-      if(!editing)route(true);
+      if(!editing&&(!location.hash.startsWith('#demo')||changed))route(true);
       else toast('New public evidence available. Reload after saving your draft.');
     }
   }catch{syncNote='Showing bundled records. Check the public ledger for later corrections.';}

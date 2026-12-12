@@ -1,0 +1,260 @@
+'use strict';
+// Offline consistency only. GitHub receipt authentication runs in tools/review.py.
+// Neither a digest nor replay establishes mathematical correctness.
+window.FmrContinuity = (() => {
+  const require = (ok, reason) => {
+    if (!ok) throw new Error('Invalid activity snapshot: ' + reason);
+  };
+  const login = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i;
+  const issue = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/[1-9]\d{0,15}$/;
+  const comment = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/([1-9]\d*)#issuecomment-([1-9]\d*)$/i;
+  const digest = /^[0-9a-f]{64}$/;
+  const plain = value => typeof value === 'string' && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ', ''));
+  const userName = s => typeof s === 'string' && login.test(s);
+  const lower = s => s.toLowerCase();
+  const pair = (a, b) => JSON.stringify([a, b]);
+  function equal(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b, k) && equal(a[k], b[k]));
+  }
+  function prefix(before, after) {
+    require(Array.isArray(before) && Array.isArray(after) && before.length <= after.length &&
+      before.every((e, i) => equal(e, after[i])), 'history was removed or altered');
+  }
+  function fields(event, keys) {
+    require(event && !Array.isArray(event) && Object.keys(event).length === keys.length &&
+      keys.every(k => Object.hasOwn(event, k)), 'unexpected event fields');
+  }
+  function link(s) {
+    require(/^https:\/\/[^/?#]+/i.test(s) && !/[\s\\]/.test(s) && !/[@]|:$/.test(s.split('/')[2]) &&
+      new URL(s).port !== '0', 'invalid HTTPS link');
+  }
+
+  // Small synchronous SHA-256 for the bounded, UTF-8 canonical submission only.
+  // The caller must be able to reject a snapshot before exposing any state.
+  const constants = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  function sha256(text) {
+    const bytes = new TextEncoder().encode(text);
+    const data = new DataView(new ArrayBuffer(Math.ceil((bytes.length + 9) / 64) * 64));
+    new Uint8Array(data.buffer).set(bytes);
+    data.setUint8(bytes.length, 128);
+    data.setUint32(data.byteLength - 4, bytes.length * 8);
+    const h = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+      0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    const w = new Uint32Array(64);
+    const rotate = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let offset = 0; offset < data.byteLength; offset += 64) {
+      let [a,b,c,d,e,f,g,z] = h;
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) w[i] = data.getUint32(offset + 4*i);
+        else {
+          const x = w[i-15], y = w[i-2];
+          w[i] = w[i-16] + (rotate(x,7) ^ rotate(x,18) ^ (x >>> 3)) +
+            w[i-7] + (rotate(y,17) ^ rotate(y,19) ^ (y >>> 10));
+        }
+        const t = z + (rotate(e,6) ^ rotate(e,11) ^ rotate(e,25)) +
+          ((e & f) ^ (~e & g)) + constants[i] + w[i];
+        const u = (rotate(a,2) ^ rotate(a,13) ^ rotate(a,22)) + ((a & b) ^ (b & c) ^ (a & c));
+        z = g; g = f; f = e; e = (d+t) | 0;
+        d = c; c = b; b = a; a = (t+u) | 0;
+      }
+      [a,b,c,d,e,f,g,z].forEach((v,i) => { h[i] += v; });
+    }
+    return Array.from(h, v => v.toString(16).padStart(8,'0')).join('');
+  }
+
+  function identities() {
+    const names = new Map(), accounts = new Map();
+    return e => {
+      require(userName(e.actor) && Number.isSafeInteger(e.actor_id) && e.actor_id > 0, 'invalid account');
+      const name = lower(e.actor), id = e.actor_id;
+      require((!names.has(name) || names.get(name) === id) &&
+        (!accounts.has(id) || accounts.get(id) === name), 'inconsistent account');
+      names.set(name,id);
+      accounts.set(id,name);
+      const t = Date.parse(e.at);
+      require(typeof e.at === 'string' && /^\d{4}-/.test(e.at) && t <= Date.now() &&
+        new Date(t).toISOString().replace('.000Z','Z') === e.at, 'invalid timestamp');
+    };
+  }
+  const common = 'id type actor round statement_sha256 artifact_sha256 ai';
+  const follow = 'submission notes evidence';
+  const extra = {
+    submit: 'title problem kind credits participants conflicts artifact statement',
+    statement: follow + ' human independent novelty prior_work',
+    proof: follow + ' human independent method',
+    challenge: follow, reopen: follow, withdraw: follow, retract: follow
+  };
+  function receipt(e, id, seen, identity) {
+    require(Object.hasOwn(extra, e.type), 'unknown receipt type');
+    fields(e, (common + ' ' + extra[e.type] + ' actor_id url at').split(' '));
+    identity(e);
+    const {at, actor_id, url, ...payload} = e;
+    const match = typeof url === 'string' && comment.exec(url);
+    require(match && id === 'FMR-' + match[1] && e.id === id && !seen.has(match[2]), 'wrong or duplicate receipt');
+    seen.add(match[2]);
+    for (const [key, value] of Object.entries(payload)) {
+      if (['round','participants','conflicts','independent','human'].includes(key)) continue;
+      require(plain(value) && value.trim() && [...value.trim()].length <= 8000, 'invalid receipt text');
+    }
+    require(Number.isSafeInteger(e.round) && e.round > 0 && digest.test(e.statement_sha256) &&
+      digest.test(e.artifact_sha256), 'invalid files or round');
+    if (e.type === 'submit') {
+      link(e.statement);
+      link(e.artifact);
+      require(e.round === 1 && ['proof','disproof','partial','formalization'].includes(e.kind), 'invalid submission');
+      for (const names of [e.participants, e.conflicts]) {
+        require(Array.isArray(names) && names.every(userName) && new Set(names.map(lower)).size === names.length,
+          'invalid attribution');
+      }
+      require(e.participants.map(lower).includes(lower(e.actor)), 'missing author');
+    } else link(e.evidence);
+    const json = JSON.stringify(payload, Object.keys(payload).sort());
+    require([...json].length + 85 <= 60000, 'oversized receipt');
+    return {payload, json};
+  }
+  function transition(c, e) {
+    const actor = lower(e.actor), author = actor === lower(c.author);
+    require(!['withdrawn','retracted'].includes(c.status) && e.at >= c.updated &&
+      ['round','submission','statement_sha256','artifact_sha256'].every(k => e[k] === c[k]),
+      'closed claim or wrong submission, round, time or files');
+    const reviewers = Object.values(c.approvals);
+    switch (e.type) {
+      case 'statement':
+      case 'proof':
+        require(['submitted','in_review'].includes(c.status) && e.human === true && e.independent === true &&
+          ![...c.participants,...c.conflicts].map(lower).includes(actor) &&
+          !Object.hasOwn(c.approvals,e.type) && !reviewers.includes(actor), 'ineligible review');
+        if (e.type === 'statement') {
+          require(['known','new','uncertain'].includes(e.novelty), 'invalid novelty');
+          c.novelty = e.novelty;
+        } else require(['manuscript','formal','computational'].includes(e.method), 'invalid method');
+        c.approvals[e.type] = actor;
+        c.status = 'in_review';
+        if (reviewers.length === 1)
+          c.status = ['proof','disproof'].includes(c.kind) && c.novelty === 'new' ? 'verified' : 'reviewed';
+        break;
+      case 'challenge':
+        c.status = 'challenged';
+        break;
+      case 'reopen':
+        require(c.status === 'challenged' && author, 'invalid reopening');
+        Object.assign(c, {status:'submitted',round:c.round+1,approvals:{},novelty:null});
+        break;
+      case 'withdraw':
+        require(author && reviewers.length < 2, 'invalid withdrawal');
+        c.status = 'withdrawn';
+        break;
+      case 'retract':
+        require(reviewers.length === 2 && (author || reviewers.includes(actor)), 'invalid retraction');
+        c.status = 'retracted';
+        break;
+      default: throw new Error('Unexpected submission');
+    }
+    c.updated = e.at;
+  }
+
+  function reviews(before, ledger, ids, identity) {
+    const {claims, verified} = ledger;
+    require(Array.isArray(claims) && Array.isArray(verified) && before.length <= claims.length, 'missing claims');
+    const seen = new Set(), accepted = new Map(), problems = new Set();
+    const replayed = claims.map((claim, i) => {
+      const {id, events} = claim;
+      require(!problems.has(id) && ids.has(claim.problem), 'duplicate claim or unknown problem');
+      problems.add(id);
+      prefix(i < before.length ? before[i].events : [], events);
+      const first = events[0];
+      require(first?.type === 'submit', 'missing initial submission');
+      const {payload, json} = receipt(first, id, seen, identity);
+      const c = {...payload, author:first.actor, submitted:first.at, updated:first.at,
+        submission:sha256(json), status:'submitted', approvals:{}, novelty:null, events};
+      for (const e of events.slice(1)) {
+        receipt(e, id, seen, identity);
+        transition(c,e);
+      }
+      if (['verified','reviewed'].includes(c.status) && ['proof','disproof'].includes(c.kind)) {
+        const key = pair(c.problem,c.statement_sha256);
+        if (!accepted.has(key)) accepted.set(key,[]);
+        accepted.get(key).push(c);
+      }
+      return c;
+    });
+    const contested = new Set();
+    for (const group of accepted.values()) {
+      if (new Set(group.map(c => c.kind)).size > 1) {
+        contested.add(group[0].problem);
+        for (const c of group) c.status = 'contested';
+      }
+    }
+    const expected = new Set();
+    replayed.forEach((c,i) => {
+      require(equal(claims[i], c), 'claim does not match its receipts');
+      if (c.status === 'verified' && !contested.has(c.problem)) expected.add(c.problem);
+    });
+    require(expected.size === verified.length && verified.every(id => expected.delete(id)), 'unearned verification');
+  }
+
+  function research(before, events, ids, identity) {
+    prefix(before,events);
+    const seen = new Map(), active = new Set(), closed = new Set(), texts = new Set(), daily = new Map();
+    const key = e => JSON.stringify([e.actor_id,e.problem,e.kind,e.role,e.parent]);
+    for (const e of events) {
+      fields(e, 'problem kind role summary evidence parent actor at actor_id url'.split(' '));
+      identity(e);
+      const {problem,kind,role,summary,evidence,parent,actor_id:user,url} = e;
+      require(Object.keys(e).every(k => k === 'actor_id' || plain(e[k])) &&
+        ids.has(problem) && issue.test(url) && !seen.has(url) &&
+        ['interest','request','offer','attempt','obstacle','partial','update','close'].includes(kind) &&
+        ['researcher','reviewer','formalizer','programmer','editor','historian','organizer'].includes(role),
+        'invalid research activity');
+      const normalized = lower(summary.trim()).replace(/ +/g,' ');
+      const text = pair(user,normalized), day = pair(user,e.at.slice(0,10));
+      require([...summary].length >= 20 && [...summary].length <= 1500 &&
+        new Set(normalized).size >= 6 && !/https?:\/\/|www\./.test(normalized) && !texts.has(text), 'invalid summary');
+      texts.add(text);
+      daily.set(day, (daily.get(day) || 0) + 1);
+      require(daily.get(day) <= 10, 'too many submissions');
+      if (evidence || ['partial','attempt'].includes(kind)) {
+        link(evidence);
+        require(!evidence.includes('@') && [...evidence].length <= 2048, 'invalid evidence');
+      }
+      if (parent || ['offer','update','close'].includes(kind)) {
+        const prior = seen.get(parent);
+        require(prior && prior.problem === problem && prior.at <= e.at, 'invalid parent');
+        if (kind === 'offer') require(prior.kind === 'request' && !closed.has(parent), 'inactive request');
+        if (kind === 'update' || kind === 'close') {
+          require(prior.actor_id === user && !['close','update'].includes(prior.kind) &&
+            !closed.has(parent), 'unauthorized amendment');
+          if (kind === 'close') {
+            closed.add(parent);
+            active.delete(key(prior));
+          }
+        }
+      }
+      if (kind === 'interest' || kind === 'offer') {
+        require(!active.has(key(e)) && (kind !== 'interest' || !parent), 'duplicate interest or offer');
+        active.add(key(e));
+      }
+      seen.set(url,e);
+    }
+  }
+
+  function check(previous, next, ids) {
+    const identity = identities();
+    reviews(previous == null ? [] : previous.ledger.claims, next.ledger, ids, identity);
+    research(previous == null ? [] : previous.events, next.events, ids, identity);
+    return true;
+  }
+  return Object.freeze({check});
+})();

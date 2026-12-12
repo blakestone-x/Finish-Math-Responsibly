@@ -1,8 +1,10 @@
 # Finish Math Responsibly
 
+[**Explore the public index**](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/) · [Two-minute tour](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#demo) · [Run a verification](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html) · [Roadmap and limitations](ROADMAP.md)
+
 **An open public record of mathematical questions, evidence and corrections.** Follow a conjecture from its original formulation through failed approaches, partial results, competing claims and independent checks. See who did the work, what changed, and which questions remain.
 
-A title can hide two different theorems. For example, [Lander and Parkin’s counterexample](https://doi.org/10.1090/S0002-9904-1966-11654-3) uses four fifth powers. The [linked Lean problem](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Wikipedia/EulerSumOfPowers.lean#L39-L41) starts at exponent six. That single change explains why a famous counterexample and an open problem can share a name. [Reproduce the bounded search](docs/CERTIFICATE.md).
+Try [changing one exponent](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html#euler). For example, [Lander and Parkin’s counterexample](https://doi.org/10.1090/S0002-9904-1966-11654-3) uses four fifth powers. The [linked Lean problem](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/Wikipedia/EulerSumOfPowers.lean#L39-L41) starts at exponent six. That single change explains why a famous counterexample and an open problem can share a name. [Reproduce the bounded search](docs/CERTIFICATE.md).
 
 Free to read, download, contribute to and fork. No advertising, paid ranking or preferred model providers. Browsing is anonymous. Public submissions use a GitHub account. [Our commitments](PRINCIPLES.md) · [Contribute](CONTRIBUTING.md) · [Challenge a record](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=correction.yml)
 
@@ -17,6 +19,12 @@ Free to read, download, contribute to and fork. No advertising, paid ranking or 
 | Can another team reproduce it? | [Lean 4 replay](docs/FORMAL.md) · [Ramsey certificate](docs/COMPUTATION.md) · [Review simulation](docs/QA.md) |
 
 An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
+
+## Explore a record
+
+[Goldbach’s conjecture](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/GoldbachConjecture.goldbach) connects a finite computation to an open question. Follow the [related results](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/history.html) and inspect the chronology. Compare the [review ledger](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) with [source coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage). Each answers a different question.
+
+[Run a mirror](docs/DEPLOYMENT.md) · [Present the demo](docs/DEMO.md) · [Download a research brief](docs/BRIEFS.md) · [Check a historical edition](docs/EDITION.md)
 
 ## Run the checks
 

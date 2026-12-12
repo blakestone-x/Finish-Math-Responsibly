@@ -21,7 +21,7 @@ window.FmrCoverage = (() => {
   // Only the snapshot bundle and research log are refreshed by the SPA.
   // The separately published guides and audits belong to the deployed edition.
   function resource(name) {
-    return ['catalog.json.gz','manifest.json','changes.json','reviews.json','research.json','formal-index.json'].includes(name)
+    return ['catalog.json.gz','manifest.json','changes.json','reviews.json','research.json','formal-index.json','assignments.json'].includes(name)
       ? state.base + name : name;
   }
   const file = (name,label) => `<a href="${esc(resource(name))}" rel="noreferrer">${esc(label)}</a>`;
@@ -228,7 +228,7 @@ window.FmrCoverage = (() => {
     const links=files.filter(([path])=>formal||path!=='formal-index.json').map(([path,label])=>`<a class="btn" download href="${esc(resource(path))}">${icon('download')}${esc(label)}</a>`).join('');
     return `<p>Open the gzip archive as UTF-8 JSON. Match each array in <code>rows</code> to the names in <code>columns</code>. Join other files by the exact, case-sensitive problem ID.</p>
       <div class="flex">${links}</div>
-      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths and collaboration history come from the refreshed snapshot. The other files belong to the bundled edition.</p>':''}
+      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs and collaboration history come from the refreshed snapshot. The other files belong to the bundled edition.</p>':''}
       <p>Compressed catalog SHA-256</p><code>${esc(m.sha256)}</code>
       <p>Use this digest to compare the downloaded bytes with the manifest. Check the source revision before citing a result.</p>
       <p>${docs('API','Use the snapshots or run the optional API')} · ${docs('SCHEMA','Schema reference')} · ${docs('AUDIT','Audit commands')} · ${href(doc('NOTICE.md'),'Attribution and reuse')}</p>
