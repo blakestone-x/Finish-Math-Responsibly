@@ -24,9 +24,10 @@ dist = Path("dist")
 with gzip.open(dist / "catalog.json.gz") as stream:
     data = json.load(stream)
 records = {r["id"]: r for r in (dict(zip(data["columns"], row)) for row in data["rows"])}
-key = "GoldbachConjecture.goldbach"
-print(records[key]["url"], data["meta"]["revision"])
-print(json.loads((dist / "dossiers.json").read_bytes()).get(key))
+key = "mo-172723"
+print(records[key]["url"], records[key]["status"], records[key].get("conflicts"))
+print(records[key]["evidence"], records[key].get("sourceRevision", data["meta"]["revision"]))
+print(key in json.loads((dist / "reviews.json").read_bytes())["verified"])
 ```
 
 ## Optional HTTP service
@@ -40,7 +41,8 @@ python3 tools/api.py --host 127.0.0.1 --port 8080
 From another shell, try the following requests.
 
 ```sh
-curl -fsS 'http://127.0.0.1:8080/v1/problems?q=goldbach&limit=5'
+curl -fsS 'http://127.0.0.1:8080/v1/problems?conflicts=true&source=MathOverflow&q=mo-172723'
+curl -fsS 'http://127.0.0.1:8080/v1/problems/mo-172723/evidence'
 curl -fsS 'http://127.0.0.1:8080/v1/problems/GoldbachConjecture.goldbach/assignment'
 ```
 
@@ -51,12 +53,24 @@ All data routes support GET and HEAD. Encode each path ID as one URL component. 
 | `/v1/meta` | Snapshot counts and revision |
 | `/v1/problems` | Search page with total, revision, offset, limit and items in catalog order |
 | `/v1/problems/{id}` | Problem, nullable dossier, evidence, activity and relations |
-| `/evidence` | Source links, formalization, imported evidence, conflicts and claim history |
+| `/evidence` | Source classification, pinned evidence and file links, conflicts and local claim history |
 | `/related` | Editorial links, catalog relations and identifier-based parent or child links where available. Identifier links alone imply no mathematical equivalence. |
 | `/activity` | All research events for the ID, including closed work |
 | `/assignment` | Non-exclusive brief with statement when available, open requests, evidence, history, next steps and submission URLs. Reading it never reserves a problem. |
 
 Search uses case-insensitive substring matching. All whitespace-separated `q` terms must occur across ID, title, authors, source, fields, dossier or research summaries. Up to 12 terms are allowed. Filter by exact case-insensitive `field`, `source` and `status`. Set `limit` from 1 to 100 (default 25) and `offset` from 0. Each parameter may occur once and contain up to 200 characters. The request target is limited to 2048 characters. Check `archived` before taking up a problem from schema 2.
+
+Use `conflicts=true` to list active records with conflicting signals across all statuses. Use `conflicts=false` for active records with no recorded conflict. Either filter excludes archives and records without conflict data, including schema 1. Omit the filter to include them. A flag alone need not indicate conflicting assessments.
+
+### Read a conflict
+
+For `mo-172723`, the example edition records both `flagged` and `checked`. Follow `evidence.evidenceLinks` to the two files at `sourceRevision` and search each for that exact ID. The original label and path pairs remain in `evidence.evidence`. Status and links may change in later editions.
+
+- `proof` and `proofFilenameMatch` mean only that the filename inventory matched the ID (`true`), lacked it (`false`), or was unavailable (`null`). Inspect `proofFileUrl` when present. The filename says nothing about correctness.
+- `verified: false` means the project has no current verification for the ID (`no_current_verification`). It does **not** mean the conjecture was disproved. For `verified: true` (`verified_here`), inspect the verified claims and their `kind` to distinguish proof from disproof.
+- The original URL appears as `problem.url` and `evidence.source`. When `sourceMismatch` is true, use `recommendedReference` to investigate a known mismatch. A false value gives no guarantee the imported reference is correct.
+
+### Limits and errors
 
 Invalid queries return 400, unknown routes or IDs 404, and attempted POST, PUT, PATCH or DELETE writes 405. GET and HEAD share 60 requests per rolling minute per peer IP. On 429 wait 60 seconds. The single-process reference server defaults to loopback and allows cross-origin reads. For public hosting put TLS, connection limits and per-client throttling at a reverse proxy. Behind a proxy the built-in limiter sees the proxy's IP. Prefer a bulk snapshot to paging through the entire corpus.
 

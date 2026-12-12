@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Finish Math Responsibly read API",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "paths": {
     "/v1/meta": {
@@ -62,6 +62,14 @@
             "name": "field",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conflicts",
+            "description": "Filter active records by presence of recorded conflicts. Both values exclude archives and records lacking conflict data. Independent of status.",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -438,7 +446,51 @@
             "type": "string"
           },
           "status": {
-            "type": "string"
+            "type": "string",
+            "description": "Imported classification retained on archive."
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "description": "Upstream commit for this record, including archived evidence."
+          },
+          "proof": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Exact upstream proof filename match. Null if no listing was available. File presence establishes no mathematical result."
+          },
+          "formal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Formal statement URL when supplied."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recorded conflict reasons. No entry does not guarantee agreement."
+          },
+          "sourceMismatch": {
+            "type": "boolean",
+            "description": "A known mismatch with a project reference correction. False gives no guarantee of accuracy."
+          },
+          "recommendedReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Known correction or best available source, formal statement or metadata URL."
+          },
+          "url": {
+            "type": "string",
+            "description": "Original imported reference, possibly empty."
           }
         },
         "required": [
@@ -454,7 +506,15 @@
         "properties": {
           "evidence": {
             "type": "array",
-            "items": {}
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Imported signal and relative upstream path pairs."
           },
           "claims": {
             "type": "array",
@@ -463,18 +523,130 @@
             }
           },
           "verified": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "True for current project verification of a result. False does not imply disproof. Inspect claim kinds to distinguish a proof from a disproof."
           },
           "references": {
             "type": "array",
             "items": {}
+          },
+          "status": {
+            "type": "string",
+            "description": "Imported classification retained on archive."
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "sourceRevision": {
+            "type": "string",
+            "description": "Upstream commit for this record, including archived evidence."
+          },
+          "proof": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Exact upstream proof filename match. Null if no listing was available. File presence establishes no mathematical result."
+          },
+          "formal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Formal statement URL when supplied."
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recorded conflict reasons. No entry does not guarantee agreement."
+          },
+          "sourceMismatch": {
+            "type": "boolean",
+            "description": "A known mismatch with a project reference correction. False gives no guarantee of accuracy."
+          },
+          "recommendedReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Known correction or best available source, formal statement or metadata URL."
+          },
+          "source": {
+            "type": "string",
+            "description": "Original imported reference, possibly empty."
+          },
+          "metadata": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proofFilenameMatch": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Exact upstream proof filename match. Null if no listing was available. File presence establishes no mathematical result."
+          },
+          "proofFileUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pinned proof file when an exact filename was found."
+          },
+          "verificationStatus": {
+            "type": "string",
+            "enum": [
+              "verified_here",
+              "no_current_verification"
+            ]
+          },
+          "evidenceLinks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "signal": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "signal",
+                "path",
+                "url"
+              ]
+            }
           }
         },
         "required": [
           "evidence",
           "claims",
           "verified",
-          "references"
+          "references",
+          "status",
+          "archived",
+          "sourceRevision",
+          "proof",
+          "formal",
+          "conflicts",
+          "sourceMismatch",
+          "recommendedReference",
+          "source",
+          "metadata",
+          "proofFilenameMatch",
+          "proofFileUrl",
+          "verificationStatus",
+          "evidenceLinks"
         ]
       },
       "Search": {

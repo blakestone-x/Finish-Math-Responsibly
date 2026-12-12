@@ -92,6 +92,11 @@ function caseBody(r) {
     if (external(url)) sources.append(link(external(url),label));
   }
   body.append(sources);
+  if (r.id === 'mo-172723') {
+    const worked = make('p','What does the counterexample actually refute? ');
+    worked.append(link(r.recordUrl,'Explore the Hadamard block and run the exact check'));
+    body.append(worked);
+  }
   if (!r.proofUrl) body.append(make('p', r.proof===false ? 'No matching proof filename at this revision.' : 'Proof file listing unavailable.'));
   body.append(make('h3','Compare the assessments'));
   const signals = make('dl',undefined,'signals');

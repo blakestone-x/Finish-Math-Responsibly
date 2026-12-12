@@ -34,6 +34,57 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             query(path.lower())
 
+    def test_conflict_filter(self):
+        index = fixture()
+        query = index.query
+        path = "/v1/problems?conflicts="
+        self.assertEqual(query(path+"false")["total"], 0)  # legacy data lacks conflict assessment
+        index.rows["A.x"].update(conflicts=["Opposing signals"], status="claimed")
+        index.rows["B"].update(conflicts=[])
+        params = "true&q=example&limit=1&offset=0&source=Test&field=Algebra&status=claimed"
+        self.assertEqual(query(path+params)["items"][0]["id"], "A.x")
+        self.assertEqual(query(path+"false")["items"][0]["id"], "B")
+        self.assertEqual(query(path+"true&status=flagged")["total"], 0)
+        index.rows["A.x"]["archived"] = True
+        self.assertEqual(query(path+"true")["total"], 0)
+        self.assertEqual(query("/v1/problems")["total"], 2)
+        for bad in ("", "yes", "1", "true&conflicts=false"):
+            with self.assertRaises(ValueError):
+                query(path+bad)
+
+    def test_evidence_and_contract(self):
+        index = fixture()
+        path = "/v1/problems/A.x"
+        row = index.rows["A.x"]
+        missing = index.query(path+"/evidence")["evidence"]
+        self.assertIsNone(missing["proofFilenameMatch"])
+        self.assertIsNone(missing["proofFileUrl"])
+        row.update(sourceRevision="earlier", proof=True, status="flagged", archived=True,
+                   conflicts=["Conflicting statements"],
+                   evidence=[["flagged", "content/open_review.json"], ["checked", "content/community_review.json"]])
+        evidence = index.query(path+"/evidence")["evidence"]
+        self.assertEqual(evidence["status"], "flagged")
+        self.assertEqual(evidence["evidence"], row["evidence"])
+        self.assertTrue(evidence["archived"])
+        self.assertTrue(evidence["proof"] and evidence["proofFilenameMatch"])
+        self.assertEqual(evidence["proofFileUrl"], api.UPSTREAM+"earlier/proofs/A.x.lean")
+        self.assertEqual([item["url"] for item in evidence["evidenceLinks"]],
+                         [api.UPSTREAM+"earlier/"+p for _, p in row["evidence"]])
+        self.assertFalse(evidence["verified"])
+        self.assertEqual(evidence["verificationStatus"], "no_current_verification")
+        self.assertEqual(evidence, index.query(path+"/assignment")["evidence"])
+        schema = index.query("/openapi.json")
+        self.assertEqual(set(evidence), set(schema["components"]["schemas"]["Evidence"]["properties"]))
+        params = schema["paths"]["/v1/problems"]["get"]["parameters"]
+        self.assertIn("conflicts", [p["name"] for p in params])
+        index.verified.add("A.x")
+        row["proof"] = False
+        verified = index.query(path)["evidence"]
+        self.assertEqual(verified["verificationStatus"], "verified_here")
+        self.assertTrue(verified["verified"])
+        self.assertFalse(verified["proofFilenameMatch"])
+        self.assertIsNone(verified["proofFileUrl"])
+
     @patch.object(api.Handler, "log_message")
     def test_http(self, _log):
         with api.HTTPServer(("127.0.0.1", 0), api.Handler) as server:

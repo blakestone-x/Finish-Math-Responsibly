@@ -13,6 +13,34 @@ const el = (tag, cls='', text='') => {
 const num = value => value.toLocaleString('en-US');
 const fmt = day => new Date(day).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+// Search aliases are navigation hints only. Keep the imported statement and status intact.
+function catalogSearch() {
+  const prepare = value => normalize(value
+    .replace(/\br\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)/gi,' ramsey$1by$2pair ')
+    .replace(/\b3\s*([xn])\s*\+\s*1\b/gi,' 3$1plus1 ')
+    .replace(/\b(p|np)\s*(?:≠|!=|=|\\neq?\b)\s*(np|conp)\b/gi,' $1 vs $2 ')
+    .replace(/\bversus\b/gi,'vs'));
+  const aliases = new Map([
+    ['ComplexityTheory.P_ne_NP', ['P vs NP', 'P versus NP problem']],
+    ['ComplexityTheory.NP_ne_coNP', ['NP vs coNP']],
+    ['RamseyNumbers.ramsey_number_three_three', ['R(3,3)']],
+    ['RamseyNumbers.ramsey_number_five_five', ['R(5,5)']],
+    ['CollatzConjecture.collatz_conjecture', ['3x+1', '3n+1']],
+    ['EulerSumOfPowers.eulers_sum_of_powers_conjecture', ['Euler fifth powers', 'Euler sum of powers']]
+  ].map(([id, names]) => [id, names.map(prepare)]));
+  function index(id, values) {
+    return prepare(values.join(' ')) + ' ' + (aliases.get(id) || []).join(' ');
+  }
+  function query(value) {
+    const raw = value.trim().toLowerCase(), key = prepare(value);
+    const terms = key.split(' ').filter(Boolean);
+    const rank = r => r.id.toLowerCase() === raw ? 3 : aliases.get(r.id)?.includes(key) ? 2 :
+      r.title.toLowerCase() === raw || titleOf(r).toLowerCase() === raw ? 1 : 0;
+    return {matches:text => terms.every(t => text.includes(t)), compare:(a,b) => rank(b) - rank(a)};
+  }
+  return {index, query};
+}
+const search = catalogSearch();
 async function get(url, json=true) {
   const response = await fetch(url, {credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
   if (!response.ok) throw new Error('Unable to load '+url);
@@ -75,6 +103,8 @@ const guideTitles={
   'Erdos508.HadwigerNelsonAtLeastFive':'Plane coloring requires at least five colors',
   'Erdos508.HadwigerNelsonProblem':'Hadwiger–Nelson problem',
   'Erdos969.erdos_969.variants.prime_number_theorem':'Prime number theorem',
+  'mo-172723':'Near-isometries of the cube',
+  'Hadamard.HadamardConjecture':'Hadamard’s conjecture',
   'GoldbachConjecture.goldbach':'Goldbach’s conjecture',
   'TernaryGoldbachConjecture.ternaryGoldbach':'Ternary Goldbach theorem',
   'RamseyNumbers.ramsey_number_five_five':'Ramsey number R(5,5)',
@@ -157,8 +187,8 @@ function download(value,name) {
 }
 const asOptions=(list,value)=>list.map(i=>`<option value="${esc(i[0])}" ${i[0]===value?'selected':''}>${esc(i[1])}</option>`).join('');
 const select=(name,label,list,value)=>`<span class="select"><select name="${name}" aria-label="${label}">${asOptions(list,value)}</select>${icon('down')}</span>`;
-const featureIds=['GoldbachConjecture.goldbach','ComplexityTheory.P_ne_NP','TernaryGoldbachConjecture.ternaryGoldbach','CollatzConjecture.collatz_conjecture','ABC.abc','Erdos969.erdos_969.variants.prime_number_theorem','TwinPrimes.twin_primes'];
-const priority=id=>{let i=featureIds.indexOf(id);return i>=0?i:(Object.hasOwn(dossiers,id)?8:9);};
+const featureIds=['GoldbachConjecture.goldbach','ComplexityTheory.P_ne_NP','TernaryGoldbachConjecture.ternaryGoldbach','CollatzConjecture.collatz_conjecture','ABC.abc','mo-172723','Erdos969.erdos_969.variants.prime_number_theorem','TwinPrimes.twin_primes'];
+const priority=id=>{let i=featureIds.indexOf(id);return i>=0?i:(Object.hasOwn(dossiers,id)?featureIds.length:featureIds.length+1);};
 function indexData(data) {
   byId=new Map(); const fs=new Set(), ss=new Set();
   records=data.rows.map(row=>{
@@ -170,7 +200,7 @@ function indexData(data) {
   records.sort((a,b)=>priority(a.id)-priority(b.id));
   lookup=new Map();for(const r of records){
     const d=dossiers[r.id];
-    lookup.set(r.id,normalize([r.title,titleOf(r),FmrCredit.names(r.id),r.id,r.source,...r.fields,...r.authors,d?.proposer,d?.statement,d?.progress,d?.timeline.map(t=>t.credit).join(' ')].join(' ')));
+    lookup.set(r.id,search.index(r.id,[r.title,titleOf(r),FmrCredit.names(r.id),r.id,r.source,...r.fields,...r.authors,d?.proposer,d?.statement,d?.progress,d?.timeline.map(t=>t.credit).join(' ')]));
   }
 }
 function listed(r,tab){
@@ -215,17 +245,13 @@ function renderIndex(params,page) {
   const q=$('input[type=search]'),area=$('#results');
   function redraw(n=1,update=true) {
     const vals=Object.fromEntries($$('select',main).map(e=>[e.name,e.value]));
-    const terms=normalize(q.value).split(' ').filter(Boolean);
+    const query=search.query(q.value);
     let result=records.filter(r=>listed(r,tab)&&(!vals.field||r.fields.includes(vals.field))&&(!vals.source||r.source===vals.source)&&(!vals.status||stateOf(r)===vals.status)&&
-      (!vals.evidence||(!r.archived||vals.status==='archived')&&(vals.evidence==='verified'?ledger.verified.includes(r.id):vals.evidence==='conflicts'?r.conflicts.length:vals.evidence==='unlinked'?!r.url:vals.evidence==='local'?events.some(e=>e.problem===r.id)||ledger.claims.some(e=>e.problem===r.id):r[vals.evidence]))&&terms.every(t=>lookup.get(r.id).includes(t)));
+      (!vals.evidence||(!r.archived||vals.status==='archived')&&(vals.evidence==='verified'?ledger.verified.includes(r.id):vals.evidence==='conflicts'?r.conflicts.length:vals.evidence==='unlinked'?!r.url:vals.evidence==='local'?events.some(e=>e.problem===r.id)||ledger.claims.some(e=>e.problem===r.id):r[vals.evidence]))&&query.matches(lookup.get(r.id)));
     if(vals.sort==='name') result.sort((a,b)=>titleOf(a).localeCompare(titleOf(b)));
     if(vals.sort==='updated') result.sort((a,b)=>String(b.date||'').localeCompare(a.date||''));
     if(vals.sort==='id') result.sort((a,b)=>a.id.localeCompare(b.id));
-    if(!vals.sort&&q.value.trim()) {
-      const exact=q.value.trim().toLowerCase();
-      const hit=r=>r.id.toLowerCase()===exact||r.title.toLowerCase()===exact||titleOf(r).toLowerCase()===exact;
-      result.sort((a,b)=>Number(hit(b))-Number(hit(a)));
-    }
+    if(!vals.sort&&q.value.trim()) result.sort(query.compare);
     const max=Math.max(1,Math.ceil(result.length/20));n=Math.min(Math.max(1,parseInt(n,10)||1),max);
     const active=Object.entries(vals).filter(([k,v])=>v&&k!=='sort').length;
     const pars={tab,...vals,q:q.value,page:n===1?'':n};
@@ -314,6 +340,7 @@ function recordPage(r) {
     <div class="layout"><div>
     ${block('The question',d?`<p class="statement">${tex(d.statement)}</p><p>${esc(d.proposer)} · ${esc(d.year)}</p><h3>Why it matters</h3><p>${tex(d.significance)}</p><h3>What makes it difficult</h3><p>${tex(d.difficulty)}</p>`:noGuide)}
     ${d?block('What we know',`<p>${tex(d.progress)}</p><h3>Scope and remaining questions</h3><p>${tex(d.remaining)}</p>${special?'<p><a href="verify.html">Replay the finite certificate</a></p>':''}`)+block('Research history',timeline(d.timeline)) :''}
+    ${r.id==='mo-172723'?block('Test the diagonal bound',FmrCube.html()+'<div class="flex"><a class="btn" href="triage.html?problem=mo-172723">Compare the reports</a>'+href(doc('docs/CUBE.md'),'Read the argument','btn')+href(doc('tools/cube.py'),'Check with Python','btn')+'</div>'):''}
     ${block('Connections',graph(r,rel)+(d?`<div class="flex"><a class="btn" href="atlas.html#p/${enc(r.id)}">Explore the atlas</a><a class="btn" href="history.html?problem=${enc(r.id)}">Compare histories</a></div>`:''))}
     ${FmrCredit.problem(r.id)}
     ${block('Research activity',activity.length?entries(activity.map(eventCard)):'<p>No local research notes have been recorded. Share an obstacle, a failed approach or a request for collaboration.</p>'+href(issue('research',r),'Share research','btn'))}
@@ -327,6 +354,7 @@ function recordPage(r) {
     ${block('Record history',(changes.length?timeline(changes):'<p>No recorded changes since intake.</p>')+`<p>${href(project+'/commits/main/dist/catalog.json.gz','All catalog editions')}</p>`)}
     ${block('Corrections',`<p>Flag missing credit, a mistranslation or a gap in the proof. Earlier versions stay in the record.</p>${href(issue('correction',r),'Request correction','btn')}`)}
     </aside></div>`;
+  if(r.id==='mo-172723') FmrCube.bind();
   $('#action').onclick=()=>contribute(r);
   $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copied');}catch{showDialog('Permanent link','<p class="hash">'+esc(location.href)+'</p>');}};
   $('#export').onclick=()=>download({source:rev,record:r,recommendedReference:original,sourceMismatch:sourceMismatch(r),guide:d,credits:FmrCredit.histories(r.id),claims,activity,changes,connections:rel,license:doc('NOTICE.md')},r.id+'.json');
@@ -397,6 +425,7 @@ function demo(){
     ['GoldbachConjecture.goldbach','An open question','Compare a finite computation with a universal claim, then follow the implication to ternary Goldbach.'],
     ['CollatzConjecture.collatz_conjecture','Substantial progress','See what “almost all” allows and why one exceptional trajectory matters.'],
     ['ComplexityTheory.P_ne_NP','Competing claims','Compare an attempted separation with a withdrawn algorithm.'],
+    ['mo-172723','Why reviewers disagree','Move a diagonal through a Hadamard block. Count every sign input and see which bound the counterexample defeats.'],
     ['ABC.abc','A published dispute','Read the critique alongside the author’s response.'],
     ['Erdos969.erdos_969.variants.prime_number_theorem','A formalized result','Follow an external proof archive without transferring its status to the parent question.']
   ];

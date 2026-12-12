@@ -15,6 +15,8 @@ Free to read, download, contribute to and fork. No advertising, paid ranking or 
 3. Run the [finite Ramsey check](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/verify.html). Read the [Euler proof transcript](docs/EULER-LEAN.md) and [compare two Mathlib runs](docs/MATHLIB.md).
 4. [Walk through a review](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review). Challenge the synthetic example, then reopen it. To contribute real work use the [receipt editor](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/submit.html).
 
+**Try a contested case.** [Near-isometries of the cube](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/mo-172723) has two different assessments of its formal statement. Move a diagonal through the matrix, check 65,536 inputs in your browser and [reproduce the result in Python](docs/CUBE.md). Both reviews stay visible.
+
 See the [release checks](docs/PUBLIC-QA.md), [conflict queue format](docs/TRIAGE.md) and [reproducible research briefs](docs/BRIEFS.md).
 
 ## What counts as evidence

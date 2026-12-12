@@ -95,3 +95,34 @@ test('the shipped credit renderer loads locally and links each guide and contrib
     assert.ok(renderer.person(name).includes('href="#p/'), name);
   }
 });
+
+test('the index prioritizes exact demo names and keeps Ramsey parameters together', () => {
+  // Execute the shipped search and indexing functions without starting a browser or fetching data.
+  const app = file('app.js').toString();
+  const helpers = [
+    app.slice(app.indexOf('const normalize ='), app.indexOf('async function get(')),
+    app.slice(app.indexOf('const guideTitles='), app.indexOf('const correctedLinks=')),
+    app.slice(app.indexOf('const featureIds='), app.indexOf('function listed('))
+  ];
+  const {records,lookup,search} = vm.runInNewContext([
+    ...helpers, 'let records, lookup, byId, fields, sources; indexData(catalog); ({records,lookup,search})'
+  ].join('\n'), {catalog: JSON.parse(gunzipSync(file('catalog.json.gz'))), dossiers:guides,
+    FmrCredit: {names: () => ''}});
+  const hits = value => {
+    const query = search.query(value);
+    return records.filter(row => query.matches(lookup.get(row.id))).sort(query.compare);
+  };
+  for (const [id, queries] of [
+    ['ComplexityTheory.P_ne_NP', ['P versus NP', 'P vs. NP', 'P = NP', 'P ≠ NP', 'P \\neq NP']],
+    ['ComplexityTheory.NP_ne_coNP', ['NP vs coNP', 'NP≠coNP']],
+    ['RamseyNumbers.ramsey_number_three_three', ['R(3,3)', 'r (3, 3)']],
+    ['RamseyNumbers.ramsey_number_five_five', ['R(5,5)', 'Ramsey number R(5, 5)']],
+    ['CollatzConjecture.collatz_conjecture', ['3x+1', '3n + 1']],
+    ['EulerSumOfPowers.eulers_sum_of_powers_conjecture', ['Euler fifth powers', 'Euler sum of powers']],
+    ['opg-p-vs-np', ['opg-p-vs-np']]
+  ]) {
+    for (const query of queries) assert.equal(hits(query)[0]?.id, id, query);
+  }
+  assert.ok(!hits('R(3,3)').some(row => row.id === 'GoldbachConjecture.goldbach'));
+  assert.ok(!hits('R(5,5)').some(row => row.id === 'RamseyNumbers.ramsey_number_three_three'));
+});

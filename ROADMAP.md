@@ -13,7 +13,7 @@ The [principles](PRINCIPLES.md) apply at every stage. **Public demonstration** i
 
 The [public catalog](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/) and [source](https://github.com/blakestone-x/Finish-Math-Responsibly) are available. See the [browser checks and limitations](docs/PUBLIC-QA.md). [Two Mathlib runs](docs/MATHLIB.md) returned identical receipts. [Lean checked the fifth-power counterexample](docs/EULER-LEAN.md) without axioms. These checks leave the local review ledger unchanged.
 
-The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/triage.html) and [conflict feed](docs/TRIAGE.md) identify cases where different signals overlap. Upcoming work should start with a small number of statement-level comparisons, with direct evidence and a written reason for each proposed change. Do not apply a blanket status conversion.
+The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/triage.html) and [conflict feed](docs/TRIAGE.md) identify cases where different signals overlap. The [cube example](docs/CUBE.md) compares the two assessments of one statement without awarding a verification. Continue with small groups of statement-level comparisons, with direct evidence and a written reason for each proposed change. Do not apply a blanket status conversion.
 
 ## Before a production designation
 
@@ -25,6 +25,10 @@ The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dalla
 | 4 | Catalog quality | Triage the [audit](docs/AUDIT.md) and all conflicting assessments. Review shared links, aliases, detached variants and corrected statements without losing IDs. Track coverage separately by permission and source. Add direct connectors only after checking terms, provenance and request limits. |
 | 5 | Contribution traffic | Retain anonymous reading. Add authenticated write endpoints with idempotency, duplicate checks, abuse reporting, rate limits, moderation and independent audit logs. Until then use public GitHub receipts. Never run arbitrary uploaded code. |
 | 6 | Reader experience | Check the index, graphs, forms and exports with keyboard and screen readers, narrow phones, large text, slow connections and no live upstream. Expand cited histories and make unresolved dependencies accessible as text. Keep unsupported difficulty and significance fields empty. |
+
+## Review recovery work
+
+The ledger rechecks every historical receipt against its GitHub comment. An edited or deleted comment can stop a refresh even for unrelated claims. Keep the last validated snapshot available and report the break. Before live intake at scale, implement a separately reviewed recovery record that preserves the original history, suspends dependent conclusions and permits unrelated updates. Test deleted, edited and renamed accounts. Author identities include account IDs, but participant and conflict exclusions still use login names. Bind those exclusions to durable IDs and check for renames before accepting independent reviews.
 
 ## Maintaining continuity
 

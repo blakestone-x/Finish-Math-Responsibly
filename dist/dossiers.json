@@ -750,5 +750,58 @@
         "note": "The second sequence counts three-prime decompositions. A two-prime decomposition of 2n gives a three-prime decomposition of 2n + 3 by adding three."
       }
     ]
+  },
+  "mo-172723": {
+    "statement": "For a real orthogonal matrix $O$, take a uniform sign vector $x$ and average the absolute product of its output coordinates. Write $s(O)=\\mathbb E_x\\left|\\prod_i (Ox)_i\\right|$. For each $C>0$, does some $D>0$ work for every dimension $n\\ge 2$? Whenever $s(O)\\ge n^{-C}$, we ask for a permutation $\\sigma$ with $\\left|\\prod_i O_{i,\\sigma(i)}\\right|\\ge n^{-D}$.",
+    "proposer": "Scott Aaronson on MathOverflow",
+    "year": "2014",
+    "significance": "How much of an orthogonal transformation can we reconstruct from the way it acts on sign vectors? The question arose in work on matrix permanents and quantum computing. The score bounds the absolute permanent from above, so a large score alone cannot establish a large permanent.",
+    "difficulty": "The exponent $D$ must be fixed before the dimension is chosen. A few exceptional coordinates can ruin every diagonal product while leaving most of the matrix equal to the identity.",
+    "progress": "A Hadamard block gives a counterexample to the uniform bound above. For $C=1$ it keeps $s(O)\\ge 1/n$ while the largest absolute diagonal product falls below any fixed inverse power along a sequence of dimensions. The two source reviews disagree about the scope of the formal target.",
+    "remaining": "The construction does not classify all matrices with large score. A related theorem by Aaronson and Nguyen allows exceptional rows and uses the exact-hit probability $s_0(O)=\\Pr[Ox\\in\\{-1,1\\}^n]$. Each hit contributes one to the average, so $s_0(O)\\le s(O)$. The two can differ. We have not replayed the submitted Lean proof or adjudicated this dispute.",
+    "timeline": [
+      {
+        "date": "2014-06-26",
+        "title": "A proposed test for closeness",
+        "detail": "Aaronson asks for a large permutation product in a real orthogonal matrix. He credits Sumegha Garg for a small-dimensional search. The complex unitary case discussed in an update has a different hypothesis.",
+        "credit": "Scott Aaronson",
+        "url": "https://mathoverflow.net/questions/172723"
+      },
+      {
+        "date": "2014-09",
+        "title": "A related structural result",
+        "detail": "Question 1.2 uses a probability threshold. Theorem 1.4 controls most rows under an exact-hit hypothesis. It allows the exceptional block in this example.",
+        "credit": "Scott Aaronson and Hoi Nguyen",
+        "url": "https://arxiv.org/abs/1409.7447"
+      },
+      {
+        "date": "2026-11-28",
+        "title": "A refutation submitted in Lean",
+        "detail": "The upstream project reports accepting a formal refutation of the quantified statement. The submitter disclosed Codex use. The date records the merge, without assigning priority.",
+        "credit": "marcusbuffett · upstream pull request",
+        "url": "https://github.com/lefttosolve2/open-math-agents/pull/30041"
+      },
+      {
+        "date": "2026-12-02",
+        "title": "Objection to scope",
+        "detail": "A review points to the logarithmic Hadamard block and argues that a broader structural question survives. The entry names no reviewer.",
+        "credit": "Upstream scope review",
+        "url": "https://github.com/lefttosolve2/open-math-agents/blob/8fb26cfdfbdc1a6da1d6f7525c497d7a3a160492/content/open_review.json"
+      },
+      {
+        "date": "2026-12-02",
+        "title": "A different assessment of fidelity",
+        "detail": "The community report supports the uniform reading of the bounds in the post. Agreement on the wording and agreement on what would count as a full solution are separate judgments.",
+        "credit": "dereksix · community report",
+        "url": "https://github.com/lefttosolve2/open-math-agents/issues/127094"
+      }
+    ],
+    "related": [
+      {
+        "id": "Hadamard.HadamardConjecture",
+        "type": "related construction",
+        "note": "The block uses Hadamard matrices of orders 4, 16, 64 and their higher tensor powers. The construction needs no assumption about other orders."
+      }
+    ]
   }
 }

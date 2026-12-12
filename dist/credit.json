@@ -996,6 +996,126 @@
           "source": "OEIS Foundation, A045917, AUTHOR field."
         }
       ]
+    },
+    {
+      "id": "mo-172723-question",
+      "type": "record",
+      "problem": "mo-172723",
+      "recorded": "2026-12-12",
+      "date": "2014-06-26",
+      "basis": "primary",
+      "evidence": "https://mathoverflow.net/questions/172723",
+      "note": "The date identifies the MathOverflow post. The particular test for closeness matters when comparing this question with later formulations.",
+      "contributions": [
+        {
+          "name": "Scott Aaronson",
+          "role": "proposer",
+          "contribution": "Asked whether a real orthogonal matrix with inverse-polynomial cube score must have a permutation diagonal whose absolute product is also at least inverse polynomial.",
+          "source": "MathOverflow question 172723, definition of closeness and question about the score."
+        },
+        {
+          "name": "Sumegha Garg",
+          "role": "computation",
+          "contribution": "Searched small dimensions for examples, according to the question author. The post also credits Garg for an observation about the complex case.",
+          "source": "MathOverflow question 172723, discussion of the numerical search and subsequent update."
+        }
+      ]
+    },
+    {
+      "id": "mo-172723-related-work",
+      "type": "record",
+      "problem": "mo-172723",
+      "recorded": "2026-12-12",
+      "date": "2014-09",
+      "basis": "primary",
+      "evidence": "https://arxiv.org/abs/1409.7447",
+      "note": "The paper uses a threshold probability and separately studies exact hits. Neither is the expected absolute product in the post. Its structural theorem allows exceptional rows. This citation leaves priority for the submitted argument unresolved.",
+      "contributions": [
+        {
+          "name": "Scott Aaronson",
+          "role": "prior_work",
+          "contribution": "Coauthored the threshold formulation for contractions and a structural theorem for real orthogonal matrices with many exact sign hits.",
+          "source": "Aaronson and Nguyen, arXiv:1409.7447v2, Question 1.2 and Theorem 1.4."
+        },
+        {
+          "name": "Hoi Nguyen",
+          "role": "prior_work",
+          "contribution": "Coauthored the threshold formulation for contractions and a structural theorem for real orthogonal matrices with many exact sign hits.",
+          "source": "Aaronson and Nguyen, arXiv:1409.7447v2, Question 1.2 and Theorem 1.4."
+        }
+      ]
+    },
+    {
+      "id": "mo-172723-lean-submission",
+      "type": "record",
+      "problem": "mo-172723",
+      "recorded": "2026-12-12",
+      "date": "2026-11-28",
+      "basis": "primary",
+      "evidence": "https://github.com/lefttosolve2/open-math-agents/pull/30041",
+      "note": "The date marks the upstream merge. The submission concerns the uniform diagonal-product criterion. Its relationship to broader structural questions remains disputed. The submission and tool disclosure establish neither priority nor independent proof verification.",
+      "contributions": [
+        {
+          "name": "marcusbuffett",
+          "role": "formalization",
+          "contribution": "Submitted a Lean refutation of the uniform diagonal-product implication through the upstream pull request.",
+          "source": "open-math-agents pull request 30041, submitting account and contribution description."
+        },
+        {
+          "name": "Codex (gpt-6.2-astra)",
+          "role": "ai_tool",
+          "contribution": "Named in the submitter’s AI disclosure. The division of work between the tool and human contributors remains unspecified here.",
+          "source": "open-math-agents pull request 30041, body, AI disclosure."
+        }
+      ]
+    },
+    {
+      "id": "mo-172723-scope-objection",
+      "type": "record",
+      "problem": "mo-172723",
+      "recorded": "2026-12-12",
+      "date": "2026-12-02",
+      "basis": "primary",
+      "evidence": "https://github.com/lefttosolve2/open-math-agents/blob/8fb26cfdfbdc1a6da1d6f7525c497d7a3a160492/content/open_review.json",
+      "note": "The upstream flag questions the scope of the result. It remains separate from the assessment of fidelity to the original post. The source entry supplies no reviewer name.",
+      "contributions": [
+        {
+          "name": "unknown",
+          "role": "statement_review",
+          "contribution": "Explained how a logarithmic-size Hadamard block can defeat the diagonal-product test and questioned whether that addresses the broader structural problem.",
+          "source": "open_review.json, flagged, mo-172723, reason and cited paper, 2 December 2026."
+        }
+      ]
+    },
+    {
+      "id": "mo-172723-fidelity-review",
+      "type": "record",
+      "problem": "mo-172723",
+      "recorded": "2026-12-12",
+      "date": "2026-12-02",
+      "basis": "discussion",
+      "evidence": "https://github.com/lefttosolve2/open-math-agents/issues/127094",
+      "note": "The date and account labels come from the upstream community review entry. It treats the two polynomial bounds as uniform and finds the Lean statement faithful to the posted question. The listed confirmations do not establish independent proof checks.",
+      "contributions": [
+        {
+          "name": "dereksix",
+          "role": "statement_review",
+          "contribution": "Reported the comparison of the real orthogonal matrix hypothesis, cube score and polynomial bounds in the Lean target with the MathOverflow post.",
+          "source": "Issue 127094 and community_review.json, checked, mo-172723, reporter."
+        },
+        {
+          "name": "hermitokatt",
+          "role": "other",
+          "contribution": "Listed as confirming the community report on the statement.",
+          "source": "community_review.json, checked, mo-172723, confirmed_by, linked to issue 127094."
+        },
+        {
+          "name": "sturdy4days",
+          "role": "other",
+          "contribution": "Listed as confirming the community report on the statement.",
+          "source": "community_review.json, checked, mo-172723, confirmed_by, linked to issue 127094."
+        }
+      ]
     }
   ],
   "records": {
@@ -1327,6 +1447,41 @@
       "history": [
         46
       ]
+    },
+    "mo-172723-question": {
+      "status": "documented",
+      "current": 47,
+      "history": [
+        47
+      ]
+    },
+    "mo-172723-related-work": {
+      "status": "documented",
+      "current": 48,
+      "history": [
+        48
+      ]
+    },
+    "mo-172723-lean-submission": {
+      "status": "documented",
+      "current": 49,
+      "history": [
+        49
+      ]
+    },
+    "mo-172723-scope-objection": {
+      "status": "documented",
+      "current": 50,
+      "history": [
+        50
+      ]
+    },
+    "mo-172723-fidelity-review": {
+      "status": "documented",
+      "current": 51,
+      "history": [
+        51
+      ]
     }
   },
   "byProblem": {
@@ -1410,6 +1565,13 @@
     "oeis-a045917": [
       "goldbach-count-consequence",
       "a045917-entry-author"
+    ],
+    "mo-172723": [
+      "mo-172723-question",
+      "mo-172723-related-work",
+      "mo-172723-lean-submission",
+      "mo-172723-scope-objection",
+      "mo-172723-fidelity-review"
     ]
   },
   "byContributor": {
@@ -1460,6 +1622,9 @@
     "Christos Nestor Chachamis": [
       "ramsey-three-exposition"
     ],
+    "Codex (gpt-6.2-astra)": [
+      "mo-172723-lean-submission"
+    ],
     "D. H. J. Polymath": [
       "bounded-gaps-polymath"
     ],
@@ -1494,6 +1659,9 @@
     "Harald Helfgott": [
       "ternary-finite-check",
       "ternary-proof"
+    ],
+    "Hoi Nguyen": [
+      "mo-172723-related-work"
     ],
     "Ivan Vinogradov": [
       "vinogradov-ternary"
@@ -1569,6 +1737,10 @@
       "textbook-complement",
       "textbook-randomness"
     ],
+    "Scott Aaronson": [
+      "mo-172723-question",
+      "mo-172723-related-work"
+    ],
     "Shinichi Mochizuki": [
       "abc-response",
       "abc-publication"
@@ -1584,6 +1756,9 @@
     "Stephen Cook": [
       "cook-satisfiability",
       "cook-reckhow-proofs"
+    ],
+    "Sumegha Garg": [
+      "mo-172723-question"
     ],
     "Terence Tao": [
       "collatz-tao",
@@ -1604,6 +1779,18 @@
     ],
     "Yufei Zhao": [
       "green-tao-exposition"
+    ],
+    "dereksix": [
+      "mo-172723-fidelity-review"
+    ],
+    "hermitokatt": [
+      "mo-172723-fidelity-review"
+    ],
+    "marcusbuffett": [
+      "mo-172723-lean-submission"
+    ],
+    "sturdy4days": [
+      "mo-172723-fidelity-review"
     ]
   }
 }

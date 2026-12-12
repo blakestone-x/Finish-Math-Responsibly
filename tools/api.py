@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+UPSTREAM = "https://github.com/lefttosolve2/open-math-agents/blob/"
 ISSUES = "https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new"
 SUFFIXES = ("evidence", "related", "assignment", "activity")
 
@@ -72,8 +73,16 @@ class Index:
             raise ValueError("limit must be 1–100 and offset nonnegative")
         field = params.get("field", "").casefold()
         filters = {k: params[k].casefold() for k in ("status", "source") if params.get(k)}
+        conflicts = params.get("conflicts")
+        if conflicts not in (None, "true", "false"):
+            raise ValueError("conflicts must be true or false")
         matches = []
         for pid, row in self.rows.items():
+            # Match active conflict counts in the schema 2 manifest. Unknown
+            # coverage in legacy snapshots cannot establish a negative result.
+            if conflicts is not None and (row.get("archived") or "conflicts" not in row or
+                                          bool(row["conflicts"]) != (conflicts == "true")):
+                continue
             if any(t not in self.text[pid] for t in terms):
                 continue
             if field and field not in (f.casefold() for f in row["fields"]):
@@ -97,11 +106,21 @@ class Index:
         row = self.rows[pid]
         dossier = self.dossiers.get(pid, {})
         activity = self.events.get(pid, [])
-        evidence = dict(source=row["url"], metadata=row.get("metadataUrl"),
+        revision = row.get("sourceRevision") or self.meta["revision"]
+        base = UPSTREAM + quote(revision, safe="") + "/"
+        signals = [dict(signal=tag, path=path, url=base + quote(path))
+                   for tag, path in row["evidence"]]
+        proof_file = base + "proofs/" + quote(pid, safe="") + ".lean" if row["proof"] else None
+        verified = pid in self.verified
+        evidence = dict(status=row["status"], archived=row.get("archived", False),
+                        sourceRevision=revision, evidenceLinks=signals, proofFileUrl=proof_file,
+                        proofFilenameMatch=row["proof"],
+                        verificationStatus="verified_here" if verified else "no_current_verification",
+                        source=row["url"], metadata=row.get("metadataUrl"),
                         recommendedReference=row["recommendedReference"], sourceMismatch=row["sourceMismatch"],
                         evidence=row["evidence"], references=row["references"],
                         formal=row["formal"], proof=row["proof"], conflicts=row.get("conflicts", []),
-                        claims=self.claims.get(pid, []), verified=pid in self.verified)
+                        claims=self.claims.get(pid, []), verified=verified)
         related = self.related(row, dossier)
         if section == "assignment":
             closed = {e["parent"] for e in activity if e["kind"] == "close"}
@@ -127,9 +146,9 @@ class Index:
         url = urlsplit(target)
         parts = url.path.strip("/").split("/")
         params = parse_qs(url.query, strict_parsing=True, keep_blank_values=True,
-                          max_num_fields=6, errors="strict")
+                          max_num_fields=7, errors="strict")
         if parts == ["v1", "problems"]:
-            if params.keys() - {"q", "limit", "offset", "source", "field", "status"} or any(
+            if params.keys() - {"q", "limit", "offset", "source", "field", "status", "conflicts"} or any(
                     len(v) != 1 or len(v[0]) > 200 for v in params.values()):
                 raise ValueError("invalid search parameters")
             return self.search({k: v[0] for k, v in params.items()})

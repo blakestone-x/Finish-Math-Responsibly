@@ -95,6 +95,8 @@
   // Compact labels avoid loading the whole catalog. An explicit guide title
   // takes precedence, and newly added IDs remain navigable.
   const labels = new Map(Object.entries({
+    'mo-172723':'Near-isometries of the cube',
+    'Hadamard.HadamardConjecture':'Hadamard’s conjecture',
     'GoldbachConjecture.goldbach':'Goldbach’s conjecture',
     'TernaryGoldbachConjecture.ternaryGoldbach':'Ternary Goldbach theorem',
     'TwinPrimes.twin_primes':'Twin prime conjecture',

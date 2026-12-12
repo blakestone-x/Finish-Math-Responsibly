@@ -43,6 +43,8 @@ const names = {
   'Erdos508.HadwigerNelsonAtLeastFive':'Plane coloring requires at least five colors',
   'Erdos508.HadwigerNelsonProblem':'Hadwiger–Nelson problem',
   'Erdos969.erdos_969.variants.prime_number_theorem':'Prime number theorem',
+  'mo-172723':'Near-isometries of the cube',
+  'Hadamard.HadamardConjecture':'Hadamard’s conjecture',
   'GoldbachConjecture.goldbach':'Goldbach’s conjecture',
   'TernaryGoldbachConjecture.ternaryGoldbach':'Ternary Goldbach theorem',
   'RamseyNumbers.ramsey_number_five_five':'Ramsey number R(5,5)',
