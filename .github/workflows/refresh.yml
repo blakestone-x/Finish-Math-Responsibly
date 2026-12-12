@@ -1,0 +1,146 @@
+name: Refresh catalog and receipts
+on:
+  schedule:
+    - cron: '27 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'blakestone-x/Finish-Math-Responsibly' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the software and preserve earlier ledger entries
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests
+          node --check dist/app.js
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then
+            git fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$BEFORE"
+            if git cat-file -e "$BEFORE:ledger/events.jsonl" 2>/dev/null; then
+              git show "$BEFORE:ledger/events.jsonl" > "$RUNNER_TEMP/base.jsonl"
+              python3 -I tools/review.py --base "$RUNNER_TEMP/base.jsonl"
+            fi
+          fi
+      - name: Pin the upstream tree and read only registry inputs
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          GIT_CONFIG_NOSYSTEM: '1'
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_LFS_SKIP_SMUDGE: '1'
+        run: |
+          set -euo pipefail
+          git init -q /tmp/upstream
+          cd /tmp/upstream
+          git remote add origin https://github.com/lefttosolve2/open-math-agents.git
+          git config remote.origin.promisor true
+          git config remote.origin.partialclonefilter blob:none
+          git fetch --no-tags --filter=blob:none --depth=1 origin refs/heads/main
+          revision="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          echo "UPSTREAM_REVISION=$revision" >> "$GITHUB_ENV"
+          python3 -I - "$revision" <<'PY'
+          import re, subprocess, sys
+          from pathlib import Path
+
+          revision = sys.argv[1]
+
+          def tree(*args):
+              raw = subprocess.check_output(["git", "ls-tree", "-z", *args])
+              for item in raw.rstrip(b"\0").split(b"\0"):
+                  info, name = item.split(b"\t", 1)
+                  yield info.split()[0], name.decode("utf-8")
+
+          allowed = re.compile(
+              r"data/(?:extra3\.json\.gz|(?:settled_elsewhere/)?[^/]+\.json)"
+              r"|content/(?:community_review|open_review|proposals/[^/]+)\.json"
+          )
+          paths = []
+          for mode, name in tree("-r", revision, "--", "data", "content"):
+              if allowed.fullmatch(name):
+                  if mode != b"100644":
+                      raise SystemExit("Upstream registry input is not a regular data file")
+                  paths.append(name)
+          if not paths:
+              raise SystemExit("No registry data found")
+          subprocess.run(["git", "--literal-pathspecs", "restore", "--source=" + revision,
+                          "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"],
+                         input=("\0".join(paths) + "\0").encode(), check=True)
+
+          proofs = []
+          for mode, name in tree(revision + ":proofs"):
+              if name.endswith(".lean"):
+                  if mode != b"100644" or not name.isprintable():
+                      raise SystemExit("Invalid proof directory entry")
+                  proofs.append(name)
+          if not proofs:
+              raise SystemExit("No proof filenames found")
+          Path("/tmp/proofnames.txt").write_text("\n".join(proofs) + "\n", encoding="utf-8")
+          print(f"Read {len(paths)} files and {len(proofs)} proof filenames at {revision}")
+          PY
+      - name: Rebuild status evidence
+        run: |
+          python3 tools/sync.py --upstream /tmp/upstream --revision "$UPSTREAM_REVISION" \
+            --proofs /tmp/proofnames.txt
+      - name: Recheck every receipt against GitHub
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -I tools/review.py --ids build/ids.txt --online --output dist/reviews.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot
+          if-no-files-found: error
+          retention-days: 1
+          path: |
+            dist/catalog.json.gz
+            dist/manifest.json
+            dist/changes.json
+            dist/reviews.json
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: snapshot
+          path: ${{ runner.temp }}/snapshot
+      - name: Publish just the four generated files
+        run: |
+          set -euo pipefail
+          for name in catalog.json.gz manifest.json changes.json reviews.json; do
+            file="$RUNNER_TEMP/snapshot/$name"
+            test -s "$file" && test -f "$file" && test ! -L "$file" || exit 1
+            install -m 0644 "$file" "dist/$name"
+            git add -- "dist/$name"
+          done
+          if git diff --cached --quiet; then
+            echo "The public snapshot is unchanged."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh public catalog and review evidence'
+          git push origin HEAD:refs/heads/main
