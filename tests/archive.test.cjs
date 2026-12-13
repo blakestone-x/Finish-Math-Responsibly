@@ -51,6 +51,7 @@ function pack(d){
   const active=d.files.filter(row=>row[3][0]>=0).length;
   const meta={schema:1,source:d.source,revision:d.revision,committed:d.commits[0][1],
     size:body.length,sha256:sha(body),counts:{commits:d.commits.length,active,archived:d.files.length-active,folders:0}};
+  if('catalogIdsSha256' in d)meta.catalogIdsSha256=d.catalogIdsSha256;
   if('priorVersions' in d){
     const keys=Object.keys(d.priorVersions).sort((a,b)=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
     meta.priorVersionsSha256=sha(JSON.stringify(d.priorVersions,keys)+'\n');
@@ -123,6 +124,54 @@ test('an unchanged compressed digest cannot conceal a missing or changed history
     const browser=runtime(current,incoming);
     await assert.rejects(browser.latest());
     assert.equal((await browser.load()).meta.priorVersionsSha256,current.meta.priorVersionsSha256);
+  }
+});
+test('catalog pins must be valid and match in both archive parts or be absent from both',()=>{
+  const pin=sha('["id"]\n'),legacy=fixture('ba').meta;
+  assert.equal(data.unpack(legacy,edition('ba')).meta.catalogIdsSha256,undefined);
+  const pinned={...edition('ba'),catalogIdsSha256:pin};
+  const missing=pack(pinned).meta;
+  delete missing.catalogIdsSha256;
+  for(const [meta,body] of [
+    [missing,pinned],
+    [{...legacy,catalogIdsSha256:pin},edition('ba')],
+    [{...missing,catalogIdsSha256:sha('["other"]\n')},pinned]
+  ])assert.throws(()=>data.unpack(meta,body),/Incomplete research archive/);
+  for(const catalogIdsSha256 of [null,'','abc','A'.repeat(64),[pin]]){
+    const body={...edition('ba'),catalogIdsSha256};
+    assert.throws(()=>data.unpack(pack(body).meta,body),/Incomplete research archive/);
+  }
+});
+test('an unchanged compressed digest cannot conceal a missing or changed catalog pin',async()=>{
+  const current=pack({...edition('ba'),catalogIdsSha256:sha('["id"]\n')});
+  for(const pin of [undefined,sha('["other"]\n')]){
+    const incoming={...current,meta:{...current.meta,catalogIdsSha256:pin}};
+    const browser=runtime(current,incoming);
+    const loaded=await browser.load();
+    await assert.rejects(browser.latest(),/Incomplete research archive/);
+    assert.equal(await browser.load(),loaded);
+  }
+});
+test('a catalog can be pinned and relinked at the same math revision but cannot lose its pin',async()=>{
+  const incoming=pack({...edition('ba'),catalogIdsSha256:sha('["id"]\n')});
+  let time=0;
+  const browser=runtime(fixture('ba'),incoming,[],{now:()=>time});
+  const pinned=await browser.latest();
+  assert.equal(pinned.meta.catalogIdsSha256,incoming.meta.catalogIdsSha256);
+  const relinked=edition('ba');
+  relinked.cards[0].related=['new-link'];
+  relinked.catalogIdsSha256=sha('["new-link"]\n');
+  Object.assign(incoming,pack(relinked));
+  time+=60000;
+  const updated=await browser.latest();
+  assert.equal(updated.meta.revision,pinned.meta.revision);
+  assert.equal(updated.meta.catalogIdsSha256,relinked.catalogIdsSha256);
+  assert.equal(updated.related.get('new-link')[0],updated.cards[0]);
+  for(const ids of ['ba','cba']){
+    Object.assign(incoming,fixture(ids));
+    time+=60000;
+    await assert.rejects(browser.latest(),/Incomplete research archive/);
+    assert.equal(await browser.load(),updated);
   }
 });
 test('a new source commit updates the site without redeployment even with the same timestamp', async()=>{

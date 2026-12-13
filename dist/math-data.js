@@ -16,6 +16,7 @@
   function assert(ok) { if(!ok) throw Error('Incomplete research archive'); }
   function metadata(m) {
     assert(m.schema===1 && m.source===source && hex(m.revision) && hash(m.sha256)
+      && (!Object.hasOwn(m,'catalogIdsSha256') || hash(m.catalogIdsSha256))
       && (!Object.hasOwn(m,'priorVersionsSha256') || hash(m.priorVersionsSha256))
       && Number.isSafeInteger(m.size) && m.size>0 && m.size<=24*1024*1024
       && Number.isSafeInteger(m.counts.commits) && m.counts.commits>0);
@@ -43,6 +44,8 @@
   }
   function unpack(m,d) {
     metadata(m);
+    assert(Object.hasOwn(d,'catalogIdsSha256')===Object.hasOwn(m,'catalogIdsSha256') &&
+      d.catalogIdsSha256===m.catalogIdsSha256);
     const {cards, commits}=d;
     const complete=Object.hasOwn(d,'priorVersions');
     assert(complete===Object.hasOwn(m,'priorVersionsSha256'));
@@ -64,7 +67,8 @@
     for(const c of cards){
       assert(!groups.has(c.folder) && (c.folder==='' || validPath(c.folder)) &&
         typeof c.title==='string' && typeof c.summary==='string' &&
-        [...c.related,...c.signals].every(s=>typeof s==='string'));
+        Array.isArray(c.related) && new Set(c.related).size===c.related.length &&
+        c.related.every(validId) && Array.isArray(c.signals) && c.signals.every(s=>typeof s==='string'));
       c.files=[];c.latest=Infinity;
       c.index=norm([c.folder,c.title,c.summary,...c.related,...c.signals].join(' '));
       groups.set(c.folder,c);
@@ -118,18 +122,66 @@
     const sum=await crypto.subtle.digest('SHA-256',bytes);
     return Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
   }
+  const validId=id=>typeof id==='string' && id.length>0 &&
+    !/^[\p{White_Space}\u001c-\u001f]|[\p{White_Space}\u001c-\u001f]$/u.test(id) && !/[\uD800-\uDFFF]/u.test(id);
+  function unicodeOrder(a,b){
+    for(let i=0;i<Math.min(a.length,b.length);i++){
+      const delta=a.codePointAt(i)-b.codePointAt(i);
+      if(delta)return delta;
+    }
+    return a.length-b.length;
+  }
   function priorBytes(prior){
     // Match Python's Unicode code point order. Serializing the whole object
     // with JSON.stringify would also move integer-like filenames to the front.
-    const keys=Object.keys(prior).sort((a,b)=>{
-      for(let i=0;i<Math.min(a.length,b.length);i++){
-        const delta=a.codePointAt(i)-b.codePointAt(i);
-        if(delta)return delta;
-      }
-      return a.length-b.length;
-    });
+    const keys=Object.keys(prior).sort(unicodeOrder);
     const entries=keys.map(k=>JSON.stringify(k)+':'+JSON.stringify(prior[k]));
     return new TextEncoder().encode('{'+entries.join(',')+'}\n');
+  }
+  // Check suggestions against the catalog a local link can open. Only a detail
+  // view with suggested targets needs the compressed catalog.
+  async function readCatalogIds(){
+    const options={credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',
+      redirect:'error',signal:AbortSignal.timeout(28000)};
+    const [manifest,payload]=await Promise.all(['manifest.json','catalog.json.gz'].map(path=>fetch(path,options)));
+    assert(manifest.ok && manifest.status===200 && payload.ok && payload.status===200);
+    const m=await manifest.json(), bytes=await payload.arrayBuffer();
+    assert(m.schema===2 && hex(m.revision) && typeof m.synced==='string' && Number.isFinite(Date.parse(m.synced))
+      && hash(m.sha256) && await digest(bytes)===m.sha256);
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const {columns,rows,meta}=await new Response(stream).json();
+    assert(meta.schema===m.schema && meta.revision===m.revision && meta.synced===m.synced && meta.total===m.total &&
+      Array.isArray(rows) && rows.length>0 && rows.length===m.total && Array.isArray(columns));
+    const key=columns.indexOf('id'), ids=new Set();
+    assert(key>=0 && key===columns.lastIndexOf('id'));
+    for(const row of rows){
+      assert(Array.isArray(row) && validId(row[key]) && !ids.has(row[key]));
+      ids.add(row[key]);
+    }
+    return fingerprint(ids);
+  }
+  async function fingerprint(ids){
+    // Match tools/math_feed.py including the trailing newline.
+    const canonical=JSON.stringify([...ids.keys()].sort(unicodeOrder))+'\n';
+    return {ids,sha256:await digest(new TextEncoder().encode(canonical))};
+  }
+  let catalog;
+  function localCatalog(){
+    if(!catalog)catalog=readCatalogIds().catch(error=>{catalog=null;throw error;});
+    return catalog;
+  }
+  function catalogLinks(meta,related,local,allTargets){
+    if(!local)return {state:'unavailable',ids:[],missing:0};
+    const ids=related.filter(id=>local.ids.has(id));
+    const missing=related.length-ids.length;
+    const state=!Object.hasOwn(meta,'catalogIdsSha256')?'legacy':
+      meta.catalogIdsSha256===local.sha256?'current':'different';
+    // A matching fingerprint promises that *every* suggested target exists.
+    const conflict=state==='current' && (missing || (allTargets &&
+      [...allTargets.keys()].some(id=>!local.ids.has(id))));
+    if(conflict || (state!=='legacy' && !hash(meta.catalogIdsSha256)))
+      return {state:'invalid',ids:[],missing};
+    return {state,ids,missing};
   }
   async function open(base,m){
     const bytes=await fetchPart(base,'.gz',m.sha256);
@@ -142,6 +194,7 @@
   }
   function checkHistory(baseline,incoming){
     const delta=incoming.commits.length-baseline.commits.length;
+    assert(!baseline.meta.catalogIdsSha256 || incoming.meta.catalogIdsSha256);
     assert(delta>=0 && (!baseline.meta.priorVersionsSha256 || incoming.meta.priorVersionsSha256));
     for(const [i,row] of baseline.commits.entries()){
       const next=incoming.commits[i+delta];
@@ -184,6 +237,7 @@
         const previous=adopted||current;
         const meta=await fetchPart(remote,'');
         if(meta.sha256===previous.meta.sha256){
+          assert(meta.catalogIdsSha256===previous.meta.catalogIdsSha256);
           assert(meta.priorVersionsSha256===previous.meta.priorVersionsSha256);
           return adopted||previous;
         }
@@ -195,7 +249,7 @@
     }
     return newer;
   }
-  const api={load,latest,unpack,norm,count,pathURL,validPath,partURL};
+  const api={load,latest,unpack,localCatalog,catalogLinks,fingerprint,norm,count,pathURL,validPath,partURL};
   if(typeof module!=='undefined')module.exports=api;
   else window.FmrArchive=api;
 })();

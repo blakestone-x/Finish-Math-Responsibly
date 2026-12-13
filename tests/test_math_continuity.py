@@ -131,6 +131,19 @@ class MathContinuityTests(unittest.TestCase):
                         del previous["priorVersions"]
                         self.assert_refused(previous, current)
 
+    def test_catalog_pin_can_be_added_but_not_dropped(self):
+        for advanced in (False, True):
+            with self.subTest(advanced=advanced):
+                previous, current = edition(), edition(advanced)
+                legacy_previous, legacy_current = previous.copy(), current.copy()
+                del legacy_previous["catalogIdsSha256"]
+                del legacy_current["catalogIdsSha256"]
+                self.assert_refused(previous, legacy_current)
+                feed.validate(legacy_previous)
+                feed.validate(current)
+                feed.check_continuity(legacy_previous, legacy_current)
+                feed.check_continuity(legacy_previous, current)
+
     def test_cannot_drop_prior_versions(self):
         current = edition(True)
         del current["priorVersions"]

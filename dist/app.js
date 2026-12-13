@@ -388,7 +388,7 @@ function recordPage(r) {
     ${block('Record history',(changes.length?timeline(changes):'<p>No recorded changes since intake.</p>')+`<p>${href(project+'/commits/main/dist/catalog.json.gz','All catalog editions')}</p>`)}
     ${block('Corrections',`<p>Flag missing credit, a mistranslation or a gap in the proof. Earlier versions stay in the record.</p>${href(issue('correction',r),'Request correction','btn')}`)}
     </aside></div>`;
-  FmrMathRelated.problem($('#linkedMath'),r.id);
+  FmrMathRelated.problem($('#linkedMath'),r.id,byId);
   if(r.id==='mo-172723') FmrCube.bind();
   $('#action').onclick=()=>contribute(r);
   $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copied');}catch{showDialog('Permanent link','<p class="hash">'+esc(location.href)+'</p>');}};

@@ -146,9 +146,15 @@ A [pending report](BRIEFS.md#recover-during-research-intake) permits archival re
 
 Run `python3 -m unittest discover -s tests -p test_attestation.py` for synthetic data-only checks. [Claim matching](ATTESTATIONS.md#match-a-recorded-claim) requires the same problem, statement, artifact, submission and current round. Repeat after a challenge and check the replayed status. A successful comparison confers no approval.
 
+## Check archive suggestions
+
+Run `node --test tests/archive*.test.cjs` and `python3 -m unittest discover -s tests -p 'test_math_*.py'`. The [catalog tests](../tests/archive-catalog.test.cjs) compare the bundled IDs with an independent UTF-8 sort. Synthetic cases cover mixed editions, duplicate IDs, damaged gzip data and a contradictory suggestion in another folder.
+
+Open the [Erdős 616 folder](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?folder=Erdos-616-rank-31). Follow the exact problem ID and check the return link under **Related research files**. On a test mirror, block the catalog download and reload the folder. The link should be unavailable while the archive remains navigable. The [view tests](../tests/archive-view.test.cjs) check navigation during validation and the [problem tests](../tests/archive-backlinks.test.cjs) check that late responses cannot restore a removed suggestion.
+
 ## What the checks cover
 
-For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive.test.cjs tests/archive-view.test.cjs`. The poll tests run the workflow’s decision on local Git trees, including a multi-commit push that ends with an unrelated edit. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.
+For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive*.test.cjs`. The poll tests run the workflow’s decision on local Git trees, including a multi-commit push that ends with an unrelated edit. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.
 
 The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.
 

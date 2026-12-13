@@ -48,7 +48,8 @@ class MathPollTests(unittest.TestCase):
             self.assertEqual(poll("schedule", ""), "true")
             self.assertEqual(poll("workflow_dispatch", ""), "false")
             for path in ("tools/math_feed.py", "dist/math-feed.json.gz", "tests/test_math_poll.py",
-                         ".github/workflows/math-feed.yml", "dist/math.js"):
+                         ".github/workflows/math-feed.yml", "dist/math.js", "dist/math-related.js",
+                         "tests/archive-catalog.test.cjs", "tests/archive-backlinks.test.cjs"):
                 with self.subTest(path=path):
                     self.assertEqual(poll("push", push(path)), "false")
             push("ROADMAP.md")

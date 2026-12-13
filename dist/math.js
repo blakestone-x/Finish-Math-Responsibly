@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const {load,latest,norm,pathURL,count,partURL}=window.FmrArchive;
+  const {load,latest,norm,pathURL,count,partURL,localCatalog,catalogLinks}=window.FmrArchive;
   const $=id=>document.getElementById(id);
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const n=v=>Number(v).toLocaleString('en-US');
@@ -56,7 +56,32 @@
   }
   function byline(c){
     if(!c?.related.length)return '';
-    return '<section><h2>Related problems</h2><p>These records share an identifier. Compare the full statements before drawing conclusions.</p><div class="ar-stack">'+c.related.map(id=>a('./#p/'+encodeURIComponent(id),id,'ar-code')).join('')+'</div></section>';
+    return '<section><h2>Related problems</h2><p id="relatedStatus" role="status">Checking problem IDs against the local catalog…</p><div id="relatedLinks" class="ar-stack"></div></section>';
+  }
+  async function showRelated(c){
+    if(!c?.related.length)return;
+    const status=$('relatedStatus');
+    let catalog=null;
+    try{catalog=await localCatalog();}catch{}
+    // Navigation or a new archive edition can replace the sidebar during the check.
+    if(status!==$('relatedStatus'))return;
+    const {state,ids,missing}=catalogLinks(data.meta,c.related,catalog,data.related);
+    const notice={
+      current:'The archive and local catalog use the same set of problem IDs.',
+      different:'This archive used a different set of catalog IDs.',
+      legacy:'This older archive has no record of the full catalog ID set.',
+      unavailable:'The local catalog could not be checked. Problem links are unavailable.',
+      invalid:'The suggestions conflict with the recorded catalog. Problem links are unavailable.'
+    };
+    let message=notice[state];
+    if(missing&&state!=='unavailable')message+=' '+n(missing)+(missing===1?' suggested ID is':' suggested IDs are')+' missing from this catalog.';
+    if(ids.length)message+=' Compare the full statements before drawing conclusions.';
+    status.textContent=message;
+    if(!ids.length)return;
+    $('relatedLinks').innerHTML=ids.map(id=>a('./#p/'+encodeURIComponent(id),id,'ar-code')).join('');
+    if(state==='current'&&c.related.length===1&&ids.length===1&&!missing){
+      $('reviewLinks')?.insertAdjacentHTML('afterbegin',a('submit.html?problem='+encodeURIComponent(ids[0]),'Prepare a review receipt'));
+    }
   }
   function fmtNumber(f){
     if(f.removed)return 'Archived';
@@ -146,7 +171,7 @@
       (f.ext==='pdf'?'Open the manuscript at its exact source revision.':'Inspect this supporting file on GitHub. No program will run here.')+
       '</p><div class="flex">'+fileLink(f,f.ext==='pdf'?'Read PDF on GitHub':'Open file on GitHub','btn primary')+
       (f.ext==='pdf'?'<button id="getPdf">Check PDF digest</button><span role="status" id="pdfStatus"></span>':'')+'</div></div></section>';
-    const review=!pinned&&c?.related.length===1?a('submit.html?problem='+encodeURIComponent(c.related[0]),'Prepare a review receipt'):'';
+    const related=pinned||f.removed?null:c;
     $('work').innerHTML='<div class="ar-trail">'+a('math.html','Research archive')+(c?' / '+a(groupUrl(c.folder),c.folder||'Repository root'):'')+'</div>'+
       '<div class="ar-grid"><div>'+read+
       '<section class="ar-log"><h2>File history</h2><p>Each digest identifies one version of the file. It does not verify the mathematics.</p>'+
@@ -155,7 +180,7 @@
       '<p class="ar-code">'+bytes(f.size)+' · SHA-256</p><code class="ar-hash">'+f.sha256+'</code><div class="ar-stack">'+
       a(github,'Pinned source')+'<button id="copy" class="btn">Copy reference</button><span role="status" id="copied"></span></div></section>'+
       (nearby.length?'<section><h2>Alongside this file</h2><div class="ar-stack">'+nearby.map(x=>a(fileUrl(x.path),short(x.path))).join('')+'</div></section>':'')+
-      (pinned?'':byline(c))+'<section><h2>Review and credit</h2><div class="ar-stack">'+review+
+      byline(related)+'<section><h2>Review and credit</h2><div id="reviewLinks" class="ar-stack">'+
       a(home+'/issues/new?'+new URLSearchParams({template:'correction.yml',source:github,title:'Research archive · '+short(q)}),'Report a correction')+
       a('./#methods','Verification criteria')+'</div></section></aside></div>';
     $('copy').onclick=async()=>{
@@ -187,6 +212,7 @@
       }
     };
     if(isText(f))window.FmrPaper.open($('reader'),{revision:f.rev,path:q,size:f.size,sha256:f.sha256});
+    showRelated(related);
   }
   function listing(p,c) {
     const selected=c?categories.filter(([id])=>!['projects','changes','archived'].includes(id)):categories;
@@ -242,6 +268,7 @@
     refresh(p.page,false);
     const active=$('views').querySelector('[aria-current]');
     if(active)$('views').scrollLeft=Math.max(0,active.offsetLeft-$('views').offsetLeft-14);
+    showRelated(c);
   }
 
   function render(){

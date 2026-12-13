@@ -279,6 +279,9 @@ def check_continuity(previous, current):
             "Source history diverged. Review before rebaselining.")
     require("priorVersions" not in previous or "priorVersions" in current,
             "Missing historical version evidence")
+    # The catalog can change independently of the source revision.
+    require("catalogIdsSha256" not in previous or "catalogIdsSha256" in current,
+            "Missing catalog ID fingerprint")
     remaining = {row[0]: row for row in previous["files"]}
     for row in current["files"]:
         path = row[0]

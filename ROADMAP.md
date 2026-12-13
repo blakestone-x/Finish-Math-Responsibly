@@ -51,7 +51,9 @@ The Updates list opens the cited edit or its immutable source link and identifie
 
 Main pushes now provide a [fallback check](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) during schedule delays. Track source lag separately from catalog compatibility and add independent monitoring for missed runs.
 
-The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. Review suggested links at the statement level, record explicit mismatches and handle mirrors whose bundled catalogs lag the feed. Keep inferred associations separate from credit, verification and status decisions. Check the catalog ID fingerprint in the archive reader, suppress missing targets on a lagging mirror and keep the file history accessible. Track the FMR publication commit separately from the cited math repository commit.
+The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. The [reader checks](docs/QA.md#check-archive-suggestions) now cover lagging mirrors, unavailable catalogs, conflicting suggestions and earlier file versions. Keep inferred associations separate from credit, verification and status decisions.
+
+Next, record a review of the statement in a specific file version against an exact problem formulation. Test a partial result, an explicit mismatch and a correction. A later edit must retain the earlier finding without inheriting its approval. Track the FMR publication commit separately from the cited math repository commit and test recovery when a cached manifest outlives the corresponding feed.
 
 ## Maintaining continuity
 
