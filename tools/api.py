@@ -12,9 +12,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 if __package__:
-    from . import research as registry, review
+    from . import credit, research as registry, review
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import credit
     import research as registry
     import review
 
@@ -46,8 +47,12 @@ def load(folder, ledger=None):
     def read(name):
         return json.loads((folder / name).read_bytes(), object_pairs_hook=review.unique_keys)
 
-    return Index(catalog, read("reviews.json"), read("dossiers.json"), read("research.json"),
-                 ledger_events=review.ledger(ledger) if ledger is not None else None)
+    index = Index(catalog, read("reviews.json"), read("dossiers.json"), read("research.json"),
+                  ledger_events=review.ledger(ledger) if ledger is not None else None)
+    # Standalone briefs use Index directly and do not carry credit decisions.
+    claims = (claim for group in index.claims.values() for claim in group)
+    credit.check(read("credit.json"), index.rows, claims=claims)
+    return index
 
 
 class Index:

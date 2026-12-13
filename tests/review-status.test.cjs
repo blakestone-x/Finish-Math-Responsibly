@@ -7,7 +7,8 @@ const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
 const {steps} = require('../dist/walkthrough.json');
 const files = name => readFileSync(join(__dirname,'../dist',name),'utf8');
-const empty = {claims:[],verified:[]};
+const {register} = require('./credit-fixtures.cjs');
+const empty = {ledger:{claims:[],verified:[]},events:[],credit:register()};
 const ids = new Set([steps[0].event.problem]);
 
 function element(tag) {
@@ -53,7 +54,7 @@ test('a pending challenge warns readers without modifying published decisions',a
     url:'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/'+event.id.slice(4)+'#issuecomment-10'+i}));
   const lines = events.map(e=>JSON.stringify(e,Object.keys(e).sort())+'\n').join('');
   const show = load(async()=>new Response(lines));
-  const snapshot = {claims:[{events:events.slice(0,3)}],verified:[...ids]};
+  const snapshot = {...empty,ledger:{claims:[{events:events.slice(0,3)}],verified:[...ids]}};
   const before = JSON.stringify(snapshot), node = notice();
   await show(node,snapshot,ids);
   assert.match(node.textContent,/1 receipt is missing from this snapshot.*includes a challenge/);
@@ -82,13 +83,18 @@ test('a pending challenge warns readers without modifying published decisions',a
     url:'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/1'};
   for (const scope of [undefined,problem,'another']) {
     const failed = notice();
-    await show(failed,snapshot,all,scope,[request]);
+    await show(failed,{...snapshot,events:[request]},all,scope);
     assert.equal(failed.caution,true);
     assert.match(failed.textContent,/Could not compare/);
     assert.equal(failed.children.length,0);
+    const conflict = notice();
+    await show(conflict,{...snapshot,credit:register(11,103)},all,scope);
+    assert.equal(conflict.caution,true);
+    assert.match(conflict.textContent,/Could not compare/);
+    assert.equal(conflict.children.length,0);
   }
   const newer = notice();
-  await show(newer,{claims:[{events}],verified:[]},ids);
+  await show(newer,{...empty,ledger:{claims:[{events}],verified:[]}},ids);
   assert.match(newer.textContent,/matches this review snapshot/);
 });
 

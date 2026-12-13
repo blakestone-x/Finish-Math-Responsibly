@@ -68,6 +68,7 @@ const catalog = gzipSync(JSON.stringify({
 const assets = new Map([
   ['catalog.json.gz', catalog],
   ['manifest.json', JSON.stringify({revision,total:1,sha256:createHash('sha256').update(catalog).digest('hex')})],
+  ['credit.json', JSON.stringify({schema:1,events:[],records:{},byProblem:{},byContributor:{}})],
   ['reviews.json', JSON.stringify(data.local || {claims:[],verified:[]})]
 ]);
 const requests = [];
@@ -78,13 +79,13 @@ const context = {
   matchMedia:()=>({matches:false}), setTimeout:fn=>fn(),
   fetch:async path=>{
     // Nothing is delegated to the host fetch.
-    if ([remote + 'manifest.json', remote + 'reviews.json'].includes(path)) {
+    if ([remote + 'manifest.json', remote + 'reviews.json', remote + 'credit.json'].includes(path)) {
       if (data.remote) {
         if (data.edit && path.endsWith('reviews.json')) {
           enter({actor:'FixtureUser',notes:'Keep my text',rawReceipt:'Unsaved draft'});
           field('fixed').checked = true;
         }
-        return new Response(path.endsWith('reviews.json') ? JSON.stringify(data.remote) : assets.get('manifest.json'));
+        return new Response(path.endsWith('reviews.json') ? JSON.stringify(data.remote) : assets.get(path.slice(remote.length)));
       }
       return new Response(null, {status:503});
     }

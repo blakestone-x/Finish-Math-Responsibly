@@ -9,12 +9,14 @@ import unittest
 from unittest.mock import patch
 
 if __package__:
+    from .test_credit import contested, decision
     from .test_research import event, registry
     from .test_review import accepted, follow, submit
 else:
+    from test_credit import contested, decision
     from test_research import event, registry
     from test_review import accepted, follow, submit
-from tools import review, review_status
+from tools import credit, review, review_status
 
 
 class ReviewStatusTests(unittest.TestCase):
@@ -28,6 +30,8 @@ class ReviewStatusTests(unittest.TestCase):
         self.ledger.parent.mkdir()
         self.export = self.dist / "reviews.json"
         self.catalog = self.dist / "catalog.json.gz"
+        self.credits = self.dist / "credit.json"
+        self.credits.write_text(review.encode(credit.rebuild([], set())))
         self.research = self.dist / "research.json"
         self.research.write_text(review.encode(registry()))
         self.write_catalog("test", "other")
@@ -74,6 +78,25 @@ class ReviewStatusTests(unittest.TestCase):
         result = self.cli()
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
+
+    def test_credit_vote_conflicting_with_pending_challenge_blocks_reports(self):
+        history = accepted(submit())
+        votes = [dict(e, problem="other") for e in [*contested(), decision(numbers=(13, 14))]]
+        votes[-1]["approvals"][0]["url"] = votes[-1]["approvals"][0]["url"].upper()
+        saved = review.encode(credit.rebuild(votes, {"other"}))
+        self.credits.write_text(saved)
+        self.write(history)
+        self.assertEqual(self.status()["published_verified"], 1)
+        self.assertNotEqual(self.cli("--github-summary", self.credits).returncode, 0)
+        self.assertEqual(self.credits.read_text(), saved)
+        self.write(history, [follow(history[0], "challenge", 3, "Reader")])
+        with self.assertRaisesRegex(ValueError, "reused approval"):
+            self.status("other")
+        destination = self.root / "summary"
+        result = self.cli("--github-summary", destination)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(destination.exists())
 
     def test_empty_and_interleaved_current(self):
         self.write([])

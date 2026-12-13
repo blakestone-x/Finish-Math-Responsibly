@@ -9,12 +9,14 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from tools import api, brief, review
+from tools import credit, api, brief, review
 
 if __package__:
+    from .test_credit import contested, decision
     from .test_research import event
     from .test_review import accepted, submit
 else:
+    from test_credit import contested, decision
     from test_research import event
     from test_review import accepted, submit
 
@@ -47,6 +49,7 @@ class BriefTests(unittest.TestCase):
         proof = accepted(submit(actor_id=1, problem="retired"))
         disproof = accepted(submit(2, actor_id=1, problem="retired", kind="disproof", artifact_sha256="d" * 64))
         files = {"manifest.json": dict(**meta, sha256=sha256(raw).hexdigest()),
+                 "credit.json": credit.rebuild([], set()),
                  "reviews.json": review.replay(proof + disproof),
                  "dossiers.json": {ID: dict(statement="An editorial summary", remaining="Check all cases")},
                  "research.json": dict(schema=1, events=events)}
@@ -170,6 +173,20 @@ class BriefTests(unittest.TestCase):
         path.write_bytes(b'{"verified":["forged"],"verified":[],"claims":[]}')
         with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
             api.load(self.dist)
+
+    def test_api_checks_cross_problem_credit_receipts_before_serving(self):
+        path = self.dist / "credit.json"
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            api.load(self.dist)
+        for number in (112, 12):
+            events = [dict(e, problem=ID) for e in [*contested(), decision(numbers=(5, number))]]
+            path.write_bytes(brief.encode(credit.rebuild(events, {ID})))
+            if number == 112:
+                api.load(self.dist)
+            else:
+                with self.assertRaisesRegex(ValueError, "reused approval"):
+                    api.load(self.dist)
 
     def test_old_collection_remains_checkable_after_refresh(self):
         old = brief.export(*brief.load(self.dist))

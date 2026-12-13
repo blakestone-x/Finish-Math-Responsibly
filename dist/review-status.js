@@ -51,7 +51,7 @@ window.FmrReviewStatus = (() => {
     node.append(links);
   }
 
-  async function show(node, ledger, ids, problem, researchEvents) {
+  async function show(node, snapshot, ids, problem) {
     if (!node) return;
     // Capture the displayed snapshot and element together. A remote catalog
     // update can intentionally leave an older form open while someone types.
@@ -63,7 +63,7 @@ window.FmrReviewStatus = (() => {
       }
       const text = await request;
       if (!node.isConnected) return;
-      const result = FmrContinuity.compareLedger(ledger, text, ids, problem, researchEvents);
+      const result = FmrContinuity.compareLedger(snapshot, text, ids, problem);
       node.classList.toggle('caution', result.pending > 0);
       status.textContent = describe(result);
       linkClaims(node, result.affected);

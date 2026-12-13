@@ -511,7 +511,7 @@ function route(stay=false){
   }else if(['index','saved','content'].includes(kind))renderIndex(params,kind);
   else main.innerHTML=intro('Record not found','This ID may be missing from the current edition. '+href('#index','Search the catalog')+' or '+href(issue('correction'),'report the missing ID')+'.');
   const notice = $('.review-status',main);
-  if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,ledger,byId,kind==='p' ? current?.id : undefined,events);
+  if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,{ledger,events,credit},byId,kind==='p' ? current?.id : undefined);
   else if (notice) $('[role=status]',notice).textContent='Receipt comparison unavailable. Check the public ledger for corrections.';
   document.title=($('h1',main)?.textContent||'Research')+' · Finish Math Responsibly';
   if(!stay){window.scrollTo(0,0);main.focus({preventScroll:true});}
@@ -545,19 +545,24 @@ function accept(snapshot,base){
   ({manifest,ledger,delta}=snapshot);activeBase=base;
   indexData(snapshot.data);
 }
+// The directory displays bundled credits. For receipt checks also reserve
+// any additional approvals published alongside a newer review snapshot.
+let credit;
 async function start(){
   const [local,inventory]=await Promise.all([get('manifest.json'),get('formal-index.json').catch(()=>null),FmrCredit.load()]);
   formalIndex=inventory;
   const [bundle,guide,notes,tour,bridges]=await Promise.all([
     readCatalog('',local),get('dossiers.json'),get('research.json'),get('walkthrough.json'),get('collections.json')
   ]);
-  dossiers=guide;events=notes.events;walk=tour;collections=bridges;
+  dossiers=guide;events=notes.events;walk=tour;collections=bridges;credit=FmrCredit.snapshot;
   accept(bundle,'');
-  FmrContinuity.check(null,{ledger,events},byId);
+  FmrContinuity.check(null,{ledger,events,credit},byId);
   indexActivity();
   route(true);addEventListener('hashchange',()=>route());
   try{
-    const [remote,activity]=await Promise.all([get(baseURL+'manifest.json'),get(baseURL+'research.json')]);
+    const [remote,activity,register]=await Promise.all([
+      get(baseURL+'manifest.json'),get(baseURL+'research.json'),get(baseURL+'credit.json')
+    ]);
     if(remote.schema!==2 || remote.synced<local.synced)throw new Error('Older or incompatible edition');
     const same=remote.sha256===local.sha256;
     if(!same && remote.synced===local.synced)throw new Error('Conflicting editions');
@@ -565,16 +570,17 @@ async function start(){
     const reviews=fresh?fresh.ledger:await get(baseURL+'reviews.json');
     const ids=fresh?new Set(fresh.data.rows.map(row=>row[fresh.data.columns.indexOf('id')])):byId;
     const changed=checkHistory(ledger,events,reviews,activity,ids);
-    FmrContinuity.check({ledger,events},{ledger:reviews,events:activity.events},ids);
+    FmrContinuity.check({ledger,events,credit},{ledger:reviews,events:activity.events,credit:register},ids);
+    const newCredits=register.events.length!==credit.events.length;
     if(fresh){
       formalIndex=await get(baseURL+'formal-index.json').catch(()=>null);
       accept(fresh,baseURL);
     }
     if(same && changed)activeBase=baseURL;
-    ledger=reviews;events=activity.events;
+    ledger=reviews;events=activity.events;credit=register;
     if(fresh || changed)indexActivity();
     syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review and research exports checked separately.';
-    if(fresh || changed){
+    if(fresh || changed || newCredits){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');
       if(!editing&&(!location.hash.startsWith('#demo')||changed))route(true);
       else toast('New public evidence available. Reload after saving your draft.');

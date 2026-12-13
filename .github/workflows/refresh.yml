@@ -34,7 +34,7 @@ jobs:
           for script in dist/*.js; do node --check "$script"; done
           node --test tests/*.test.cjs
           python3 -I tools/research.py --review-ledger ledger/events.jsonl
-          python3 -I tools/credit.py
+          python3 -I tools/credit.py --review-ledger ledger/events.jsonl
           mkdir "$RUNNER_TEMP/before" "$RUNNER_TEMP/previous"
           cp dist/catalog.json.gz dist/manifest.json dist/changes.json "$RUNNER_TEMP/previous/"
           if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$BEFORE" != 0000000000000000000000000000000000000000 ]]; then

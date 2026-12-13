@@ -154,11 +154,15 @@ def check_votes(event, history, excluded, comments, online):
                     "expected agreement on this decision and public reasons")
 
 
-def rebuild(events, ids, online=False):
+def rebuild(events, ids, online=False, *, claims=()):
     """Derive every visible state and index from the event sequence."""
     require(isinstance(events, list), "expected events array")
     today = datetime.now(timezone.utc).date()
-    roots, records, problems, contributors, voters, comments = {}, {}, {}, {}, {}, set()
+    roots, records, problems, contributors, voters = {}, {}, {}, {}, {}
+    # Claims come from review.replay or check_export. A comment ID belongs
+    # to one receipt, even if someone changes the issue number in the URL.
+    comments = {review.RECEIPT.fullmatch(event["url"])[2]
+                for claim in claims for event in claim["events"]}
     for i, event in enumerate(events):
         try:
             validate(event, today)
@@ -213,12 +217,12 @@ def rebuild(events, ids, online=False):
                 byContributor={k: list(v) for k, v in sorted(contributors.items())})
 
 
-def check(data, ids, base=None, online=False):
+def check(data, ids, base=None, online=False, *, claims=()):
     if base is not None:
         old = base["events"]
         require(review.encode(data["events"][:len(old)]) == review.encode(old),
                 "credit history is append-only")
-    expected = rebuild(data["events"], ids, online)
+    expected = rebuild(data["events"], ids, online, claims=claims)
     # Unlike Python equality this distinguishes true from 1 in indexes.
     require(review.encode(data) == review.encode(expected), "stale or invalid credit register")
 
@@ -244,6 +248,8 @@ def main():
     parser.add_argument("--registry", type=Path, default=Path("dist/credit.json"))
     parser.add_argument("--catalog", type=Path, default=Path("dist/catalog.json.gz"))
     parser.add_argument("--base", type=Path, help="trusted earlier credit.json")
+    parser.add_argument("--review-ledger", type=Path,
+                        help="replay reviews offline and reserve every review comment ID")
     parser.add_argument("--online", action="store_true", help="check decision comments on GitHub")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--contributor", help="print histories for an exact credit label")
@@ -260,7 +266,10 @@ def main():
     ids = {row[column] for row in catalog["rows"]}
     data = review.parse(args.registry.read_bytes())
     base = review.parse(args.base.read_bytes()) if args.base else None
-    check(data, ids, base, args.online and not args.append)
+    claims = ()
+    if args.review_ledger is not None:
+        claims = review.replay(review.ledger(args.review_ledger), ids)["claims"]
+    check(data, ids, base, args.online and not args.append, claims=claims)
     if args.append or args.decision:
         event = review.parse((args.append or args.decision).read_bytes())
         if args.sidecar:
@@ -269,7 +278,7 @@ def main():
             print(decision_heading(data, event), end="")
             return
         require(args.online or "approvals" not in event, "use --online to append a decision")
-        data = rebuild([*data["events"], event], ids, args.online)
+        data = rebuild([*data["events"], event], ids, args.online, claims=claims)
         write(args.registry, data)
     if args.contributor is not None or args.problem is not None:
         key = "byContributor" if args.contributor is not None else "byProblem"

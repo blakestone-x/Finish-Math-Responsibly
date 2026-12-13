@@ -188,8 +188,32 @@ window.FmrContinuity = (() => {
     c.updated = e.at;
   }
 
-  function replay(claims, ids, identity) {
-    const seen = new Set(), accepted = new Map(), claimIds = new Set();
+  // A GitHub comment ID identifies one receipt, even under another issue URL.
+  // Reserve all historical decision comments, including withdrawn credits.
+  // Ordinary citations and evidence links are not receipts.
+  function creditComments(credit) {
+    require(credit?.schema === 1 && Array.isArray(credit.events) &&
+      [credit.records,credit.byProblem,credit.byContributor].every(x =>
+        x && typeof x === 'object' && !Array.isArray(x)), 'invalid credit register');
+    const seen = new Set();
+    for (const event of credit.events) {
+      require(event && typeof event === 'object' && !Array.isArray(event), 'invalid credit event');
+      if (!Object.hasOwn(event,'approvals')) continue;
+      require(Array.isArray(event.approvals) && event.approvals.length >= 2, 'invalid credit approvals');
+      let issue;
+      for (const vote of event.approvals) {
+        const match = typeof vote?.url === 'string' && comment.exec(vote.url);
+        require(match && !seen.has(match[2]), 'invalid or reused credit approval');
+        issue ??= match[1];
+        require(issue === match[1], 'credit approvals on different issues');
+        seen.add(match[2]);
+      }
+    }
+    return seen;
+  }
+
+  function replay(claims, ids, identity, credit) {
+    const seen = creditComments(credit), accepted = new Map(), claimIds = new Set();
     const replayed = claims.map(({id, events}) => {
       const first = events[0];
       require(first?.type === 'submit', 'missing initial submission');
@@ -223,11 +247,11 @@ window.FmrContinuity = (() => {
     return {replayed, contested};
   }
 
-  function reviews(before, ledger, ids, identity) {
+  function reviews(before, ledger, ids, identity, credit) {
     const {claims, verified} = ledger;
     require(Array.isArray(claims) && Array.isArray(verified) && before.length <= claims.length, 'missing claims');
     claims.forEach((c,i) => prefix(i < before.length ? before[i].events : [], c.events));
-    const {replayed, contested} = replay(claims, ids, identity);
+    const {replayed, contested} = replay(claims, ids, identity, credit);
     const expected = new Set();
     replayed.forEach((c,i) => {
       require(equal(claims[i], c), 'claim does not match its receipts');
@@ -248,7 +272,7 @@ window.FmrContinuity = (() => {
 
   // The checked summary groups receipts by claim in submission order. Match
   // only the first published lines, then validate the entire ledger privately.
-  function compareLedger(ledger, rawText, ids, problem, researchEvents = []) {
+  function compareLedger({ledger, events:researchEvents, credit}, rawText, ids, problem) {
     const limit = 4 * 1024 * 1024, encoder = new TextEncoder();
     require(typeof rawText === 'string' && rawText.length <= limit &&
       encoder.encode(rawText).length <= limit, 'invalid ledger size');
@@ -281,7 +305,7 @@ window.FmrContinuity = (() => {
     // Include pending actors and excluded accounts in the same identity check
     // as the research history displayed alongside this review snapshot.
     const identity = identities();
-    replay([...groups.values()], ids, identity);
+    replay([...groups.values()], ids, identity, credit);
     research([], researchEvents, ids, identity);
 
     // Only submissions carry a problem ID. Scope counts after full replay so
@@ -348,9 +372,10 @@ window.FmrContinuity = (() => {
 
   function check(previous, next, ids) {
     const identity = identities();
-    reviews(previous == null ? [] : previous.ledger.claims, next.ledger, ids, identity);
+    if (previous != null) prefix(previous.credit.events, next.credit?.events);
+    reviews(previous == null ? [] : previous.ledger.claims, next.ledger, ids, identity, next.credit);
     research(previous == null ? [] : previous.events, next.events, ids, identity);
     return true;
   }
-  return Object.freeze({check, compareLedger});
+  return Object.freeze({check, compareLedger, creditComments});
 })();

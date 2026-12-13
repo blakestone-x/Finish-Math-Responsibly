@@ -10,6 +10,7 @@ The website serves static files. Resolve the following paths against the site ro
 | [manifest.json](../dist/manifest.json) | Source revision, sync time, input coverage and diagnostics |
 | [changes.json](../dist/changes.json) | Catalog changes |
 | [dossiers.json](../dist/dossiers.json) | Selected editorial notes keyed by canonical ID |
+| [credit.json](../dist/credit.json) | Attribution events, decisions and [contributor indexes](CREDIT-REGISTRY.md) |
 | [reviews.json](../dist/reviews.json) | Claim histories and IDs currently verified under the [review procedure](REVIEWS.md) |
 | [research.json](../dist/research.json) | Moderated collaboration events in import order, using the [research schema](../schemas/research.schema.json) |
 
@@ -42,7 +43,7 @@ python3 -I tools/api.py --check --dist dist --ledger ledger/events.jsonl
 python3 -I tools/api.py --host 127.0.0.1 --port 8080 --ledger ledger/events.jsonl
 ```
 
-The first command checks the snapshot without opening a socket. Both commands require the review export to match the complete supplied ledger, including challenges and withdrawals. Use a trusted publication revision. An intake commit may have new receipts awaiting refresh. A mismatch stops startup. Inspect the pending changes before serving.
+The first command checks the snapshot without opening a socket. Include `credit.json` from the same revision in every API distribution. The server rebuilds its indexes and checks credit approvals against the review receipts before serving any record. A missing register or reused comment stops startup. Standalone research briefs omit the register and cannot perform this comparison. Both commands require the review export to match the complete supplied ledger, including challenges and withdrawals. Use a trusted publication revision. An intake commit may have new receipts awaiting refresh. A mismatch stops startup. Inspect the pending changes before serving.
 
 For a standalone distribution, omit `--ledger` to replay the histories embedded in `reviews.json`. The index rejects unknown problem IDs, duplicate JSON keys and review decisions that cannot be reproduced. Embedded histories alone cannot reveal a missing claim or omitted later objection. Both modes are offline. They cannot authenticate authors, establish independence or verify the mathematics.
 

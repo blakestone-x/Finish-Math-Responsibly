@@ -10,7 +10,7 @@
 | [Research](../dist/research.json) | Earlier events remain in order. Each event matches the author's public issue and satisfies the [collaboration rules](API.md). |
 | [Credit](../dist/credit.json) | Earlier events remain in order. Replaying the history reproduces its indexes. Required decisions have distinct, eligible account IDs and public approval comments tied to the same event. |
 
-Before the authentication step, the receipt job replays the full proposed ledger against the base catalog and compares its account bindings with the proposed research registry. This catches a new review that conflicts with unchanged research, and vice versa. A login must point to one account ID and each ID to one login, ignoring case. Participants and declared conflicts count even when they never post a comment. A mismatch requires investigation. Preserve the original receipts.
+Before the authentication step, the receipt job replays the full proposed ledger against the base catalog and compares its account bindings with the proposed research registry. It also checks every proposed and historical credit vote against all review comment IDs, including receipts awaiting export. This catches a new review that conflicts with unchanged research, and vice versa. A login must point to one account ID and each ID to one login, ignoring case. Participants and declared conflicts count even when they never post a comment. A mismatch requires investigation. Preserve the original receipts.
 
 The [offline comparison](QA.md#check-for-pending-receipts) also runs during refresh and recovery. Only the separate online checks establish consistency with public receipts. Stewards still need to assess independence, mathematical validity, attribution and priority.
 

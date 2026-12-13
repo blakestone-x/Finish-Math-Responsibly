@@ -165,6 +165,7 @@
   }
 
   window.FmrCredit = {load, problem, person, directory,
+    get snapshot() { return register; },
     histories: id => histories('byProblem', id),
     names: id => !own(register?.byProblem,id) ? '' : histories('byProblem', id)
       .flatMap(h => h.current?.contributions.map(c => c.name) || []).join(' ')

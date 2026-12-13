@@ -72,7 +72,7 @@ For an uncontested factual error, cite the public correction directly. An object
 
 1. Publish the proposed decision and full evidence for comment. Include the response opportunity, expertise, disclosures and recusals. Prepare the proposed event with the current date in `recorded`. Omit `approvals` for now.
 2. Each eligible reviewer checks the history and proposal, then runs `python3 -I tools/credit.py --decision event.json`. Include the same `--sidecar` option if applicable. A reviewer who agrees posts the exact output followed by one line of their own reasons in a new comment on the project issue. Retain the blank lines. Use a fresh comment for any change.
-3. Set the final registration date and add an `approvals` array. For each decision include the numeric GitHub user ID in `actor_id`, the full issue comment link in `url` and that comment's exact final line in `reasons`. Append with `python3 -I tools/credit.py --append event.json --online`, including the same sidecar if used.
+3. Set the final registration date and add an `approvals` array. For each decision include the numeric GitHub user ID in `actor_id`, the full issue comment link in `url` and that comment's exact final line in `reasons`. Append with `python3 -I tools/credit.py --append event.json --online --review-ledger ledger/events.jsonl`, including the same sidecar if used.
 4. Link the result from the original discussion. For an appeal append another `dispute` and seek new reviewers. Previous decision makers on this history cannot decide it again.
 
 Keep all approvals for a single decision on the same project issue so readers can see the reasons, objections and recusals together. Both offline replay and online publication reject a split set of approvals. A later appeal may use its own issue. Link the two discussions and retain the original votes.
@@ -82,8 +82,13 @@ The approval digest covers the pair of the full prior history and the proposed e
 ## Check a release
 
 ```sh
-python3 -m unittest discover -s tests -p test_credit.py
-python3 -I tools/credit.py --base earlier-credit.json --online
+python3 -m unittest discover -s tests -p 'test_credit*.py'
+python3 -I tools/credit.py --review-ledger ledger/events.jsonl
+python3 -I tools/credit.py --review-ledger ledger/events.jsonl --base earlier-credit.json --online
 ```
+
+Use a separate comment for every approval. With `--review-ledger`, the checker replays every review event offline, including challenges and withdrawn claims. A credit decision cannot reuse any of those GitHub comment IDs, even under a different issue number. Separate comments in the same thread are allowed. Ordinary evidence links may cite the original receipt. This rule does not establish that two people are independent.
+
+Without `--review-ledger`, the command checks the credit register alone. The `--online` flag authenticates credit decisions. Run `python3 -I tools/review.py --online` separately to authenticate review comments.
 
 Use a trusted previous download for `--base`. The old events must be an unchanged prefix, allowing insignificant JSON formatting differences. Without a base, validation can only establish internal consistency. For pull requests, run the base commit's `credit.py` and `review.py` together in an isolated directory against the trusted `--catalog` and candidate `--registry`. The validator rejects altered indexes, forks, duplicate IDs, invalid dates and unsupported roles. It never visits arbitrary evidence URLs. A missing decision comment blocks online validation. Preserve the trusted copy and follow the [recovery guidance](AUTOMATION.md).

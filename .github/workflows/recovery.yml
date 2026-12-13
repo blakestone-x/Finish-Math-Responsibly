@@ -46,7 +46,7 @@ jobs:
           python3 -I tools/review_status.py --github-summary "$GITHUB_STEP_SUMMARY"
           python3 -m unittest discover -s tests -p test_release.py
           python3 -I tools/research.py
-          python3 -I tools/credit.py
+          python3 -I tools/credit.py --review-ledger ledger/events.jsonl
           python3 -I tools/formal.py --check formal/receipt.json
           python3 -I tools/formal_index.py --reuse --check
           python3 -I tools/euler.py --check dist/certificate.json

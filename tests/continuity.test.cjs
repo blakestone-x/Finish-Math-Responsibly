@@ -7,6 +7,7 @@ const {join} = require('node:path');
 const {createHash} = require('node:crypto');
 const {runInNewContext} = require('node:vm');
 const {steps} = require('../dist/walkthrough.json');
+const {register} = require('./credit-fixtures.cjs');
 const window = {};
 runInNewContext(readFileSync(join(__dirname,'../dist/continuity.js'),'utf8'), {window,URL,TextEncoder});
 const {check, compareLedger} = window.FmrContinuity;
@@ -27,9 +28,9 @@ function snapshot(n, changes = {}) {
   const {round,status,approvals,novelty,verified} = steps[n-1];
   const claim = {...initial,author:initial.actor,submitted:events[0].at,updated:events.at(-1).at,
     submission,round,status,approvals:{...approvals},novelty,events};
-  return {ledger:{claims:[claim],verified:verified?[problem]:[]},events:[]};
+  return {ledger:{claims:[claim],verified:verified?[problem]:[]},events:[],credit:register()};
 }
-const empty = () => ({ledger:{claims:[],verified:[]},events:[]});
+const empty = () => ({ledger:{claims:[],verified:[]},events:[],credit:register()});
 function reject(change, n = 3, previous = null) {
   const next = snapshot(n);
   change(next.ledger.claims[0], next);
@@ -279,16 +280,54 @@ function jsonl(events) {
   }).join('');
 }
 
+test('credit decisions and all published or pending review receipts share one comment ID space', () => {
+  const catalog = new Set([problem,'other','unrelated']);
+  const current = snapshot(5), receipts = current.ledger.claims[0].events, raw = jsonl(receipts);
+  for (const receipt of receipts) {
+    const id = receipt.url.split('#issuecomment-')[1];
+    const credit = register(11,12,id);
+    credit.events[2].approvals[2].url = credit.events[2].approvals[2].url.toUpperCase();
+    const saved = structuredClone(credit);
+    assert.throws(() => check(null,{...current,credit},catalog), /duplicate receipt/);
+    assert.throws(() => check(current,{...current,credit},catalog), /duplicate receipt/);
+    assert.throws(() => check({...empty(),credit},{...current,credit},catalog), /duplicate receipt/);
+    for (const published of [empty(),current]) for (const scope of [undefined,problem,'unrelated']) {
+      assert.throws(() => compareLedger({...published,credit},raw,catalog,scope), /duplicate receipt/);
+    }
+    assert.deepEqual(credit,saved);
+  }
+  // Evidence may cite a receipt. A distinct comment on the same issue is also fine.
+  const credit = register(11,12);
+  credit.events[0].evidence = receipts[0].url;
+  for (const vote of credit.events[2].approvals) vote.url = vote.url.replace('/7#','/'+receipts[0].id.slice(4)+'#');
+  assert.equal(check(null,{...current,credit},catalog),true);
+  assert.deepEqual({...compareLedger({...empty(),credit},raw,catalog)}, {published:0,pending:5,challenges:1});
+});
+
+test('require complete credit inputs and reject invalid or rewritten decision URLs', () => {
+  const prior = {...empty(),credit:register(11,12)};
+  const badLink = register(11,12);
+  badLink.events[2].approvals[0].url += '?query';
+  const split = register(11,12);
+  split.events[2].approvals[0].url = base+'8#issuecomment-11';
+  for (const credit of [null,undefined,{}, {...register(),events:null},register(11,11),badLink,split]) {
+    assert.throws(()=>check(null,{...empty(),credit},ids), /credit/);
+    assert.throws(()=>compareLedger({...empty(),credit},'',ids), /credit/);
+  }
+  for (const credit of [register(),register(11,13)])
+    assert.throws(()=>check(prior,{...empty(),credit},ids), /history was removed or altered/);
+});
+
 test('ledger comparison counts unpublished challenges without exposing or changing decisions', () => {
   const all = snapshot(5).ledger.claims[0].events;
   for (const [n, total, challenges] of [[0,0,0],[0,3,0],[3,3,0],[3,4,1],[3,5,1],[4,5,0]]) {
-    const {ledger} = n ? snapshot(n) : empty();
+    const published = n ? snapshot(n) : empty(), {ledger} = published;
     const saved = structuredClone(ledger);
     const raw = jsonl(all.slice(0,total));
     const expected = {published:n, pending:total-n, challenges};
-    assert.deepEqual({...compareLedger(ledger,raw,ids)}, expected);
+    assert.deepEqual({...compareLedger(published,raw,ids)}, expected);
     const affected = total > n ? [{id:all[0].id,pending:total-n,challenges}] : [];
-    assert.deepEqual(structuredClone(compareLedger(ledger,raw,ids,problem)), {...expected,affected});
+    assert.deepEqual(structuredClone(compareLedger(published,raw,ids,problem)), {...expected,affected});
     assert.deepEqual(ledger, saved);
     assert.deepEqual(ids, new Set([problem]));
   }
@@ -307,8 +346,8 @@ test('problem counts follow submissions across interleaved receipts and list onl
   const unchanged = claim(4,'FMR-103').events, added = claim(1,'FMR-104').events[0];
   const prefix = [a[0],b[0],c[0],...unchanged,a[1],a[2]];
   const raw = jsonl([...prefix,added,c[1],b[1],c[2],a[3],b[2],a[4],b[3]]);
-  const compare = id => structuredClone(compareLedger(published.ledger,raw,catalog,id));
-  assert.deepEqual({...compareLedger(published.ledger,raw,catalog)}, {published:9,pending:8,challenges:2});
+  const compare = id => structuredClone(compareLedger(published,raw,catalog,id));
+  assert.deepEqual({...compareLedger(published,raw,catalog)}, {published:9,pending:8,challenges:2});
   assert.deepEqual(compare(problem), {published:8,pending:5,challenges:1,affected:[
     {id:a[0].id,pending:2,challenges:1},
     {id:'FMR-102',pending:2,challenges:0},
@@ -318,23 +357,23 @@ test('problem counts follow submissions across interleaved receipts and list onl
     {id:'FMR-101',pending:3,challenges:1}
   ]});
   assert.deepEqual(compare(unused), {published:0,pending:0,challenges:0,affected:[]});
-  assert.deepEqual(structuredClone(compareLedger(published.ledger,jsonl(prefix),catalog,problem)),
+  assert.deepEqual(structuredClone(compareLedger(published,jsonl(prefix),catalog,problem)),
     {published:8,pending:0,challenges:0,affected:[]});
   assert.deepEqual(published,saved);
 });
 
 test('scoping requires an exact known problem and cannot hide unrelated prefix or replay errors', () => {
   const other = 'other', catalog = new Set([problem,other]);
-  const {ledger} = snapshot(1);
+  const published = snapshot(1), {ledger} = published;
   const [submit,review] = snapshot(2,{id:'FMR-101',problem:other}).ledger.claims[0].events;
   const events = ledger.claims[0].events;
-  const compare = (tail,id=problem) => compareLedger(ledger,jsonl([...events,...tail]),catalog,id);
+  const compare = (tail,id=problem) => compareLedger(published,jsonl([...events,...tail]),catalog,id);
   for (const id of [null,false,0,{},'',problem.toUpperCase(),problem+' '])
     assert.throws(() => compare([submit],id), /unknown problem/);
   assert.throws(() => compare([submit,{...review,round:2}]), /wrong submission/);
   assert.throws(() => compare([submit,{...review,actor_id:events[0].actor_id}]), /inconsistent account/);
-  assert.throws(() => compareLedger(ledger,jsonl(events)+'{\n',catalog,other), /malformed ledger/);
-  assert.throws(() => compareLedger(ledger,jsonl([{...events[0],title:'Changed'}]),catalog,other), /prefix/);
+  assert.throws(() => compareLedger(published,jsonl(events)+'{\n',catalog,other), /malformed ledger/);
+  assert.throws(() => compareLedger(published,jsonl([{...events[0],title:'Changed'}]),catalog,other), /prefix/);
 });
 
 test('the prefix preserves submission order and per-claim histories across interleaved events', () => {
@@ -343,7 +382,7 @@ test('the prefix preserves submission order and per-claim histories across inter
   assert.equal(check(null, published, ids), true);
   const a = snapshot(4).ledger.claims[0].events;
   const b = snapshot(4,{id:'FMR-101'}).ledger.claims[0].events;
-  const compare = events => compareLedger(published.ledger, jsonl(events), ids);
+  const compare = events => compareLedger(published, jsonl(events), ids);
   assert.deepEqual({...compare([a[0],b[0],b[1],a[1],a[2],b[2],a[3],b[3]])},
     {published:5,pending:3,challenges:2});
   for (const changed of [
@@ -356,7 +395,7 @@ test('the prefix preserves submission order and per-claim histories across inter
 });
 
 test('the entire unpublished tail must replay consistently with published receipts', () => {
-  const {ledger} = snapshot(3), saved = structuredClone(ledger);
+  const published = snapshot(3), {ledger} = published, saved = structuredClone(ledger);
   const events = ledger.claims[0].events;
   const challenge = snapshot(4).ledger.claims[0].events[3];
   for (const tail of [
@@ -364,12 +403,12 @@ test('the entire unpublished tail must replay consistently with published receip
     {...challenge,actor_id:events[0].actor_id}, {...challenge,url:events[0].url},
     {...challenge,type:'reopen'}, events[0], snapshot(1,{id:'FMR-101',problem:'unknown'}).ledger.claims[0].events[0],
     otherSubmission('SomeoneElse',events[1].actor_id).events[0]
-  ]) assert.throws(() => compareLedger(ledger, jsonl([...events,tail]), ids));
+  ]) assert.throws(() => compareLedger(published, jsonl([...events,tail]), ids));
   assert.deepEqual(ledger, saved);
 });
 
 test('pending actors and exclusions must agree with research before scoping by problem', () => {
-  const {ledger} = empty(), catalog = new Set([problem,'research','unrelated']);
+  const {ledger,credit} = empty(), catalog = new Set([problem,'research','unrelated']);
   const receipts = team(4).ledger.claims[0].events, raw = jsonl(receipts);
   const request = {problem:'research',kind:'request',role:'editor',summary:'Check the reference for this lemma',
     evidence:'',actor:'Writer',actor_id:99,url:base+'1',parent:'',at:'2020-01-01T00:00:00Z'};
@@ -378,38 +417,38 @@ test('pending actors and exclusions must agree with research before scoping by p
     const offer = {...request,kind:'offer',summary:'I can check the text against the original source',
       actor:name.toUpperCase(),actor_id:id,parent:request.url,url:base+'2'};
     const events = [request,offer], saved = structuredClone(events);
-    assert.equal(check(null,{ledger,events},catalog),true);
-    assert.deepEqual({...compareLedger(ledger,raw,catalog,undefined,events)}, {published:0,pending:4,challenges:1});
+    assert.equal(check(null,{ledger,credit,events},catalog),true);
+    assert.deepEqual({...compareLedger({ledger,credit,events},raw,catalog)}, {published:0,pending:4,challenges:1});
     assert.deepEqual(events,saved);
     for (const conflict of [{...offer,actor_id:88},{...offer,actor:'AnotherLogin'}]) {
       const notes = [request,conflict];
-      assert.equal(check(null,{ledger,events:notes},catalog),true);
+      assert.equal(check(null,{ledger,credit,events:notes},catalog),true);
       for (const scope of [undefined,problem,'unrelated'])
-        assert.throws(() => compareLedger(ledger,raw,catalog,scope,notes), /inconsistent account/);
+        assert.throws(() => compareLedger({ledger,credit,events:notes},raw,catalog,scope), /inconsistent account/);
     }
   }
-  assert.throws(() => compareLedger(ledger,raw,catalog,'unrelated',[{...request,summary:''}]), /invalid summary/);
+  assert.throws(() => compareLedger({ledger,credit,events:[{...request,summary:''}]},raw,catalog,'unrelated'), /invalid summary/);
 });
 
 test('a new submission may use Unicode and lexically sorted numeric login names', () => {
   const claim = snapshot(1,{id:'FMR-101',title:'∀ x ∈ ℕ · 𝕂',conflicts:['2','10']}).ledger.claims[0];
   claim.events[0].excluded_ids = {'2':52,'10':51};
-  const {ledger} = snapshot(1);
+  const published = snapshot(1), {ledger} = published;
   const raw = jsonl([...ledger.claims[0].events,...claim.events]);
   assert.match(raw, /"excluded_ids":\{"10":51,"2":52\}/);
-  assert.deepEqual({...compareLedger(ledger,raw,ids)}, {published:1,pending:1,challenges:0});
+  assert.deepEqual({...compareLedger(published,raw,ids)}, {published:1,pending:1,challenges:0});
 });
 
 test('raw JSONL must be bounded, newline-terminated and canonical even inside exclusion maps', () => {
-  const {ledger} = empty();
+  const published = empty();
   const raw = jsonl(team(1).ledger.claims[0].events);
-  assert.deepEqual({...compareLedger(ledger,raw,ids)}, {published:0,pending:1,challenges:0});
+  assert.deepEqual({...compareLedger(published,raw,ids)}, {published:0,pending:1,challenges:0});
   for (const bad of [
     null, 'null\n', '[]\n', '{\n', raw.trimEnd(), raw+'\n', ' '+raw,
     raw.replace('"round":1','"round":1.0'),
     raw.replace('"round":1','"round":2,"round":1'),
     raw.replace('"adviser":52','"adviser":61,"adviser":52')
-  ]) assert.throws(() => compareLedger(ledger,bad,ids));
-  assert.throws(() => compareLedger(ledger,'𝕂'.repeat(1024*1024+1),ids), /ledger size/);
-  assert.throws(() => compareLedger(ledger,'x'.repeat(512*1024+1)+'\n',ids), /oversized ledger line/);
+  ]) assert.throws(() => compareLedger(published,bad,ids));
+  assert.throws(() => compareLedger(published,'𝕂'.repeat(1024*1024+1),ids), /ledger size/);
+  assert.throws(() => compareLedger(published,'x'.repeat(512*1024+1)+'\n',ids), /oversized ledger line/);
 });

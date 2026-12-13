@@ -225,9 +225,10 @@ const receipts = (() => {
     return {version: 1, problem, artifact_sha256, contributions};
   }
 
-  function recordCommand(url, id) {
+  function recordCommand(url, id, creditComments) {
     const match = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/([1-9]\d*)#issuecomment-([1-9]\d*)$/i.exec(url);
     requireField(match && id === 'FMR-' + match[1], 'Use the exact comment permalink from the original claim issue.');
+    requireField(!creditComments?.has(match[2]), 'This comment already records a credit approval. Use a fresh comment.');
     const normalized = issue(id) + '#issuecomment-' + match[2];
     return "python3 tools/review.py --record '" + normalized +
       "' >> ledger/events.jsonl &&\npython3 tools/review.py";
@@ -295,7 +296,7 @@ if (typeof document !== 'undefined') {
     try { localStorage.setItem('fmr-theme', JSON.stringify(mode)); } catch { /* tab only */ }
   };
 
-  let catalog, selected, output, version = 0, bindingRequest = 0;
+  let catalog, creditComments, selected, output, version = 0, bindingRequest = 0;
   const claims = new Map();
   const validity = new Map();
   function invalidate() {
@@ -509,7 +510,9 @@ if (typeof document !== 'undefined') {
       if (!response.ok) throw new Error('Unavailable snapshot');
       return binary ? response.arrayBuffer() : response.json();
     }
-    const [manifest, ledger] = await Promise.all([load('manifest.json'), load('reviews.json')]);
+    const [manifest, ledger, credit] = await Promise.all([
+      load('manifest.json'), load('reviews.json'), load('credit.json')
+    ]);
     const same = local && manifest.sha256 === local.manifest.sha256;
     if (local) requireField(same || manifest.synced > local.manifest.synced, 'Older remote catalog.');
     let items;
@@ -529,9 +532,8 @@ if (typeof document !== 'undefined') {
       for (const row of rows) items.set(row[id], {title: row[title], source: row[source], archived: row[archived]});
       requireField(items.size === rows.length, 'Inconsistent IDs.');
     }
-    // The editor consumes only review history. Replay both editions before
-    // exposing any claim to the selection or draft handlers.
-    const history = {ledger, events: []};
+    // Check review receipts against all credit approvals before exposing a claim.
+    const history = {ledger, events: [], credit};
     window.FmrContinuity.check(local?.history ?? null, history, items);
     const published = new Map();
     for (const claim of ledger.claims) {
@@ -564,6 +566,7 @@ if (typeof document !== 'undefined') {
         edition = await readEdition(base, AbortSignal.timeout(6000), local);
       } catch { /* Keep the complete bundled edition on any remote failure. */ }
       const {manifest, items, published} = edition;
+      creditComments = window.FmrContinuity.creditComments(edition.history.credit);
       catalog = items;
       write('edition', edition === local ?
         'Using bundled records. Public updates could not be confirmed. Check the latest claim and round on GitHub.' :
@@ -755,7 +758,7 @@ if (typeof document !== 'undefined') {
       return;
     }
     try {
-      write('commands', recordCommand(read('permalink'), output.id));
+      write('commands', recordCommand(read('permalink'), output.id, creditComments));
       $('record').hidden = false;
       write('linkHint', 'Issue number matched. The recorder will fetch and authenticate the comment.');
     } catch (error) { write('linkHint', error.message); }

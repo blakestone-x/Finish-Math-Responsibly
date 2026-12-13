@@ -68,6 +68,18 @@ The first command compares the distribution to the complete ledger. A newly appe
 
 Synthetic cases include an omitted challenge, conflicting reviewers, interleaved submissions, forged verification flags and a modified brief with a recomputed digest. These checks detect inconsistencies. A fabricated but internally consistent history still needs independent source authentication.
 
+## Check credit and review receipts together
+
+Run from a trusted checkout before publishing a credit decision or restoring an edition.
+
+```sh
+python3 -I tools/credit.py --review-ledger ledger/events.jsonl
+python3 -m unittest discover -s tests -p 'test_credit*.py'
+python3 -m unittest discover -s tests -p 'test_brief.py'
+```
+
+The [synthetic histories](../tests/test_credit_receipts.py) reuse a comment across two problems and test a late challenge against an earlier vote. Both must fail. Two different comments in one thread must pass the uniqueness check. Test even superseded decisions and keep all original records when investigating an overlap. A clean offline check cannot tell who posted a comment or whether it was edited.
+
 ## Check for pending receipts
 
 Run these commands from the same trusted checkout.
@@ -83,7 +95,7 @@ node --test tests/continuity.test.cjs tests/review-status.test.cjs
 
 The first command checks research against every review receipt, including later reviewers, collaborators and declared conflicts. The isolated tests use copies of the two validators and synthetic histories. For a proposed change, pass the candidate paths with `--registry` and `--review-ledger`, and the trusted earlier research registry with `--base`. Check the earlier review ledger separately with `review.py --base`. The research command always replays reviews offline, even when asked to authenticate research issues online.
 
-The status command requires `research.json` alongside `reviews.json` and `catalog.json.gz`. It compares the exported claims with the first matching number of events in the ledger, preserving submission order and per-claim order even when reviews interleave. It then replays the entire ledger against the catalog. A shorter ledger, divergent prefix or invalid later event fails the check.
+The status command requires `credit.json` and `research.json` alongside `reviews.json` and `catalog.json.gz`. It compares the exported claims with the first matching number of events in the ledger, preserving submission order and per-claim order even when reviews interleave. It then replays the entire ledger against the catalog. A shorter ledger, divergent prefix or invalid later event fails the check.
 
 - `current` means the two local files agree. Both can be stale.
 - `pending` means more receipts have been recorded. Check `pending_events`, `pending_claims` and `pending_challenges`. The last count includes challenges even if a response followed.
