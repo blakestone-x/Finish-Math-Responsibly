@@ -6,17 +6,29 @@ from unittest.mock import patch
 
 from tools import api
 
+if __package__:
+    from .test_research import event, registry
+else:
+    from test_research import event, registry
 
-def fixture():
+
+def research_events():
+    request = event(1, problem="A.x", kind="request", summary="Please check the lemma on simple groups")
+    close = event(2, problem="A.x", kind="close", parent=request["url"],
+                  summary="The original source resolved the question")
+    return request, close
+
+
+def fixture(events=None):
     row = dict(id="A.x", title="Example", source="Test", status="open", fields=["Algebra"],
-               authors=["Author"], url="https://example.org", evidence=[], references=[],
+               authors=["Scholar"], url="https://example.org", evidence=[], references=[],
                formal=None, proof=None, parent="")
     catalog = dict(meta=dict(revision="abc"), columns=list(row),
                    rows=[list(row.values()), list(dict(row, id="B", parent="A.x").values())])
-    events = [dict(problem="A.x", kind="request", summary="Resolve lemma", url="test"),
-              dict(problem="A.x", kind="close", summary="Resolved", parent="test")]
+    if events is None:
+        events = research_events()
     return api.Index(catalog, dict(verified=[], claims=[]), {"A.x":dict(statement="All groups")},
-                     {"events":events})
+                     registry(*events))
 
 
 class ApiTests(unittest.TestCase):
@@ -33,6 +45,36 @@ class ApiTests(unittest.TestCase):
         self.assertIn(path.replace("A.x", "{id}"), query("/openapi.json")["paths"])
         with self.assertRaises(KeyError):
             query(path.lower())
+
+    def test_research_amendments_must_belong_to_the_request_author(self):
+        request, close = research_events()
+        for kind in ("update", "close"):
+            other = dict(close, kind=kind, actor="Helper", actor_id=2)
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "only author"):
+                fixture([request, other])
+
+    def test_research_validation_covers_the_entire_catalog(self):
+        request, close = research_events()
+        for invalid in (dict(close, problem="B"), dict(close, actor_id=True),
+                        event(3, problem="missing"), event(1, problem="B")):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                fixture([request, invalid])
+
+    def test_request_updates_preserve_original_receipts_and_search(self):
+        request, close = research_events()
+        update = event(3, problem="A.x", kind="update", parent=request["url"],
+                       summary="Correction to the hypothesis on subgroups")
+        path = "/v1/problems/A.x/assignment"
+        events = [request, update]
+        assignment = fixture(events).query(path)
+        self.assertEqual(assignment["requests"], [request])
+        self.assertEqual(assignment["activity"], events)
+        events.append(close)
+        index = fixture(events)
+        self.assertEqual(index.query(path)["requests"], [])
+        self.assertEqual(index.query(path)["activity"], events)
+        self.assertEqual(index.query("/v1/problems?q=@author+correction")["total"], 1)
+        self.assertEqual(index.query("/v1/problems?q=correction+subgroups")["total"], 1)
 
     def test_conflict_filter(self):
         index = fixture()

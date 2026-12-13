@@ -66,7 +66,7 @@ All data routes support GET and HEAD. Encode each path ID as one URL component. 
 | `/activity` | All research events for the ID, including closed work |
 | `/assignment` | Non-exclusive brief with statement when available, open requests, evidence, history, next steps and submission URLs. Reading it never reserves a problem. |
 
-Search uses case-insensitive substring matching. All whitespace-separated `q` terms must occur across ID, title, authors, source, fields, dossier or research summaries. Up to 12 terms are allowed. Filter by exact case-insensitive `field`, `source` and `status`. Set `limit` from 1 to 100 (default 25) and `offset` from 0. Each parameter may occur once and contain up to 200 characters. The request target is limited to 2048 characters. Check `archived` before taking up a problem from schema 2.
+Search uses case-insensitive substring matching. All whitespace-separated `q` terms must occur across ID, title, authors, source, fields, dossier, research summaries or contributor logins. Up to 12 terms are allowed. Filter by exact case-insensitive `field`, `source` and `status`. Set `limit` from 1 to 100 (default 25) and `offset` from 0. Each parameter may occur once and contain up to 200 characters. The request target is limited to 2048 characters. Check `archived` before taking up a problem from schema 2.
 
 Use `conflicts=true` to list active records with conflicting signals across all statuses. Use `conflicts=false` for active records with no recorded conflict. Either filter excludes archives and records without conflict data, including schema 1. Omit the filter to include them. A flag alone need not indicate conflicting assessments.
 
@@ -81,6 +81,8 @@ For `mo-172723`, the example edition records both `flagged` and `checked`. Follo
 ### Limits and errors
 
 Invalid queries return 400, unknown routes or IDs 404, and attempted POST, PUT, PATCH or DELETE writes 405. GET and HEAD share 60 requests per rolling minute per peer IP. On 429 wait 60 seconds. The single-process reference server defaults to loopback and allows cross-origin reads. For public hosting put TLS, connection limits and per-client throttling at a reverse proxy. Behind a proxy the built-in limiter sees the proxy's IP. Prefer a bulk snapshot to paging through the entire corpus.
+
+Before serving a snapshot, the API checks research events against the catalog and the identities in the replayed review export. An amendment requires the original account and a live parent on the same problem. A close removes a request from `requests` while keeping every event in `activity`. The live registry can be newer than the [frozen briefs](BRIEFS.md#recover-during-research-intake).
 
 ## Record collaboration
 

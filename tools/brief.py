@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import gzip
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -10,10 +11,11 @@ import sys
 from urllib.parse import quote
 
 if __package__:
-    from . import api, review, sync
+    from . import api, research, review, sync
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import api
+    import research
     import review
     import sync
 
@@ -38,9 +40,16 @@ def parse(raw):
     return json.loads(raw, object_pairs_hook=sync.unique_keys)
 
 
+def inputs(folder):
+    return {name: (folder / name).read_bytes() for name in INPUTS}
+
+
 def load(folder):
+    return from_inputs(inputs(folder))
+
+
+def from_inputs(raw):
     # Hash exactly the bytes parsed, including each independently updated side file.
-    raw = {name: (folder / name).read_bytes() for name in INPUTS}
     hashes = {name: sync.sha(data) for name, data in raw.items()}
     manifest = parse(raw["manifest.json"])
     require(hashes["catalog.json.gz"] == manifest["sha256"], "catalog SHA-256 mismatch")
@@ -140,7 +149,7 @@ def check(document):
             and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", snapshot["synced"])
             and set(hashes) == set(INPUTS) and all(HASH.fullmatch(h) for h in hashes.values()),
             "invalid snapshot metadata")
-    claims, verified = [], []
+    claims, verified, events = [], [], []
     for pid, item in items.items():
         b = item["brief"]
         require(set(item) == {"brief", "sha256"} and sync.sha(encode(b)) == item["sha256"],
@@ -166,6 +175,13 @@ def check(document):
         if "verificationStatus" in evidence:
             expected_status = "verified_here" if evidence["verified"] else "no_current_verification"
             require(evidence["verificationStatus"] == expected_status, f"wrong review status for {pid}")
+        activity = b["activity"]
+        require(isinstance(activity, list) and all(
+            isinstance(e, dict) and e.get("problem") == pid for e in activity),
+            f"invalid activity for {pid}")
+        events.extend(activity)
+        require(encode(b["requests"]) == encode(research.open_requests(activity)),
+                f"wrong open requests for {pid}")
         claims.extend(evidence["claims"])
         if evidence["verified"]:
             verified.append(pid)
@@ -178,7 +194,54 @@ def check(document):
     # A digest alone does not show whether the supplied decisions follow from
     # the receipts. Replay the entire collection to catch reused identities.
     review.check_export(dict(claims=claims, verified=sorted(verified)), items.keys())
+    research.check(dict(schema=1, events=events), items.keys(), claims=claims)
     return len(items)
+
+
+def research_prefix(raw, events, expected):
+    """Reconstruct only a strictly shorter history in a known writer format."""
+    if sync.sha(raw) == expected:
+        return raw, len(events)
+    # The initial register shipped compact. --record rewrites with indent=2.
+    if events:
+        for empty in (b'{"schema":1,"events":[]}\n', b'{\n  "schema": 1,\n  "events": []\n}\n'):
+            if sync.sha(empty) == expected:
+                return empty, 0
+
+    # Hash each event once. Only materialize a prior register on a match.
+    digest = sha256(b'{\n  "schema": 1,\n  "events": [')
+    for count, event in enumerate(events[:-1], 1):
+        text = json.dumps(event, indent=2, ensure_ascii=False)
+        digest.update(b'\n    ' + text.replace('\n', '\n    ').encode('utf-8'))
+        candidate = digest.copy()
+        candidate.update(b'\n  ]\n}\n')
+        if candidate.hexdigest() == expected:
+            prior = dict(schema=1, events=events[:count])
+            return (json.dumps(prior, indent=2, ensure_ascii=False) + '\n').encode(), count
+        digest.update(b',')
+    raise ValueError("research digest does not match the registry or a supported earlier prefix")
+
+
+def recover(path, folder):
+    """Replay a complete frozen collection before a pending research refresh."""
+    frozen = path.read_bytes()
+    document = parse(frozen)
+    require("assignments" in document, "recovery requires a complete collection")
+    count = check(document)
+    raw = inputs(folder)
+    registry = parse(raw["research.json"])
+    events = registry["events"]
+    require(isinstance(events, list), "invalid research registry")
+    expected = document["snapshot"]["sha256"]["research.json"]
+    raw["research.json"], published = research_prefix(raw["research.json"], events, expected)
+    index, snapshot = from_inputs(raw)
+    # Check every event, including uncurated IDs and the entire pending suffix.
+    research.check(registry, index.rows.keys(), claims=(c for group in index.claims.values() for c in group))
+    require(frozen == encode(export(index, snapshot)) + b"\n",
+            "briefs differ from the recovered snapshot")
+    pending = len(events) - published
+    return dict(state="pending" if pending else "current", briefs=count,
+                published_events=published, pending_events=pending)
 
 
 def verify(path, folder=None):
@@ -199,9 +262,15 @@ def main():
     mode.add_argument("id", nargs="?", help="exact case-sensitive ID, including archived IDs")
     mode.add_argument("--dossiers", action="store_true", help="export all curated dossiers")
     mode.add_argument("--check", type=Path, help="verify a single brief or a curated collection")
+    mode.add_argument("--recover", type=Path, help="replay a collection allowing pending research intake")
     parser.add_argument("--dist", type=Path, help="read this snapshot, or also replay it with --check")
     parser.add_argument("--output", "-o", type=Path, help="write JSON here instead of stdout")
     args = parser.parse_args()
+    if args.recover:
+        if args.output or not args.dist:
+            parser.error("--recover requires --dist and does not write output")
+        print(encode(recover(args.recover, args.dist)).decode())
+        return
     if args.check:
         if args.output:
             parser.error("--check does not write output")

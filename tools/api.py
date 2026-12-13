@@ -12,9 +12,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 if __package__:
-    from . import review
+    from . import research as registry, review
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import research as registry
     import review
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,6 +56,11 @@ class Index:
         self.dossiers = dossiers
         self.rows, self.text = {}, {}
         self.claims, self.events, self.children = (defaultdict(list) for _ in range(3))
+        # Check the whole registry before indexing or deriving request status.
+        key = catalog["columns"].index("id")
+        ids = {row[key] for row in catalog["rows"]}
+        checked = review.check_export(reviews, ids, ledger_events)
+        registry.check(research, ids, claims=checked["claims"])
         for event in research["events"]:
             self.events[event["problem"]].append(event)
         for values in catalog["rows"]:
@@ -68,10 +74,9 @@ class Index:
                 self.children[row["parent"]].append(pid)
             self.text[pid] = " ".join(str(x) for x in (
                 pid, row["title"], row["source"], *row["fields"], *row["authors"],
-                dossiers.get(pid, {}), *[e["summary"] for e in self.events.get(pid, [])]
+                dossiers.get(pid, {}), *["@" + e["actor"] + " " + e["summary"] for e in self.events.get(pid, [])]
             )).casefold()
 
-        checked = review.check_export(reviews, self.rows.keys(), ledger_events)
         self.verified = set(checked["verified"])
         for claim in checked["claims"]:
             self.claims[claim["problem"]].append(claim)
@@ -135,12 +140,11 @@ class Index:
                         claims=self.claims.get(pid, []), verified=verified)
         related = self.related(row, dossier)
         if section == "assignment":
-            closed = {e["parent"] for e in activity if e["kind"] == "close"}
             return dict(id=pid, revision=self.meta["revision"], title=row["title"],
                         statement=dossier.get("statement"), status=row["status"],
                         archived=row.get("archived", False), evidence=evidence, related=related,
                         remaining=dossier.get("remaining"), exclusive=False,
-                        requests=[e for e in activity if e["kind"] == "request" and e["url"] not in closed],
+                        requests=registry.open_requests(activity),
                         activity=activity,
                         steps=["Check the source, exact formulation and prior work.",
                                "Identify a gap or reproduce a specific step. Record unsuccessful attempts.",

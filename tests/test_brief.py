@@ -12,8 +12,10 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from tools import api, brief, review
 
 if __package__:
+    from .test_research import event
     from .test_review import accepted, submit
 else:
+    from test_research import event
     from test_review import accepted, submit
 
 ID = "A.β+&?#"
@@ -40,14 +42,14 @@ class BriefTests(unittest.TestCase):
         catalog = dict(meta=meta, columns=list(row), rows=[list(r.values()) for r in (row, archive)])
         raw = gzip.compress(brief.encode(catalog), mtime=0)
         (self.dist / "catalog.json.gz").write_bytes(raw)
-        events = [dict(problem=ID, summary="Find a reference", kind="request", url="u1"),
-                  dict(problem=ID, summary="Found it", kind="close", parent="u1", url="u2")]
-        proof = accepted(submit(problem="retired"))
-        disproof = accepted(submit(2, problem="retired", kind="disproof", artifact_sha256="d" * 64))
+        request = event(1, problem=ID, kind="request")
+        events = [request, event(2, problem=ID, kind="close", parent=request["url"])]
+        proof = accepted(submit(actor_id=1, problem="retired"))
+        disproof = accepted(submit(2, actor_id=1, problem="retired", kind="disproof", artifact_sha256="d" * 64))
         files = {"manifest.json": dict(**meta, sha256=sha256(raw).hexdigest()),
                  "reviews.json": review.replay(proof + disproof),
                  "dossiers.json": {ID: dict(statement="An editorial summary", remaining="Check all cases")},
-                 "research.json": dict(events=events)}
+                 "research.json": dict(schema=1, events=events)}
         for name, data in files.items():
             (self.dist / name).write_bytes(brief.encode(data))
 
@@ -89,6 +91,33 @@ class BriefTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown problem ID"):
             brief.export(index, pin, "Retired")
 
+    def test_standalone_activity_and_open_requests_must_agree(self):
+        for change in ("other author", "different problem", "stale request", "omitted closure"):
+            with self.subTest(change=change):
+                item = brief.export(*brief.load(self.dist), ID)
+                b = item["brief"]
+                request, close = b["activity"]
+                if change == "other author":
+                    close.update(actor="Helper", actor_id=2)
+                elif change == "different problem":
+                    request.update(problem="retired")
+                elif change == "stale request":
+                    b["requests"] = [request]
+                else:
+                    b["activity"].pop()
+                item["sha256"] = sha256(brief.encode(b)).hexdigest()
+                with self.assertRaises(ValueError):
+                    brief.check(item)
+
+    def test_research_identities_agree_with_reviewers_and_declared_conflicts(self):
+        path = self.dist / "research.json"
+        for actor, user in (("AUTHOR", 5), ("NewLogin", 101), ("LabMate", 99), ("Other", 201)):
+            with self.subTest(actor=actor):
+                activity = [event(problem=ID, actor=actor, actor_id=user)]
+                path.write_bytes(brief.encode(dict(schema=1, events=activity)))
+                with self.assertRaisesRegex(ValueError, "inconsistent GitHub identity"):
+                    brief.load(self.dist)
+
     def test_load_rejects_forged_review_summaries(self):
         path = self.dist / "reviews.json"
         original = path.read_bytes()
@@ -103,7 +132,7 @@ class BriefTests(unittest.TestCase):
                     brief.load(self.dist)
 
     def test_verified_claim_cannot_move_to_another_brief(self):
-        summary = review.replay(accepted(submit(problem=ID)))
+        summary = review.replay(accepted(submit(actor_id=1, problem=ID)))
         (self.dist / "reviews.json").write_bytes(brief.encode(summary))
         index, snapshot = brief.load(self.dist)
         valid = brief.export(index, snapshot, ID)
@@ -135,7 +164,7 @@ class BriefTests(unittest.TestCase):
         ledger.write_bytes(b"".join(brief.encode(e) + b"\n" for e in events))
         self.assertIn(b"full ledger", subprocess.check_output(command))
         with ledger.open("ab") as stream:
-            stream.write(brief.encode(submit(3, problem=ID)) + b"\n")
+            stream.write(brief.encode(submit(3, actor_id=1, problem=ID)) + b"\n")
         self.assertIn(b"differs from replay", subprocess.run(command, capture_output=True).stderr)
         self.assertIn(b"embedded histories", subprocess.check_output(command[:-2]))
         path.write_bytes(b'{"verified":["forged"],"verified":[],"claims":[]}')

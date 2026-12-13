@@ -49,7 +49,7 @@ def record(url):
     return dict(event, actor=user["login"], actor_id=user["id"], at=issue["created_at"], url=url)
 
 
-def check(data, ids, online=False, base=None):
+def check(data, ids, online=False, base=None, *, claims=()):
     require(set(data) == {"schema", "events"}
             and type(data["schema"]) is int and data["schema"] == 1
             and isinstance(data["events"], list), "invalid registry")
@@ -57,6 +57,13 @@ def check(data, ids, online=False, base=None):
         require(data["events"][:len(base["events"])] == base["events"], "history is append-only")
     seen, active, closed, texts, daily = {}, set(), set(), set(), Counter()
     logins, accounts = {}, {}
+    # Reuse the bindings of already replayed reviews, including contributors
+    # and declared conflicts who may never have posted a review themselves.
+    for claim in claims:
+        for receipt in claim["events"]:
+            bindings = {receipt["actor"].lower(): receipt["actor_id"], **receipt.get("excluded_ids", {})}
+            logins.update(bindings)
+            accounts.update((user, login) for login, user in bindings.items())
     for e in data["events"]:
         require(set(e) == set(KEYS + ["actor", "at", "actor_id", "url"]), "invalid fields")
         require(all(isinstance(v, str) and v.isprintable() for k, v in e.items()
@@ -105,6 +112,12 @@ def check(data, ids, online=False, base=None):
         if online:
             require(record(url) == e, "GitHub receipt differs from registry")
         seen[url] = e
+
+
+def open_requests(events):
+    """Derive the active requests from a validated history without dropping corrections."""
+    closed = {e["parent"] for e in events if e["kind"] == "close"}
+    return [e for e in events if e["kind"] == "request" and e["url"] not in closed]
 
 
 def main():

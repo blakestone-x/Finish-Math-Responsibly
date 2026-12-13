@@ -89,6 +89,19 @@ The recovery job adds counts to its public summary. A pending result is allowed 
 
 The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. The review page shows totals across all problems. A problem page counts only that ID and links each affected claim to its original issue. The optional `--problem` filter gives the same breakdown in the `affected` array. The full ledger must still pass replay. A problem can have no missing receipts while another has an open challenge. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
 
+## Check a research intake
+
+Run the checks below in a trusted checkout. The synthetic cases exercise author-only updates and closures, rehashing a changed brief, identity conflicts with review participants, edits on uncurated problems and interleaved events. The recovery fixtures compare the old briefs to a verified registry prefix and then regenerate and check a complete current collection.
+
+```sh
+python3 -m unittest discover -s tests -p 'test_brief*.py'
+python3 -m unittest discover -s tests -p test_api.py
+node --test tests/activity.test.cjs tests/continuity.test.cjs
+python3 -I tools/brief.py --recover dist/assignments.json --dist dist
+```
+
+A [pending report](BRIEFS.md#recover-during-research-intake) permits archival recovery. Require strict replay before serving an edition as current. The fixtures create no public issues or credit.
+
 ## Match a formal packet to a receipt
 
 Run `python3 -m unittest discover -s tests -p test_attestation.py` for synthetic data-only checks. [Claim matching](ATTESTATIONS.md#match-a-recorded-claim) requires the same problem, statement, artifact, submission and current round. Repeat after a challenge and check the replayed status. A successful comparison confers no approval.

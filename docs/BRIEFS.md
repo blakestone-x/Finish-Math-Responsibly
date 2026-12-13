@@ -43,7 +43,7 @@ A human should review any public submission. Follow the [contribution guide](../
 
 ## Check a published edition
 
-Both checks replay the review events in the brief and compare the derived decisions and verification flags. A collection also checks reviewer identities and receipt reuse across its included claims. A single brief cannot reveal an omitted claim or challenge. With `--dist`, the exporter also replays the supplied distribution's complete embedded review histories. For a separate comparison to the source ledger, use the [API check](API.md#optional-http-service).
+Both checks validate the recorded research history, derive the open requests and check account bindings across research and reviews. They also replay the review events in the brief and compare the derived decisions and verification flags. A collection also checks reviewer identities and receipt reuse across its included claims. A single brief cannot reveal an omitted claim or challenge. With `--dist`, the exporter also replays the supplied distribution's complete embedded review histories. For a separate comparison to the source ledger, use the [API check](API.md#optional-http-service).
 
 The [refresh workflow](AUTOMATION.md) regenerates and replays the collection after rebuilding the catalog and local review summary. Check a downloaded file alone or replay the collection from its publication commit. The second command needs the five inputs listed in `snapshot.sha256` and the matching exporter.
 
@@ -63,6 +63,20 @@ python3 -I tools/brief.py --dossiers -o candidate.json
 python3 -I tools/brief.py --check candidate.json --dist dist
 python3 -m unittest discover -s tests -p test_brief.py
 ```
+
+## Recover during research intake
+
+A moderated issue can enter `research.json` before the next catalog refresh rebuilds `assignments.json`. To check a restored collection during that interval, run the following from the restored project root using trusted tools.
+
+```sh
+python3 -I tools/brief.py --recover dist/assignments.json --dist dist
+```
+
+The JSON report gives the number of curated `briefs` and counts registry events across **all** problems. When `state` is `current`, the frozen briefs reproduce from the local inputs. When it is `pending`, `published_events` counts the earlier events included in the registry digest and `pending_events` counts later entries. A later entry may close a request or correct an approach. Consult the full registry before acting. Neither state confirms freshness against GitHub.
+
+Recovery checks the complete registry, including the pending entries. It must reproduce the exact SHA-256 of the earlier registry from an ordered prefix, using the original compact empty file or the UTF-8 format written by `research.py --record`. If the old formatting cannot be reproduced, retrieve the original trusted files. Other input hashes must still match. The entire regenerated collection must match byte for byte. The command writes nothing.
+
+For publication, always use `--check dist/assignments.json --dist dist` after regenerating the collection. It rejects pending inputs. For independent custody, retain an authenticated [edition](RECOVERY.md). A matching local history cannot rule out replacement of every file together.
 
 ## Recover an earlier edition
 

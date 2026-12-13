@@ -21,7 +21,7 @@ class ReferenceTests(unittest.TestCase):
                    parent="", variant=False, sourceRevision=rev, archived=False)
         catalog = dict(meta=dict(revision=rev), columns=list(row),
                        rows=[list(dict(row, id=pid).values()) for pid in expected])
-        index = api.Index(catalog, dict(verified=[], claims=[]), {}, dict(events=[]))
+        index = api.Index(catalog, dict(verified=[], claims=[]), {}, dict(schema=1, events=[]))
         pin = dict(schema=2, revision=rev, synced="2026-12-12T22:01:32Z",
                    sha256={name: "f" * 64 for name in brief.INPUTS})
         counts = Counter({anchor: len(expected)})

@@ -20,6 +20,12 @@ Use **Updates** on the [archive](https://finish-math-responsibly.blakeastone-dal
 
 The research intake checker rejects account IDs outside the browser's exact integer range, contradictory account bindings and empty URL ports. These checks cover the research registry. They cannot establish a person's identity across unrelated services. [Signed recovery tests](QA.md#check-signed-recovery) use temporary keys. Independent archival custody remains open.
 
+## Collaboration history
+
+The index and API can find research summaries and contributor logins. A request stays in the historical record after its author closes it. Follow the original issue and closure links to read the context. [Synthetic intake tests](QA.md#check-a-research-intake) cover these states. A real multi-person intake and independent review are still outstanding.
+
+The recovery workflow reports pending research events separately from pending proof reviews. A current local report does not prove that GitHub has no later activity.
+
 ## Reading the demo
 
 - **Source labels.** Binary Goldbach shows *Listed open*, ternary Goldbach *Known result* and abc *Claimed*. Proof filenames do not establish correctness. The raw Goldbach and Legendre references include incorrect twin-prime links. Follow the corrected reference on the record and compare the pinned statement.

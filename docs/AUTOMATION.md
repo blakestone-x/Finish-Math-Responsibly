@@ -16,7 +16,7 @@ Contributors edit the source inputs. Once a generated file exists on the base br
 
 ## Edition recovery
 
-[Rehearse edition recovery](../.github/workflows/recovery.yml) runs read-only on main pushes, daily at 06:43 UTC and on manual dispatch. It packs the triggering revision twice, compares the archives, restores into a new directory, compares all files against checkout and replays stored evidence and indexes. The [recovery guide](RECOVERY.md) explains the seven-day artifact and the separate trust checks needed for an independent mirror. This job cannot publish to main, update the live site or approve research.
+[Rehearse edition recovery](../.github/workflows/recovery.yml) runs read-only on main pushes, daily at 06:43 UTC and on manual dispatch. It packs the triggering revision twice, compares the archives, restores into a new directory, compares all files against checkout and replays stored evidence and indexes. The [recovery guide](RECOVERY.md) explains the seven-day artifact and the separate trust checks needed for an independent mirror. The job summary includes [brief replay and pending research counts](BRIEFS.md#recover-during-research-intake) separately from review status. This job cannot publish to main, update the live site or approve research.
 
 ## Refresh and publication
 

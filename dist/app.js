@@ -189,6 +189,25 @@ const asOptions=(list,value)=>list.map(i=>`<option value="${esc(i[0])}" ${i[0]==
 const select=(name,label,list,value)=>`<span class="select"><select name="${name}" aria-label="${label}">${asOptions(list,value)}</select>${icon('down')}</span>`;
 const featureIds=['GoldbachConjecture.goldbach','ComplexityTheory.P_ne_NP','TernaryGoldbachConjecture.ternaryGoldbach','CollatzConjecture.collatz_conjecture','ABC.abc','mo-172723','Erdos969.erdos_969.variants.prime_number_theorem','TwinPrimes.twin_primes'];
 const priority=id=>{let i=featureIds.indexOf(id);return i>=0?i:(Object.hasOwn(dossiers,id)?featureIds.length:featureIds.length+1);};
+const activityByProblem=new Map(), closures=new Map();
+function indexRecord(r,notes) {
+  const d=dossiers[r.id];
+  lookup.set(r.id,search.index(r.id,[r.title,titleOf(r),FmrCredit.names(r.id),r.id,r.source,...r.fields,...r.authors,
+    d?.proposer,d?.statement,d?.progress,d?.timeline.map(t=>t.credit).join(' '),
+    notes?.map(e=>e.actor+' '+e.summary).join(' ')]));
+}
+// Only validated, append-only histories reach this point. Research can change
+// without a new catalog, so refresh just the records that have activity.
+function indexActivity() {
+  activityByProblem.clear();
+  closures.clear();
+  for(const e of events){
+    if(!activityByProblem.has(e.problem))activityByProblem.set(e.problem,[]);
+    activityByProblem.get(e.problem).push(e);
+    if(e.kind==='close')closures.set(e.parent,e);
+  }
+  for(const [id,notes] of activityByProblem)indexRecord(byId.get(id),notes);
+}
 function indexData(data) {
   byId=new Map(); const fs=new Set(), ss=new Set();
   records=data.rows.map(row=>{
@@ -198,10 +217,8 @@ function indexData(data) {
   });
   fields=[...fs].sort();sources=[...ss].sort();
   records.sort((a,b)=>priority(a.id)-priority(b.id));
-  lookup=new Map();for(const r of records){
-    const d=dossiers[r.id];
-    lookup.set(r.id,search.index(r.id,[r.title,titleOf(r),FmrCredit.names(r.id),r.id,r.source,...r.fields,...r.authors,d?.proposer,d?.statement,d?.progress,d?.timeline.map(t=>t.credit).join(' ')]));
-  }
+  lookup=new Map();
+  for(const r of records)indexRecord(r);
 }
 function listed(r,tab){
   if(tab==='saved')return saved.has(r.id);
@@ -236,7 +253,7 @@ function renderIndex(params,page) {
   ];
   main.innerHTML=`<section class="hero ${tab==='saved'?'saved-view':''}"><div><h1>${tab==='saved'?'Saved problems':'Problem index'}</h1><p>${tab==='saved'?'Your reading list stays in this browser. Export it to keep a copy.':'Explore mathematical problems, trace their history, and check the evidence behind each result.'}</p></div><canvas width="1120" height="410" aria-hidden="true"></canvas></section>
    <div class="tabs" aria-label="Problem categories">${tabs.map(([key,label])=>`<button class="${key===tab?'sel':''}" data-tab="${key}" aria-pressed="${key===tab}">${label}<span class="count">${num(records.filter(r=>listed(r,key)).length)}</span></button>`).join('')}</div>
-   <div class="query"><label class="search">${icon('search')}<input type="search" aria-label="Search problems" placeholder="Search by title, ID, subject or author" value="${esc(params.get('q'))}" autocomplete="off"><kbd>/</kbd></label>
+   <div class="query"><label class="search">${icon('search')}<input type="search" aria-label="Search problems" aria-description="Search by title, ID, subject, author, research summary or contributor login." placeholder="Title, ID, subject, author, research note or login" value="${esc(params.get('q'))}" autocomplete="off"><kbd>/</kbd></label>
    <button id="filter" class="${filters?'on':''}" aria-expanded="${filters}" aria-controls="filters">${icon('filter')} Filters</button>
    ${select('sort','Sort problems',[['','Guides first'],['name','Title A–Z'],['updated','Recent evidence'],['id','Problem ID']],params.get('sort'))}</div>
    <div id="filters" class="filters" ${filters?'':'hidden'}>${filterList.map(([name,label,def,choices])=>`<label>${label}${select(name,label,[['',def],...choices],params.get(name))}</label>`).join('')}</div>
@@ -247,7 +264,7 @@ function renderIndex(params,page) {
     const vals=Object.fromEntries($$('select',main).map(e=>[e.name,e.value]));
     const query=search.query(q.value);
     let result=records.filter(r=>listed(r,tab)&&(!vals.field||r.fields.includes(vals.field))&&(!vals.source||r.source===vals.source)&&(!vals.status||stateOf(r)===vals.status)&&
-      (!vals.evidence||(!r.archived||vals.status==='archived')&&(vals.evidence==='verified'?ledger.verified.includes(r.id):vals.evidence==='conflicts'?r.conflicts.length:vals.evidence==='unlinked'?!r.url:vals.evidence==='local'?events.some(e=>e.problem===r.id)||ledger.claims.some(e=>e.problem===r.id):r[vals.evidence]))&&query.matches(lookup.get(r.id)));
+      (!vals.evidence||(!r.archived||vals.status==='archived')&&(vals.evidence==='verified'?ledger.verified.includes(r.id):vals.evidence==='conflicts'?r.conflicts.length:vals.evidence==='unlinked'?!r.url:vals.evidence==='local'?activityByProblem.has(r.id)||ledger.claims.some(e=>e.problem===r.id):r[vals.evidence]))&&query.matches(lookup.get(r.id)));
     if(vals.sort==='name') result.sort((a,b)=>titleOf(a).localeCompare(titleOf(b)));
     if(vals.sort==='updated') result.sort((a,b)=>String(b.date||'').localeCompare(a.date||''));
     if(vals.sort==='id') result.sort((a,b)=>a.id.localeCompare(b.id));
@@ -314,11 +331,21 @@ function claimCard(c) {
     ${timeline(c.events.map(e=>({date:e.at,title:e.type+' · @'+e.actor,detail:e.notes||'Submission receipt',url:e.url,credit:'Public receipt'})))}</details>
     <div class="flex">${href(urlFor(c.problem),'Problem record')}${href(issue('review',byId.get(c.problem),link),'Review')}${href(issue('correction',byId.get(c.problem),link),'Challenge')}</div>`;
 }
-const eventCard=e=>`<b>${esc(e.kind)}</b> · ${href('#person/'+enc(e.actor),'@'+e.actor)} · ${fmt(e.at)}<p>${esc(e.summary)}</p>${href(e.url,'Receipt')} · ${href(urlFor(e.problem),'Problem')} ${e.evidence?href(e.evidence,'Evidence'):''}`;
+function eventCard(e) {
+  const close=closures.get(e.url);
+  const closed=close && close.actor_id===e.actor_id && close.problem===e.problem;
+  const label=e.kind==='request'?(closed?'Request closed by author':'Open request'):e.kind;
+  const issueLink=(url,text)=>href(url,text+' #'+url.split('/').pop());
+  const links=[issueLink(e.url,'Research issue'),href(urlFor(e.problem),'Problem')];
+  if(e.parent)links.push(issueLink(e.parent,'Earlier issue'));
+  if(closed)links.push(issueLink(close.url,'Closure issue'));
+  if(e.evidence)links.push(href(e.evidence,'Evidence'));
+  return `<b>${esc(label)}</b> · ${href('#person/'+enc(e.actor),'@'+e.actor)} · ${fmt(e.at)}<p>${esc(e.summary)}</p><div class="flex small">${links.join('')}</div>`;
+}
 function recordPage(r) {
   current=r;
   const d=dossiers[r.id],s=stateOf(r),rev=r.sourceRevision||manifest.revision;
-  const claims=ledger.claims.filter(c=>c.problem===r.id),activity=events.filter(e=>e.problem===r.id);
+  const claims=ledger.claims.filter(c=>c.problem===r.id),activity=activityByProblem.get(r.id)||[];
   const rel=relations(r), upstreamRef='https://lefttosolve.com/p/'+enc(r.id);
   const original=referenceFor(r);
   const references=collections.flatMap(c=>c.records.filter(o=>o.id===r.id).map(o=>({...o,source:c.name})));
@@ -366,8 +393,10 @@ function recordPage(r) {
 }
 function person(name) {
   const authored=records.filter(r=>r.authors.includes(name));
-  const research=events.filter(e=>e.actor===name), claims=ledger.claims.filter(c=>c.events.some(e=>e.actor===name)||c.participants.includes(name));
-  main.innerHTML=crumb('Source credits')+intro(name,'Exact name matches in source metadata and public receipts. Different people can share a name. This is not an identity verification or ranking.')+
+  const login=name.toLowerCase(), matchesLogin=value=>value.toLowerCase()===login;
+  const research=events.filter(e=>matchesLogin(e.actor));
+  const claims=ledger.claims.filter(c=>c.events.some(e=>matchesLogin(e.actor))||c.participants.some(matchesLogin));
+  main.innerHTML=crumb('Source credits')+intro(name,'Source names match exactly. GitHub logins match regardless of capitalization. Different people can share a name. This is not an identity verification or ranking.')+
     FmrCredit.person(name)+block('Contribution history',research.length||claims.length?entries([...research.map(eventCard),...claims.map(claimCard)]):'<p>No local contributions linked to this name.</p>')+
     block('Source credits · '+num(authored.length),table(authored.slice(0,30))+(authored.length>30?href(idx({q:name}),'Search all matches','btn'):''));
 }
@@ -525,6 +554,7 @@ async function start(){
   dossiers=guide;events=notes.events;walk=tour;collections=bridges;
   accept(bundle,'');
   FmrContinuity.check(null,{ledger,events},byId);
+  indexActivity();
   route(true);addEventListener('hashchange',()=>route());
   try{
     const [remote,activity]=await Promise.all([get(baseURL+'manifest.json'),get(baseURL+'research.json')]);
@@ -542,6 +572,7 @@ async function start(){
     }
     if(same && changed)activeBase=baseURL;
     ledger=reviews;events=activity.events;
+    if(fresh || changed)indexActivity();
     syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review and research exports checked separately.';
     if(fresh || changed){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');

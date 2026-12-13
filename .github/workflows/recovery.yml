@@ -51,7 +51,10 @@ jobs:
           python3 -I tools/formal_index.py --reuse --check
           python3 -I tools/euler.py --check dist/certificate.json
           python3 -I tools/triage.py --dist dist --check
-          python3 -I tools/brief.py --check dist/assignments.json --dist dist
+          # A new research issue can precede the next frozen collection.
+          briefs=$(python3 -I tools/brief.py --recover dist/assignments.json --dist dist)
+          printf 'Research brief replay: %s\n' "$briefs"
+          printf 'Research brief replay (offline) `%s`\n' "$briefs" >> "$GITHUB_STEP_SUMMARY"
           python3 -I tools/math_feed.py --check --dist dist
           python3 tools/walkthrough.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
