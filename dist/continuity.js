@@ -186,17 +186,13 @@ window.FmrContinuity = (() => {
     c.updated = e.at;
   }
 
-  function reviews(before, ledger, ids, identity) {
-    const {claims, verified} = ledger;
-    require(Array.isArray(claims) && Array.isArray(verified) && before.length <= claims.length, 'missing claims');
-    const seen = new Set(), accepted = new Map(), problems = new Set();
-    const replayed = claims.map((claim, i) => {
-      const {id, events} = claim;
-      require(!problems.has(id) && ids.has(claim.problem), 'duplicate claim or unknown problem');
-      problems.add(id);
-      prefix(i < before.length ? before[i].events : [], events);
+  function replay(claims, ids, identity) {
+    const seen = new Set(), accepted = new Map(), claimIds = new Set();
+    const replayed = claims.map(({id, events}) => {
       const first = events[0];
       require(first?.type === 'submit', 'missing initial submission');
+      require(!claimIds.has(id) && ids.has(first.problem), 'duplicate claim or unknown problem');
+      claimIds.add(id);
       const {payload, json} = receipt(first, id, seen, identity);
       const c = {...payload, author:first.actor, submitted:first.at, updated:first.at,
         submission:sha256(json), status:'submitted', approvals:{}, novelty:null, events};
@@ -222,12 +218,65 @@ window.FmrContinuity = (() => {
         for (const c of group) c.status = 'contested';
       }
     }
+    return {replayed, contested};
+  }
+
+  function reviews(before, ledger, ids, identity) {
+    const {claims, verified} = ledger;
+    require(Array.isArray(claims) && Array.isArray(verified) && before.length <= claims.length, 'missing claims');
+    claims.forEach((c,i) => prefix(i < before.length ? before[i].events : [], c.events));
+    const {replayed, contested} = replay(claims, ids, identity);
     const expected = new Set();
     replayed.forEach((c,i) => {
       require(equal(claims[i], c), 'claim does not match its receipts');
       if (c.status === 'verified' && !contested.has(c.problem)) expected.add(c.problem);
     });
     require(expected.size === verified.length && verified.every(id => expected.delete(id)), 'unearned verification');
+  }
+
+  // Match review.encode, including sorted keys inside excluded_ids. Comparing
+  // the whole line rejects duplicate keys that JSON.parse would silently drop.
+  function canonical(value, depth = 0) {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value);
+    require(depth < 2, 'unexpected receipt nesting');
+    if (Array.isArray(value)) return '[' + value.map(v => canonical(v, depth+1)).join(',') + ']';
+    return '{' + Object.keys(value).sort().map(k =>
+      JSON.stringify(k) + ':' + canonical(value[k], depth+1)).join(',') + '}';
+  }
+
+  // The checked summary groups receipts by claim in submission order. Match
+  // only the first published lines, then validate the entire ledger privately.
+  function compareLedger(ledger, rawText, ids) {
+    const limit = 4 * 1024 * 1024, encoder = new TextEncoder();
+    require(typeof rawText === 'string' && rawText.length <= limit &&
+      encoder.encode(rawText).length <= limit, 'invalid ledger size');
+    const published = ledger.claims.reduce((total, c) => total + c.events.length, 0);
+    const groups = new Map();
+    let count = 0, challenges = 0;
+    for (let start = 0; start < rawText.length;) {
+      const end = rawText.indexOf('\n', start);
+      require(end > start, 'empty or unterminated ledger line');
+      const line = rawText.slice(start, end);
+      start = end + 1;
+      require(encoder.encode(line).length <= 512 * 1024, 'oversized ledger line');
+      let event;
+      try { event = JSON.parse(line); }
+      catch { throw new Error('Invalid activity snapshot: malformed ledger JSON'); }
+      require(typeof event?.id === 'string' && typeof event.type === 'string' &&
+        canonical(event) === line, 'noncanonical ledger receipt');
+      const {id} = event;
+      if (!groups.has(id)) groups.set(id, {id, index:groups.size, events:[]});
+      const group = groups.get(id);
+      if (count < published) {
+        const expected = ledger.claims[group.index]?.events[group.events.length];
+        require(equal(expected, event), 'published receipts differ from ledger prefix');
+      } else if (event.type === 'challenge') challenges++;
+      group.events.push(event);
+      count++;
+    }
+    require(count >= published, 'ledger shorter than published history');
+    replay([...groups.values()], ids, identities());
+    return {published, pending:count - published, challenges};
   }
 
   function research(before, events, ids, identity) {
@@ -281,5 +330,5 @@ window.FmrContinuity = (() => {
     research(previous == null ? [] : previous.events, next.events, ids, identity);
     return true;
   }
-  return Object.freeze({check});
+  return Object.freeze({check, compareLedger});
 })();

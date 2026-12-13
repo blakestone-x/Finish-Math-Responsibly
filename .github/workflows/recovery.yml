@@ -43,6 +43,7 @@ jobs:
           python3 -I tools/review.py
           python3 -I tools/api.py --check --dist dist
           # Intake commits can precede regeneration of the public review export.
+          python3 -I tools/review_status.py --github-summary "$GITHUB_STEP_SUMMARY"
           python3 -m unittest discover -s tests -p test_release.py
           python3 -I tools/research.py
           python3 -I tools/credit.py

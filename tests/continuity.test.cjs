@@ -9,7 +9,7 @@ const {runInNewContext} = require('node:vm');
 const {steps} = require('../dist/walkthrough.json');
 const window = {};
 runInNewContext(readFileSync(join(__dirname,'../dist/continuity.js'),'utf8'), {window,URL,TextEncoder});
-const {check} = window.FmrContinuity;
+const {check, compareLedger} = window.FmrContinuity;
 const problem = steps[0].event.problem;
 const ids = new Set([problem]);
 const base = 'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/';
@@ -243,4 +243,78 @@ test('the original exclusion map applies to a fresh reviewer after reopening', (
   assert.equal(check(prior,next,ids),true);
   review.actor_id=51;
   assert.throws(()=>check(prior,next,ids), /ineligible review/);
+});
+
+// Mirror tools/review.py's compact, sorted JSONL for these synthetic events.
+function jsonl(events) {
+  return events.map(e => {
+    const keys = [...Object.keys(e), ...Object.keys(e.excluded_ids ?? {})].sort();
+    return JSON.stringify(e, keys) + '\n';
+  }).join('');
+}
+
+test('ledger comparison counts unpublished challenges without exposing or changing decisions', () => {
+  const all = snapshot(5).ledger.claims[0].events;
+  for (const [n, total, challenges] of [[0,0,0],[0,3,0],[3,3,0],[3,4,1],[3,5,1],[4,5,0]]) {
+    const {ledger} = n ? snapshot(n) : empty();
+    const saved = structuredClone(ledger);
+    const result = compareLedger(ledger, jsonl(all.slice(0,total)), ids);
+    assert.deepEqual({...result}, {published:n, pending:total-n, challenges});
+    assert.deepEqual(ledger, saved);
+    assert.deepEqual(ids, new Set([problem]));
+  }
+});
+
+test('the prefix preserves submission order and per-claim histories across interleaved events', () => {
+  const published = snapshot(3);
+  published.ledger.claims.push(snapshot(2,{id:'FMR-101'}).ledger.claims[0]);
+  assert.equal(check(null, published, ids), true);
+  const a = snapshot(4).ledger.claims[0].events;
+  const b = snapshot(4,{id:'FMR-101'}).ledger.claims[0].events;
+  const compare = events => compareLedger(published.ledger, jsonl(events), ids);
+  assert.deepEqual({...compare([a[0],b[0],b[1],a[1],a[2],b[2],a[3],b[3]])},
+    {published:5,pending:3,challenges:2});
+  for (const changed of [
+    [b[0],a[0],b[1],a[1],a[2]], // swapped submissions
+    [a[0],b[0],b[1],a[2],a[1]], // swapped reviews
+    [a[0],b[0],a[1],a[2],a[3],b[1]], // omitted challenge inside the prefix
+    [a[0],b[0],b[1],a[1]], // shorter history
+    [a[0],b[0],b[1],a[1],{...a[2],notes:'Rewritten review'}]
+  ]) assert.throws(() => compare(changed));
+});
+
+test('the entire unpublished tail must replay consistently with published receipts', () => {
+  const {ledger} = snapshot(3), saved = structuredClone(ledger);
+  const events = ledger.claims[0].events;
+  const challenge = snapshot(4).ledger.claims[0].events[3];
+  for (const tail of [
+    {...challenge,round:2}, {...challenge,submission:'a'.repeat(64)},
+    {...challenge,actor_id:events[0].actor_id}, {...challenge,url:events[0].url},
+    {...challenge,type:'reopen'}, events[0], snapshot(1,{id:'FMR-101',problem:'unknown'}).ledger.claims[0].events[0],
+    otherSubmission('SomeoneElse',events[1].actor_id).events[0]
+  ]) assert.throws(() => compareLedger(ledger, jsonl([...events,tail]), ids));
+  assert.deepEqual(ledger, saved);
+});
+
+test('a new submission may use Unicode and lexically sorted numeric login names', () => {
+  const claim = snapshot(1,{id:'FMR-101',title:'∀ x ∈ ℕ · 𝕂',conflicts:['2','10']}).ledger.claims[0];
+  claim.events[0].excluded_ids = {'2':52,'10':51};
+  const {ledger} = snapshot(1);
+  const raw = jsonl([...ledger.claims[0].events,...claim.events]);
+  assert.match(raw, /"excluded_ids":\{"10":51,"2":52\}/);
+  assert.deepEqual({...compareLedger(ledger,raw,ids)}, {published:1,pending:1,challenges:0});
+});
+
+test('raw JSONL must be bounded, newline-terminated and canonical even inside exclusion maps', () => {
+  const {ledger} = empty();
+  const raw = jsonl(team(1).ledger.claims[0].events);
+  assert.deepEqual({...compareLedger(ledger,raw,ids)}, {published:0,pending:1,challenges:0});
+  for (const bad of [
+    null, 'null\n', '[]\n', '{\n', raw.trimEnd(), raw+'\n', ' '+raw,
+    raw.replace('"round":1','"round":1.0'),
+    raw.replace('"round":1','"round":2,"round":1'),
+    raw.replace('"adviser":52','"adviser":61,"adviser":52')
+  ]) assert.throws(() => compareLedger(ledger,bad,ids));
+  assert.throws(() => compareLedger(ledger,'𝕂'.repeat(1024*1024+1),ids), /ledger size/);
+  assert.throws(() => compareLedger(ledger,'x'.repeat(512*1024+1)+'\n',ids), /oversized ledger line/);
 });

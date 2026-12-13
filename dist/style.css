@@ -52,3 +52,7 @@ dialog{width:min(510px,94%);background:var(--bg);color:var(--ink);padding:28px;b
 .research-match{background:var(--pale);padding:14px 16px;margin-bottom:15px;border-left:3px solid var(--accent)}
 .research-match a:first-child{font-weight:550}
 @media(min-width:901px) and (max-width:1250px){.index-app .bar{gap:12px}.index-app nav{gap:14px}.index-app .bar nav a{font-size:.86rem}.index-app .bar .brand{font-size:1.15rem}}
+
+.review-status { margin-block: .75rem; line-height: 1.55; overflow-wrap: anywhere }
+.review-status.caution { background: var(--goldbg); color: var(--ink); border-inline-start: 3px solid var(--amber); padding: .75rem 1rem }
+.review-status a { text-decoration: underline; text-underline-offset: .15em }

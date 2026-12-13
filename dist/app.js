@@ -232,7 +232,7 @@ function renderIndex(params,page) {
     ['field','Subject','All subjects',fields.map(f=>[f,f])],
     ['source','Collection','All collections',sources.map(f=>[f,f])],
     ['status','Source status','Any status',Object.entries(statuses).map(([key,[label]])=>[key,label])],
-    ['evidence','Evidence','All records',[['proof','Has a proof file'],['formal','Has a formal statement'],['variant','Variant'],['conflicts','Conflicting sources'],['verified','Verified here'],['unlinked','Missing source URL'],['local','Local activity']]]
+    ['evidence','Evidence','All records',[['proof','Has a proof file'],['formal','Has a formal statement'],['variant','Variant'],['conflicts','Conflicting sources'],['verified','Verified in review snapshot'],['unlinked','Missing source URL'],['local','Local activity']]]
   ];
   main.innerHTML=`<section class="hero ${tab==='saved'?'saved-view':''}"><div><h1>${tab==='saved'?'Saved problems':'Problem index'}</h1><p>${tab==='saved'?'Your reading list stays in this browser. Export it to keep a copy.':'Explore mathematical problems, trace their history, and check the evidence behind each result.'}</p></div><canvas width="1120" height="410" aria-hidden="true"></canvas></section>
    <div class="tabs" aria-label="Problem categories">${tabs.map(([key,label])=>`<button class="${key===tab?'sel':''}" data-tab="${key}" aria-pressed="${key===tab}">${label}<span class="count">${num(records.filter(r=>listed(r,key)).length)}</span></button>`).join('')}</div>
@@ -327,7 +327,8 @@ function recordPage(r) {
   const facts=`<div class="flex">${badge(s)}${r.variant?'<span class="badge purple">Variant</span>':''}</div><p>${statuses[s][2]}</p>`+
     (r.variant?'<p>This status applies only to this variant.</p>':'')+
     (r.conflicts.length?`<p><b>Conflicting evidence</b><br>${r.conflicts.map(esc).join('<br>')}</p>${r.archived?'':'<a href="triage.html?problem='+enc(r.id)+'">Compare the reports</a>'}`:'')+
-    `<span class="labels">Local review</span>${ledger.verified.includes(r.id)?'Verified under our review process':claims.length?'See the receipt history':'No recorded review'}
+    `<span class="labels">Local review</span>${ledger.verified.includes(r.id)?'Verified in this review snapshot':claims.length?'See the receipt history':'No review in this snapshot'}
+    <p class="review-status small"><span role="status" aria-atomic="true">Checking for receipts awaiting publication…</span> <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/ledger/events.jsonl" rel="noreferrer">Public ledger</a></p>
     <span class="labels">Lean statement</span>${r.formal?href(r.formal,'Inspect pinned statement'):'No formal link supplied'}
     <span class="labels">Upstream proof file</span>${r.proof?href(upstream+'/blob/'+rev+'/proofs/'+enc(r.id)+'.lean','Inspect file at source'):r.proof===null?'Listing unavailable':'No matching filename'}<p class="small">A matching filename alone says nothing about correctness.</p>`;
   const evidence=entries([
@@ -347,7 +348,7 @@ function recordPage(r) {
     <div id="linkedMath"></div>
     ${FmrCredit.problem(r.id)}
     ${block('Research activity',activity.length?entries(activity.map(eventCard)):'<p>No local research notes have been recorded. Share an obstacle, a failed approach or a request for collaboration.</p>'+href(issue('research',r),'Share research','btn'))}
-    ${block('Claims and reviews',(claims.length?entries(claims.map(claimCard)):'<p>No claims in the local ledger. Check open issues for submissions awaiting intake.</p>')+`<div class="flex">${href(issue('proof',r),'Submit a result','btn')}${`<a class="btn" href="submit.html?problem=${enc(r.id)}">Prepare a receipt</a>`}${href(project+'/issues?q='+enc('is:issue "'+r.id+'"'),'Find submissions')}</div>`)}
+    ${block('Claims and reviews',(claims.length?entries(claims.map(claimCard)):'<p>No claims in this review snapshot. Check open issues for submissions awaiting intake.</p>')+`<div class="flex">${href(issue('proof',r),'Submit a result','btn')}${`<a class="btn" href="submit.html?problem=${enc(r.id)}">Prepare a receipt</a>`}${href(project+'/issues?q='+enc('is:issue "'+r.id+'"'),'Find submissions')}</div>`)}
     </div><aside class="aside">
     ${block('Evidence status',facts)}
     ${['TwinPrimes.twin_primes','GoldbachConjecture.goldbach','Mersenne.infinitely_many_mersenne_primes'].includes(r.id)?block('Related theorem','<p>Mathlib proves that primes are unbounded. This gives no control over gaps, sums or the form of a prime.</p><a href="verify.html#primes">Check the theorem and axioms</a>'):''}
@@ -480,6 +481,9 @@ function route(stay=false){
     window.buildReceiptForm(main,{id:arg,title:current.title,project});
   }else if(['index','saved','content'].includes(kind))renderIndex(params,kind);
   else main.innerHTML=intro('Record not found','This ID may be missing from the current edition. '+href('#index','Search the catalog')+' or '+href(issue('correction'),'report the missing ID')+'.');
+  const notice = $('.review-status',main);
+  if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,ledger,byId);
+  else if (notice) $('[role=status]',notice).textContent='Receipt comparison unavailable. Check the public ledger for corrections.';
   document.title=($('h1',main)?.textContent||'Research')+' · Finish Math Responsibly';
   if(!stay){window.scrollTo(0,0);main.focus({preventScroll:true});}
 }
@@ -538,7 +542,7 @@ async function start(){
     }
     if(same && changed)activeBase=baseURL;
     ledger=reviews;events=activity.events;
-    syncNote=fresh?'Using the latest public GitHub snapshot.':'The bundled catalog matches GitHub. Review and research histories checked separately.';
+    syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review and research exports checked separately.';
     if(fresh || changed){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');
       if(!editing&&(!location.hash.startsWith('#demo')||changed))route(true);

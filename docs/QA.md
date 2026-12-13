@@ -64,6 +64,26 @@ The first command compares the distribution to the complete ledger. A newly appe
 
 Synthetic cases include an omitted challenge, conflicting reviewers, interleaved submissions, forged verification flags and a modified brief with a recomputed digest. These checks detect inconsistencies. A fabricated but internally consistent history still needs independent source authentication.
 
+## Check for pending receipts
+
+Run these commands from the same trusted checkout.
+
+```sh
+python3 -I tools/review_status.py
+python3 -m unittest discover -s tests -p 'test_review_status.py'
+node --test tests/continuity.test.cjs tests/review-status.test.cjs
+```
+
+The command compares the exported claims with the first matching number of events in the ledger, preserving submission order and per-claim order even when reviews interleave. It then replays the entire ledger against the catalog. A shorter ledger, divergent prefix or invalid later event fails the check.
+
+- `current` means the two local files agree. Both can be stale.
+- `pending` means more receipts have been recorded. Check `pending_events`, `pending_claims` and `pending_challenges`. The last count includes challenges even if a response followed.
+- `verification_removed` lists problem IDs that would lose their published verified status after replay. It does not enumerate every challenged claim. A different accepted claim can keep a problem on the list of verified IDs.
+
+The recovery job adds counts to its public summary. A pending result is allowed for an intake commit. Keep using the full-ledger API check for publication. Offline replay neither authenticates comments nor awards verification.
+
+The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. Counts cover the whole ledger. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
+
 ## What the checks cover
 
 For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive.test.cjs tests/archive-view.test.cjs`. The poll tests run the workflow’s decision on local Git trees, including a multi-commit push that ends with an unrelated edit. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.

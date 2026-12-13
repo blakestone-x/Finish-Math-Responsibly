@@ -163,7 +163,7 @@ window.FmrReview = (() => {
     if (!Array.isArray(ledger?.claims)) return '<p>The local ledger is unavailable. Check the published repository before reviewing.</p>';
     const claims = [...ledger.claims].sort(newest);
     const issues = href(project + '/issues?q=' + enc('is:issue is:open "[Claim]" in:title'), 'Find open claim issues');
-    if (!claims.length) return `<p>No claims have entered the local ledger yet. A new submission may still be waiting on GitHub.</p>
+    if (!claims.length) return `<p>No claims have entered this review snapshot. A new submission may still be waiting on GitHub.</p>
       <div class="flex">${issues}${href(issue('proof'), 'Open a claim issue')}</div>`;
     const waiting = claims.filter(awaiting);
     const contested = claims.filter(disputed);
@@ -344,6 +344,7 @@ window.FmrReview = (() => {
       <section class="intro">
         <h1>Review ledger</h1>
         <p id="freshness" class="small" role="status">${typeof syncNote==='string'?esc(syncNote):''}</p>
+        <p class="review-status small"><span role="status" aria-atomic="true">Checking for receipts awaiting publication…</span> <a href="https://github.com/blakestone-x/Finish-Math-Responsibly/blob/main/ledger/events.jsonl" rel="noreferrer">Public ledger</a></p>
         <p>Follow claims through independent checks, objections and corrections. Prepare a receipt here and post it yourself on GitHub.</p>
         <div class="flex">
           ${builder('submit', 'Prepare a submission', null, 'btn primary')}

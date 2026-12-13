@@ -2,6 +2,8 @@
 
 A public issue records when someone shared their work. Every review concerns one fixed statement and one fixed artifact. [The ledger](../ledger/events.jsonl) records the account, time, evidence and decision for each action. Both independent reviewers and a maintainer are responsible for checking the evidence.
 
+A receipt can reach the ledger before the next published review snapshot. On the [review page](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) and individual problem pages, check the publication notice before relying on a result. If receipts are pending or comparison fails, read the ledger for challenges, retractions and later decisions on the exact claim. [Compare a downloaded edition](QA.md#check-for-pending-receipts) to see which problem IDs would lose verification.
+
 ## Two independent checks
 
 1. **Statement and prior work.** Compare the claimed result with the original source, including definitions, quantifiers, exceptional cases, nontriviality and any extra assumptions. For a disproof, check that the counterexample meets every hypothesis. Cite a dated search for earlier work, related formulations and independent submissions. Use `uncertain` if the evidence is incomplete. A finding of `new` means the reviewer found no prior resolution after a documented search. It cannot guarantee priority.
