@@ -14,6 +14,12 @@ node --test tests/*.test.cjs
 
 These commands check bundled files, internal links, guide formulas, credit views and receipt handling. The submission tests use simulated GitHub responses. The walkthrough’s temporary verification disappears on challenge. Reopening starts round two with zero approvals.
 
+## Archive and receipt checks
+
+Use **Updates** on the [archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=changes) to select a file with several edits. Compare the commit, digest and copied citation with the selected update. The [archive tests](../tests/archive-view.test.cjs) exercise the pinned reader, removals and legacy editions. An imported manuscript remains an unreviewed claim.
+
+The research intake checker rejects account IDs outside the browser's exact integer range, contradictory account bindings and empty URL ports. These checks cover the research registry. They cannot establish a person's identity across unrelated services. [Signed recovery tests](QA.md#check-signed-recovery) use temporary keys. Independent archival custody remains open.
+
 ## Reading the demo
 
 - **Source labels.** Binary Goldbach shows *Listed open*, ternary Goldbach *Known result* and abc *Claimed*. Proof filenames do not establish correctness. The raw Goldbach and Legendre references include incorrect twin-prime links. Follow the corrected reference on the record and compare the pinned statement.

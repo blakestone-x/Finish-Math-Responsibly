@@ -29,16 +29,30 @@ The workflow computes its own checksum for the rehearsal. The result is unsigned
 
 Obtain the expected digest through a trusted independent channel. A checksum downloaded alongside the tar can be replaced with it.
 
-Optionally sign the two-line release record offline with your own GPG key. Set `SIGNER` to the full fingerprint of your signing key. Recipients should independently confirm the expected primary fingerprint and provision a dedicated keyring containing only that public key before verifying.
+### Check a signed edition
+
+An independent custodian can sign the two-line record after reviewing the revision and comparing the archive against a fresh pack of that commit. Use the full lowercase Git commit ID, a newline, the lowercase SHA-256 of the tar and a final newline. This is the format of the rehearsal's `edition.txt`.
+
+On the custodian's own machine, set `SIGNER` to the intended primary key fingerprint and use a fresh output path. Keep private keys outside the repository, build system and archive.
 
 ```sh
-# Custodian
 gpg --local-user "$SIGNER" --armor --detach-sign edition.txt
-# Recipient, using an absolute path to the pretrusted keyring
-gpgv --keyring "$PWD/custodian.gpg" edition.txt.asc edition.txt
 ```
 
-Stop on signature failure, key mismatch or an unexpected revision. A valid signature binds the signer’s key to the recorded pair. Establish the commit mapping independently by repacking that trusted revision and comparing digests. Neither check establishes mathematical truth, priority or freshness.
+Recipients need a trusted checkout of the verifier and GnuPG with `gpg` on PATH. Obtain the current public key and revocation information separately. Export the trusted public key in binary form to `../custodian.gpg`. Confirm the full 40-hex **primary** fingerprint with the custodian independently and set `SIGNER` to that value. Set `EXPECTED` to the independently selected 40-hex revision. Never derive these pins solely from the download. Use a trusted clock and local regular files.
+
+```sh
+python3 -I tools/signed_recovery.py ../edition.tar \
+  --record ../edition.txt --signature ../edition.txt.asc \
+  --keyring ../custodian.gpg --fingerprint "$SIGNER" --commit "$EXPECTED" \
+  --to ../new-edition
+```
+
+Omit `--to` to verify only. The tool uses an isolated GnuPG home with external key lookup disabled. It requires one valid detached binary-document signature using SHA-256, SHA-384 or SHA-512. A signing subkey must belong to the pinned primary. The public key export is limited to 4 MiB and the signature to 64 KiB. The verifier checks the exact signed bytes, revision, archive digest and canonical tar structure before creating the destination. Stop on any error. Never fall back to a loose checksum after a failed signature.
+
+The signature authenticates the custodian's assertion about this commit and digest. An offline verifier cannot learn about newer revocations, establish freshness or prove that a signer correctly mapped Git to the tar. Compare a fresh pack independently when possible. The project does not yet publish independently signed releases. Software tests use disposable keys and confer no mathematical status or priority.
+
+### Check a separately authenticated digest
 
 From the trusted checkout, set `HEX` to the authenticated 64-digit archive digest. Use an existing trusted parent directory and a destination that does not exist.
 

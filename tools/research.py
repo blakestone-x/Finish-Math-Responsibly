@@ -40,6 +40,8 @@ def record(url):
     require(issue["html_url"] == url and "pull_request" not in issue, "wrong issue")
     user = issue["user"]
     require(user["type"] == "User", "expected a user account")
+    # Check the API value before comparison, since True and 1.0 equal 1 in Python.
+    require(review.safe_id(user["id"]), "invalid GitHub account ID")
     parts = re.split(r"(?m)^### ([^\n]+)\n", issue["body"].replace("\r\n", "\n").strip() + "\n")
     require(not parts[0] and parts[1::2] == HEADINGS, "expected research issue form")
     values = [v.strip() for v in parts[2::2]]
@@ -54,6 +56,7 @@ def check(data, ids, online=False, base=None):
     if base is not None:
         require(data["events"][:len(base["events"])] == base["events"], "history is append-only")
     seen, active, closed, texts, daily = {}, set(), set(), set(), Counter()
+    logins, accounts = {}, {}
     for e in data["events"]:
         require(set(e) == set(KEYS + ["actor", "at", "actor_id", "url"]), "invalid fields")
         require(all(isinstance(v, str) and v.isprintable() for k, v in e.items()
@@ -61,7 +64,11 @@ def check(data, ids, online=False, base=None):
         p, kind, user, url = e["problem"], e["kind"], e["actor_id"], e["url"]
         require(p in ids and kind in KINDS and e["role"] in ROLES, "unknown ID, activity or role")
         require(ISSUE.fullmatch(url) and url not in seen, "invalid or duplicate issue")
-        require(review.LOGIN.fullmatch(e["actor"]) and type(user) is int and user > 0, "invalid user")
+        require(review.LOGIN.fullmatch(e["actor"]), "invalid GitHub actor")
+        require(review.safe_id(user), "invalid GitHub account ID")
+        login = e["actor"].lower()
+        require(logins.setdefault(login, user) == user and accounts.setdefault(user, login) == login,
+                "inconsistent GitHub identity")
         stamp = datetime.strptime(e["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
         require(stamp <= datetime.now(timezone.utc) and stamp.strftime("%Y-%m-%dT%H:%M:%SZ") == e["at"],
                 "invalid time")
@@ -76,7 +83,8 @@ def check(data, ids, online=False, base=None):
         if link or kind in ("partial", "attempt"):
             u = urlsplit(link)
             require(len(link) <= 2048 and u.scheme == "https" and u.hostname
-                    and u.port != 0 and not u.username and not re.search(r"[@\s\\]", link), "invalid evidence")
+                    and u.port != 0 and not u.netloc.endswith(":")
+                    and not re.search(r"[@\s\\]", link), "invalid evidence")
         parent = e["parent"]
         if parent or kind in ("offer", "update", "close"):
             prior = seen.get(parent)

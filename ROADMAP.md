@@ -34,17 +34,19 @@ Offline replay and the browser now reject contradictory GitHub account bindings 
 
 The ledger rechecks every historical receipt against its GitHub comment. An edited or deleted comment can stop a refresh even for unrelated claims. Keep the last validated snapshot available and report the break. Before live intake at scale, implement a separately reviewed recovery record that preserves the original history, suspends dependent conclusions and permits unrelated updates. Test deleted, edited and renamed accounts. The [account checks](docs/REVIEWS.md#record-a-submission) now cover participants and declared conflicts by GitHub login and numeric ID. Tests exercise a rename, a reused login and failed lookup. A changed or unavailable binding still blocks publication. The next recovery drill needs a reviewed process for preserving a historical binding without treating a new owner of the login as the original contributor. Independent stewards must still check alternate accounts and undisclosed conflicts.
 
+Research intake now checks login bindings and browser-safe IDs before publication. Rehearse a legitimate research append before live intake. An intake commit can contain a newer registry than the frozen briefs. Distinguish a proven earlier registry prefix from corrupted briefs in recovery while keeping full snapshot replay mandatory for publication.
+
 ## Formal evidence and claim identity
 
 The [offline packet checker](docs/ATTESTATIONS.md#match-a-recorded-claim) now compares both file digests and the problem ID with one submission and review round, and records the exact ledger digest. Priority 3 stays open. Independently reproduce a consented packet, compare its target with the original formulation and publish the reviewers’ reasons and dependency checks before treating it as evidence of resolution.
 
 ## Edition recovery
 
-The [recovery drill](docs/RECOVERY.md) packages committed files and checks an offline restore against the original tree. Priority 2 stays open. A same-repository rehearsal cannot establish independent custody. Arrange a second operator, independently signed digest records, permitted off-site preservation of referenced evidence and a documented recovery drill with upstream services unavailable. Record which receipts can only be checked structurally when offline.
+The [recovery drill](docs/RECOVERY.md) packages committed files and checks an offline restore against the original tree. The [offline verifier](docs/RECOVERY.md#check-a-signed-edition) can now check a custodian's signature against an independently chosen primary fingerprint and Git revision before restoring the tar. Priority 2 stays open. A same-repository rehearsal cannot establish independent custody. Arrange a second operator, independently signed digest records, permitted off-site preservation of referenced evidence and a documented recovery drill with upstream services unavailable. Record which receipts can only be checked structurally when offline.
 
 ## Archive links and statement review
 
-The archive now [records earlier file digests](docs/MATH-ARCHIVE.md#verify-an-earlier-version) and checks that updates preserve prior edits, deletions and known byte identities. This covers the first-parent history of the indexed branch. Priority 2 remains open. Older source bytes still depend on external availability. Establish independent, permission-based preservation and test retrieval after upstream loss. Check a real correction against both cited versions with independent reviewers.
+The Updates list opens the cited edit or its immutable source link and identifies deletion commits. The archive now [records earlier file digests](docs/MATH-ARCHIVE.md#verify-an-earlier-version) and checks that updates preserve prior edits, deletions and known byte identities. This covers the first-parent history of the indexed branch. Priority 2 remains open. Older source bytes still depend on external availability. Establish independent, permission-based preservation and test retrieval after upstream loss. Check a real correction against both cited versions with independent reviewers.
 
 Main pushes now provide a [fallback check](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) during schedule delays. Track source lag separately from catalog compatibility and add independent monitoring for missed runs.
 

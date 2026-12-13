@@ -2,6 +2,10 @@
 
 For a full snapshot including the real ledger, use the [offline recovery drill](RECOVERY.md). Reproduce the archive tests with `python3 -m unittest discover -s tests -p test_recovery.py -v`. They use temporary Git repositories to check exact committed bytes, offline recovery, invalid archives and refusal to overwrite prior work.
 
+## Check signed recovery
+
+Run `python3 -m unittest discover -s tests -p 'test_sign*.py' -v`. The parser tests cover expired, revoked, ambiguous and unsupported signatures. The integration tests require GnuPG and a working signing agent. They create disposable keys in a temporary directory, sign synthetic records and check restoration with a signing subkey. Review any skips before reporting coverage. A wrong primary key, a substituted record, an unexpected commit or an invalid archive must leave no restored directory. See [signed recovery](RECOVERY.md#check-a-signed-edition) for the separate custodian procedure.
+
 ## Synthetic claims and reviews
 
 **Synthetic example only.** The names, account IDs, timestamps, files, attestations and search results are fictional. The example exercises software. It provides no mathematical evidence or credit.

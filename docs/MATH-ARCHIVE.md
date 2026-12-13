@@ -39,6 +39,8 @@ A scheduled poll rebuilds on either input change. Push events on the project’s
 
 ## Verify an earlier version
 
+In **Updates**, a changed file opens the edit listed in that update. If an older index lacks its digest, the link goes to the exact GitHub blob. A removal links to the deletion commit. Use the file list to find the newest version.
+
 Open **File history** and choose **Open version** for an earlier edit. The reader uses that edit's digest and byte count. Copy the reference to cite the pinned GitHub file. A link with `rev` must name the full commit ID of an edit to that path. A missing, deleted or unpinned revision cannot silently open the latest file. Older archives may offer only an external link.
 
 To inspect a downloaded pair offline, run the following with a trusted checkout. The comparison command expects a second directory containing the previous manifest and compressed index.

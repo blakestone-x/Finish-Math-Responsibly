@@ -27,7 +27,7 @@ class ResearchTests(unittest.TestCase):
         for bad in (event(), event(2), event(2, problem="wrong"),
                     event(2, kind="attempt", evidence="https://example.org:bad"),
                     event(2, kind="update"), event(2, kind="attempt", evidence="http://example.org"),
-                    event(2, kind="close", actor_id=2, parent=event()["url"]),
+                    event(2, kind="close", actor="Helper", actor_id=2, parent=event()["url"]),
                     event(2, kind="request", summary=event()["summary"])):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 r.check(registry(event(), bad), {"x"})
@@ -37,6 +37,26 @@ class ResearchTests(unittest.TestCase):
             r.check(registry(), {"x"}, base=registry(event()))
         with self.assertRaisesRegex(ValueError, "daily"):
             r.check(registry(*(event(n, kind="request") for n in range(1, 12))), {"x"})
+
+    def test_account_ids_are_exact_in_browser_clients(self):
+        r.check(registry(event(actor_id=2**53 - 1)), {"x"})
+        for user in (True, 1.0, 0, -1, 2**53, 2**53 + 1):
+            with self.subTest(user=user), self.assertRaisesRegex(ValueError, "account ID"):
+                r.check(registry(event(actor_id=user)), {"x"})
+
+    def test_logins_and_accounts_must_agree_across_the_history(self):
+        first = event()
+        second = event(2, problem="y", actor="AUTHOR")
+        r.check(registry(first, second), {"x", "y"}, base=registry(first))
+        for changed in (dict(second, actor_id=2), dict(second, actor="Other")):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "inconsistent"):
+                r.check(registry(first, changed), {"x", "y"}, base=registry(first))
+
+    def test_evidence_rejects_empty_ports(self):
+        for link in ("https://example.org:/paper", "https://[::1]:"):
+            with self.subTest(link=link), self.assertRaisesRegex(ValueError, "invalid evidence"):
+                r.check(registry(event(kind="attempt", evidence=link)), {"x"})
+        r.check(registry(event(kind="attempt", evidence="https://example.org:8443/paper")), {"x"})
 
     @patch.object(r, "build_opener")
     def test_github_issue(self, opener):
@@ -49,3 +69,7 @@ class ResearchTests(unittest.TestCase):
         issue["user"]["id"] = 5
         with self.assertRaisesRegex(ValueError, "differs"):
             r.check(registry(e), {"x"}, online=True)
+        for user in (True, 1.0):
+            issue["user"]["id"] = user
+            with self.subTest(user=user), self.assertRaisesRegex(ValueError, "account ID"):
+                r.check(registry(e), {"x"}, online=True)

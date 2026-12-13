@@ -79,7 +79,14 @@
   function update(i) {
     const [oid,,subject]=data.commits[i], changes=data.changes[i];
     const sorted=changes.slice().sort((a,b)=>Number(isText(b.item))-Number(isText(a.item))||Number(b.item.ext==='md')-Number(a.item.ext==='md'));
-    const entry=({item,deleted})=>'<div class="ar-change">'+(deleted?'Removed · ':'')+a(fileUrl(item.path),item.path)+'</div>';
+    const entry=({item,deleted})=>{
+      const label=item.path+' at '+oid.slice(0,9);
+      let link;
+      if(deleted)link=a(root+'/commit/'+oid,'Removed '+item.path+' · View commit '+oid.slice(0,9)+' on GitHub');
+      else if(item.versions[item.edits.indexOf(i)])link=a(url({file:item.path,rev:oid}),label);
+      else link=a(root+'/blob/'+oid+'/'+pathURL(item.path),label+' on GitHub')+' · Digest unavailable';
+      return '<div class="ar-change">'+link+'</div>';
+    };
     return '<article class="ar-project"><p class="ar-date">'+revision(i)+'</p><h2>'+a(root+'/commit/'+oid,subject||'Source revision')+'</h2>'+
       sorted.slice(0,3).map(entry).join('')+(sorted.length>3?'<details><summary>'+n(sorted.length-3)+' more files</summary>'+sorted.slice(3).map(entry).join('')+'</details>':'')+'</article>';
   }
