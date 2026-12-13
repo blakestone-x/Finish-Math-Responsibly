@@ -53,6 +53,7 @@ cd Finish-Math-Responsibly
 python3 -m unittest discover -s tests
 node --test tests/*.test.cjs
 python3 -I tools/audit.py
+python3 -I tools/api.py --check --dist dist --ledger ledger/events.jsonl
 python3 -I tools/formal_index.py --reuse --check
 python3 -I tools/credit.py
 python3 -I tools/formal.py --check formal/receipt.json

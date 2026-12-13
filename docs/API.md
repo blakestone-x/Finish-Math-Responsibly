@@ -20,6 +20,7 @@ Run this Python example from the repository root to read a downloaded snapshot.
 ```python
 import gzip, json
 from pathlib import Path
+from tools import review
 dist = Path("dist")
 with gzip.open(dist / "catalog.json.gz") as stream:
     data = json.load(stream)
@@ -27,7 +28,9 @@ records = {r["id"]: r for r in (dict(zip(data["columns"], row)) for row in data[
 key = "mo-172723"
 print(records[key]["url"], records[key]["status"], records[key].get("conflicts"))
 print(records[key]["evidence"], records[key].get("sourceRevision", data["meta"]["revision"]))
-print(key in json.loads((dist / "reviews.json").read_bytes())["verified"])
+summary = review.parse((dist / "reviews.json").read_bytes())
+checked = review.check_export(summary, records.keys())
+print(key in checked["verified"])
 ```
 
 ## Optional HTTP service
@@ -35,8 +38,13 @@ print(key in json.loads((dist / "reviews.json").read_bytes())["verified"])
 Use Python 3.10 or later. The server loads one snapshot into memory. Restart after replacing the files. Use `--dist PATH` for a different snapshot. The [OpenAPI 3.1 document](../schemas/openapi.json) is also available at `/openapi.json` on this service.
 
 ```sh
-python3 tools/api.py --host 127.0.0.1 --port 8080
+python3 -I tools/api.py --check --dist dist --ledger ledger/events.jsonl
+python3 -I tools/api.py --host 127.0.0.1 --port 8080 --ledger ledger/events.jsonl
 ```
+
+The first command checks the snapshot without opening a socket. Both commands require the review export to match the complete supplied ledger, including challenges and withdrawals. Use a trusted publication revision. An intake commit may have new receipts awaiting refresh. A mismatch stops startup. Inspect the pending changes before serving.
+
+For a standalone distribution, omit `--ledger` to replay the histories embedded in `reviews.json`. The index rejects unknown problem IDs, duplicate JSON keys and review decisions that cannot be reproduced. Embedded histories alone cannot reveal a missing claim or omitted later objection. Both modes are offline. They cannot authenticate authors, establish independence or verify the mathematics.
 
 From another shell, try the following requests.
 

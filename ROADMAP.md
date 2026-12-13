@@ -28,6 +28,8 @@ The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dalla
 
 ## Review recovery work
 
+The API and research briefs now replay review histories before reporting local verification. [Review export tests](docs/QA.md#check-a-review-export) cover missing challenges and fabricated approval summaries. Publication checks against the full ledger. Standalone files cannot establish completeness. Before live intake, test a real consented review and appeal with independent people, and provide a public signal for appended receipts awaiting refresh.
+
 The ledger rechecks every historical receipt against its GitHub comment. An edited or deleted comment can stop a refresh even for unrelated claims. Keep the last validated snapshot available and report the break. Before live intake at scale, implement a separately reviewed recovery record that preserves the original history, suspends dependent conclusions and permits unrelated updates. Test deleted, edited and renamed accounts. The [account checks](docs/REVIEWS.md#record-a-submission) now cover participants and declared conflicts by GitHub login and numeric ID. Tests exercise a rename, a reused login and failed lookup. A changed or unavailable binding still blocks publication. The next recovery drill needs a reviewed process for preserving a historical binding without treating a new owner of the login as the original contributor. Independent stewards must still check alternate accounts and undisclosed conflicts.
 
 ## Edition recovery

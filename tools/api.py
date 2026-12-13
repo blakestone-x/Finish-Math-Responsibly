@@ -4,11 +4,18 @@ import argparse
 import gzip
 import json
 import re
+import sys
 import time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+if __package__:
+    from . import review
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import review
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/lefttosolve2/open-math-agents/blob/"
@@ -31,23 +38,23 @@ def reference(row):
                 sourceMismatch=bool(correction))
 
 
-def load(folder):
+def load(folder, ledger=None):
     with gzip.open(folder / "catalog.json.gz") as stream:
-        catalog = json.load(stream)
+        catalog = json.load(stream, object_pairs_hook=review.unique_keys)
+
     def read(name):
-        return json.loads((folder / name).read_bytes())
-    return Index(catalog, read("reviews.json"), read("dossiers.json"), read("research.json"))
+        return json.loads((folder / name).read_bytes(), object_pairs_hook=review.unique_keys)
+
+    return Index(catalog, read("reviews.json"), read("dossiers.json"), read("research.json"),
+                 ledger_events=review.ledger(ledger) if ledger is not None else None)
 
 
 class Index:
-    def __init__(self, catalog, reviews, dossiers, research):
+    def __init__(self, catalog, reviews, dossiers, research, *, ledger_events=None):
         self.meta = catalog["meta"]
         self.dossiers = dossiers
         self.rows, self.text = {}, {}
         self.claims, self.events, self.children = (defaultdict(list) for _ in range(3))
-        self.verified = set(reviews["verified"])
-        for claim in reviews["claims"]:
-            self.claims[claim["problem"]].append(claim)
         for event in research["events"]:
             self.events[event["problem"]].append(event)
         for values in catalog["rows"]:
@@ -63,6 +70,11 @@ class Index:
                 pid, row["title"], row["source"], *row["fields"], *row["authors"],
                 dossiers.get(pid, {}), *[e["summary"] for e in self.events.get(pid, [])]
             )).casefold()
+
+        checked = review.check_export(reviews, self.rows.keys(), ledger_events)
+        self.verified = set(checked["verified"])
+        for claim in checked["claims"]:
+            self.claims[claim["problem"]].append(claim)
 
     def search(self, params):
         terms = params.get("q", "").casefold().split()
@@ -228,8 +240,17 @@ def main():
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8080, type=int)
     parser.add_argument("--dist", type=Path, default=ROOT / "dist")
+    parser.add_argument("--ledger", type=Path, help="require exact replay of this full review ledger")
+    parser.add_argument("--check", action="store_true", help="validate the snapshot without serving")
     args = parser.parse_args()
-    index = load(args.dist)
+    try:
+        index = load(args.dist, args.ledger)
+    except (OSError, ValueError, KeyError, TypeError, EOFError) as error:
+        parser.error(str(error))
+    if args.check:
+        source = "full ledger" if args.ledger is not None else "embedded histories only"
+        print(f"Checked review export for {len(index.rows)} catalog IDs. Offline replay of {source}.")
+        return
     with HTTPServer((args.host, args.port), Handler) as server:
         server.index = index
         server.limiter = Limiter()

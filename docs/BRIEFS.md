@@ -43,6 +43,8 @@ A human should review any public submission. Follow the [contribution guide](../
 
 ## Check a published edition
 
+Both checks replay the review events in the brief and compare the derived decisions and verification flags. A collection also checks reviewer identities and receipt reuse across its included claims. A single brief cannot reveal an omitted claim or challenge. With `--dist`, the exporter also replays the supplied distribution's complete embedded review histories. For a separate comparison to the source ledger, use the [API check](API.md#optional-http-service).
+
 The [refresh workflow](AUTOMATION.md) regenerates and replays the collection after rebuilding the catalog and local review summary. Check a downloaded file alone or replay the collection from its publication commit. The second command needs the five inputs listed in `snapshot.sha256` and the matching exporter.
 
 ```sh

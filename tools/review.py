@@ -250,6 +250,7 @@ def replay(events, ids=None, online=False):
     resolved = {}
     for line, event in enumerate(events, 1):
         try:
+            require(isinstance(event, dict), "invalid review event")
             validate(payload(event))
             require(REQUIRED_METADATA <= event.keys(), "missing receipt metadata")
             stamp = datetime.strptime(event["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -295,6 +296,25 @@ def replay(events, ids=None, online=False):
                 claim["status"] = "contested"
     verified = sorted({c["problem"] for c in claims.values() if c["status"] == "verified"} - contested)
     return {"claims": list(claims.values()), "verified": verified}
+
+
+def check_export(summary, ids, events=None):
+    """Recompute decisions offline, using a separate ledger when supplied."""
+    require(isinstance(summary, dict) and set(summary) == {"claims", "verified"}
+            and isinstance(summary["claims"], list) and isinstance(summary["verified"], list),
+            "invalid review export")
+    if events is None:
+        # Keep order within claims. Replay together so receipt uniqueness,
+        # identity checks and competing conclusions still apply across claims.
+        events = []
+        for claim in summary["claims"]:
+            require(isinstance(claim, dict) and isinstance(claim.get("events"), list)
+                    and claim["events"], "missing claim history")
+            events.extend(claim["events"])
+    rebuilt = replay(events, ids)
+    # Python object equality alone equates True with 1 and integers with floats.
+    require(encode(summary) == encode(rebuilt), "review export differs from replay")
+    return rebuilt
 
 
 def ledger(path, base=None):

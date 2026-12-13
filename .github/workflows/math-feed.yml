@@ -12,6 +12,7 @@ on:
       - tools/math_links.py
       - dist/math-data.js
       - tests/archive.test.cjs
+      - tests/test_math_*.py
 
 permissions:
   contents: read
@@ -69,6 +70,9 @@ jobs:
           python3 -I tools/math_feed.py --repo "$RUNNER_TEMP/math.git" --dist dist
           links=$(python3 -I tools/math_feed.py --catalog-status --dist dist)
           test "$links" = current
+          # Only the synthetic fixtures clone local repositories. Keep the
+          # upstream fetch HTTPS-only and the test subprocess offline.
+          GIT_ALLOW_PROTOCOL=file python3 -m unittest discover -s tests -p 'test_math_*.py'
           node --test tests/archive.test.cjs
           git add -- dist/math-feed.json.gz dist/math-feed.json
           if git diff --cached --quiet; then
@@ -125,7 +129,8 @@ jobs:
             # edition that the build did not see or publish with a stale importer.
             git diff --quiet --no-ext-diff --no-textconv "$GITHUB_SHA" "$base" -- \
               dist/math-feed.json.gz dist/math-feed.json .github/workflows/math-feed.yml \
-              tools/math_feed.py tools/math_cards.py tools/math_links.py dist/math-data.js tests/archive.test.cjs || {
+              tools/math_feed.py tools/math_cards.py tools/math_links.py dist/math-data.js \
+              tests/archive.test.cjs 'tests/test_math_*.py' || {
                 test "$?" = 1 || exit 1
                 echo '::notice::Feed or importer changed on main. Deferring to the next build.'
                 exit 0

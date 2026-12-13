@@ -42,6 +42,8 @@ The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../di
 
 ## Public research archive
 
+Each rebuilt feed must pass the Python archive, link and directory tests and the Node reader tests before publication. A concurrent change to those tests defers publication to a fresh build. Imported files remain unreviewed.
+
 The independent [math importer](../.github/workflows/math-feed.yml) checks [public math/main](https://github.com/blakestone-x/math) every quarter-hour. It publishes just the archive manifest and compressed body. A changed source license or rewritten main requires review. Catalog refreshes check for competing commits before publishing and can build on a newer math-only edition. A concurrent change outside the two archive files supersedes a pending catalog publication. Inspect both job conclusions and the published revisions.
 
 The reader starts with the bundled snapshot and fetches the published archive directly. It can adopt a newer edition only after checking the digest, structure and branch history. Hosting a new UI does not require a source change. A new archive edition can reach existing browsers on reload without a site deployment. Run the [archive checks](MATH-ARCHIVE.md) when mirroring a release.

@@ -9,7 +9,12 @@ from tempfile import TemporaryDirectory
 import unittest
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from tools import api, brief
+from tools import api, brief, review
+
+if __package__:
+    from .test_review import accepted, submit
+else:
+    from test_review import accepted, submit
 
 ID = "A.β+&?#"
 OLD = "c" * 40
@@ -37,8 +42,10 @@ class BriefTests(unittest.TestCase):
         (self.dist / "catalog.json.gz").write_bytes(raw)
         events = [dict(problem=ID, summary="Find a reference", kind="request", url="u1"),
                   dict(problem=ID, summary="Found it", kind="close", parent="u1", url="u2")]
+        proof = accepted(submit(problem="retired"))
+        disproof = accepted(submit(2, problem="retired", kind="disproof", artifact_sha256="d" * 64))
         files = {"manifest.json": dict(**meta, sha256=sha256(raw).hexdigest()),
-                 "reviews.json": dict(verified=[], claims=[dict(problem="retired", status="contested")]),
+                 "reviews.json": review.replay(proof + disproof),
                  "dossiers.json": {ID: dict(statement="An editorial summary", remaining="Check all cases")},
                  "research.json": dict(events=events)}
         for name, data in files.items():
@@ -74,11 +81,66 @@ class BriefTests(unittest.TestCase):
         self.assertNotEqual(data["revision"], OLD)
         self.assertIsNone(data["statement"])
         self.assertIsNone(data["evidence"]["proofUrl"])
+        self.assertFalse(data["evidence"]["verified"])
+        self.assertEqual([c["status"] for c in data["evidence"]["claims"]], ["contested"] * 2)
         for key in ("statusUnknown", "catalogConflict", "proofPresenceUnknown",
                     "contestedReview", "statementMissing", "formalLinkMissing"):
             self.assertTrue(data["flags"][key], key)
         with self.assertRaisesRegex(ValueError, "unknown problem ID"):
             brief.export(index, pin, "Retired")
+
+    def test_load_rejects_forged_review_summaries(self):
+        path = self.dist / "reviews.json"
+        original = path.read_bytes()
+        forged = json.loads(original)
+        forged["verified"] = [ID]
+        tampered = json.loads(original)
+        tampered["claims"][0]["status"] = "reviewed"
+        for field, reviews in (("verified", forged), ("status", tampered)):
+            with self.subTest(field=field):
+                path.write_bytes(brief.encode(reviews))
+                with self.assertRaises(ValueError):
+                    brief.load(self.dist)
+
+    def test_verified_claim_cannot_move_to_another_brief(self):
+        summary = review.replay(accepted(submit(problem=ID)))
+        (self.dist / "reviews.json").write_bytes(brief.encode(summary))
+        index, snapshot = brief.load(self.dist)
+        valid = brief.export(index, snapshot, ID)
+        self.assertTrue(valid["brief"]["evidence"]["verified"])
+        self.assertEqual(brief.check(valid), 1)
+        other = brief.export(index, snapshot, "retired")
+        other["brief"]["evidence"].update(claims=summary["claims"], verified=True,
+                                          verificationStatus="verified_here")
+        other["sha256"] = sha256(brief.encode(other["brief"])).hexdigest()
+        with self.assertRaisesRegex(ValueError, "invalid review evidence"):
+            brief.check(other)
+
+    def test_rehashed_standalone_brief_cannot_invent_a_verification(self):
+        for changes in (dict(verified=True, verificationStatus="verified_here"),
+                        dict(verificationStatus="verified_here"), dict(verified=0)):
+            with self.subTest(changes=changes):
+                item = brief.export(*brief.load(self.dist), ID)
+                item["brief"]["evidence"].update(changes)
+                item["sha256"] = sha256(brief.encode(item["brief"])).hexdigest()
+                with self.assertRaises(ValueError):
+                    brief.check(item)
+
+    def test_api_rejects_duplicate_keys_and_a_summary_missing_a_later_receipt(self):
+        ledger = self.dist / "events.jsonl"
+        command = [sys.executable, "-I", api.__file__, "--dist", str(self.dist), "--check",
+                   "--ledger", str(ledger)]
+        path = self.dist / "reviews.json"
+        events = [e for c in json.loads(path.read_bytes())["claims"] for e in c["events"]]
+        ledger.write_bytes(b"".join(brief.encode(e) + b"\n" for e in events))
+        self.assertIn(b"full ledger", subprocess.check_output(command))
+        with ledger.open("ab") as stream:
+            stream.write(brief.encode(submit(3, problem=ID)) + b"\n")
+        self.assertIn(b"differs from replay", subprocess.run(command, capture_output=True).stderr)
+        self.assertIn(b"embedded histories", subprocess.check_output(command[:-2]))
+        path.write_bytes(b'{"verified":["forged"],"verified":[],"claims":[]}')
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+            api.load(self.dist)
 
     def test_old_collection_remains_checkable_after_refresh(self):
         old = brief.export(*brief.load(self.dist))

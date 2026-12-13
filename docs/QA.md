@@ -48,6 +48,18 @@ The tests follow the form output into the ledger and back into the browser. They
 
 These checks use isolated test files. The public walkthrough remains a solo submission. The next live test requires consenting people, independent role checks and an actual public record.
 
+## Check a review export
+
+```sh
+python3 -I tools/api.py --check --dist dist --ledger ledger/events.jsonl
+python3 -m unittest discover -s tests -p 'test_review_export.py'
+python3 -m unittest discover -s tests -p 'test_brief.py'
+```
+
+The first command compares the distribution to the complete ledger. A newly appended receipt may still be waiting for publication. The [recovery drill](RECOVERY.md) checks that the published history matches an initial segment of the archived ledger and separately replays all events. For serving a current edition, require the full comparison after refresh.
+
+Synthetic cases include an omitted challenge, conflicting reviewers, interleaved submissions, forged verification flags and a modified brief with a recomputed digest. These checks detect inconsistencies. A fabricated but internally consistent history still needs independent source authentication.
+
 ## What the checks cover
 
 The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.

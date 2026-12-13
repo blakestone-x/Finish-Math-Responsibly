@@ -156,6 +156,7 @@ jobs:
       - name: Build and replay curated research briefs without credentials
         run: |
           set -euo pipefail
+          python3 -I tools/api.py --check --dist dist --ledger ledger/events.jsonl
           python3 -I tools/brief.py --dossiers --dist dist --output dist/assignments.json
           python3 -I tools/brief.py --check dist/assignments.json --dist dist
       - name: Test the rebuilt distribution without credentials

@@ -10,10 +10,11 @@ import sys
 from urllib.parse import quote
 
 if __package__:
-    from . import api, sync
+    from . import api, review, sync
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import api
+    import review
     import sync
 
 DIST = api.ROOT / "dist"
@@ -139,6 +140,7 @@ def check(document):
             and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", snapshot["synced"])
             and set(hashes) == set(INPUTS) and all(HASH.fullmatch(h) for h in hashes.values()),
             "invalid snapshot metadata")
+    claims, verified = [], []
     for pid, item in items.items():
         b = item["brief"]
         require(set(item) == {"brief", "sha256"} and sync.sha(encode(b)) == item["sha256"],
@@ -158,12 +160,24 @@ def check(document):
         require(b["evidence"]["proofUrl"] == proof_url(pid, b["sourceRevision"], b["evidence"]["proof"]),
                 f"invalid proof reference for {pid}")
         evidence = b["evidence"]
+        require(type(evidence["verified"]) is bool and isinstance(evidence["claims"], list)
+                and all(isinstance(c, dict) and c.get("problem") == pid for c in evidence["claims"]),
+                f"invalid review evidence for {pid}")
+        if "verificationStatus" in evidence:
+            expected_status = "verified_here" if evidence["verified"] else "no_current_verification"
+            require(evidence["verificationStatus"] == expected_status, f"wrong review status for {pid}")
+        claims.extend(evidence["claims"])
+        if evidence["verified"]:
+            verified.append(pid)
         if "recommendedReference" in evidence or "sourceMismatch" in evidence:
             ref = api.reference(dict(id=pid, url=evidence["source"], formal=evidence["formal"],
                                      metadataUrl=evidence["metadata"]))
             require(evidence["recommendedReference"] == ref["recommendedReference"]
                     and evidence["sourceMismatch"] is ref["sourceMismatch"],
                     f"invalid recommended reference for {pid}")
+    # A digest alone does not show whether the supplied decisions follow from
+    # the receipts. Replay the entire collection to catch reused identities.
+    review.check_export(dict(claims=claims, verified=sorted(verified)), items.keys())
     return len(items)
 
 
