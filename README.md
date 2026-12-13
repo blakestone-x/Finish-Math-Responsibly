@@ -37,6 +37,8 @@ Use **File history** to open and cite a specific edit. The [version guide](docs/
 
 An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. The ledger excludes participants and declared conflicts by both GitHub login and account ID. Stewards still check independence and possible undisclosed relationships. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
 
+Check the [receipt history for one problem](docs/QA.md#check-for-pending-receipts) before citing a decision. For Lean and Mathlib evidence, [match the packet to one recorded submission](docs/ATTESTATIONS.md#match-a-recorded-claim) without executing its contents.
+
 ## Explore a record
 
 [Goldbach’s conjecture](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/GoldbachConjecture.goldbach) connects a finite computation to an open question. Follow the [related results](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/history.html) and inspect the chronology. Compare the [review ledger](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#review) with [source coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage). Each answers a different question.

@@ -56,3 +56,4 @@ dialog{width:min(510px,94%);background:var(--bg);color:var(--ink);padding:28px;b
 .review-status { margin-block: .75rem; line-height: 1.55; overflow-wrap: anywhere }
 .review-status.caution { background: var(--goldbg); color: var(--ink); border-inline-start: 3px solid var(--amber); padding: .75rem 1rem }
 .review-status a { text-decoration: underline; text-underline-offset: .15em }
+.affected-claims > span { display: block; margin-top: .35rem; overflow-wrap: anywhere }

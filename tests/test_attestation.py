@@ -3,11 +3,17 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools import attestation as a
+if __package__:
+    from .test_review import accepted, follow, submit
+else:
+    from test_review import accepted, follow, submit
+from tools import attestation as a, review
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +30,9 @@ class AttestationTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.path = Path(tmp.name)
+        self.path = Path(tmp.name) / "packet"
+        self.path.mkdir()
+        self.ledger = Path(tmp.name) / "events.jsonl"
         self.files = {
             "lean-toolchain": b"leanprover/lean4:v4.19.0\n",
             "Target.lean": b"import Mathlib\ndef TestTarget : Prop := True\n",
@@ -51,6 +59,13 @@ class AttestationTests(unittest.TestCase):
                       revision=self.m["revision"], exit_code=0, placeholders=[],
                       correspondence=self.c, axioms=[])
         self.write()
+        self.first = submit(problem=self.c["problem"], statement_sha256=self.m["statement_sha256"],
+                            artifact_sha256=self.m["artifact_sha256"])
+
+    def ledger_args(self, first, *events):
+        self.ledger.write_bytes(b"".join((review.encode(e) + "\n").encode() for e in (first, *events)))
+        return dict(ledger=self.ledger, claim=first["id"], round_number=1,
+                    submission=review.digest(first))
 
     def write(self):
         # Rehash mutations so a structural rejection cannot be masked by a stale digest.
@@ -85,15 +100,153 @@ class AttestationTests(unittest.TestCase):
                 patch("socket.socket", side_effect=AssertionError):
             result = a.check(self.path)
             self.assertEqual(result["result"], "structure-only")
+            self.assertNotIn("binding", result)
             for key in ("verified", "executed", "submission_hashes_compared"):
                 self.assertIs(result[key], False)
             pins = dict(statement_sha256=self.m["statement_sha256"],
                         artifact_sha256=self.m["artifact_sha256"])
-            self.assertTrue(a.check(self.path, **pins)["submission_hashes_compared"])
+            pinned = a.check(self.path, **pins)
+            self.assertTrue(pinned["submission_hashes_compared"])
+            self.assertNotIn("binding", pinned)
             for wrong in (dict(statement_sha256=pins["statement_sha256"]),
                           dict(pins, artifact_sha256="1" * 64)):
                 with self.assertRaises(ValueError):
                     a.check(self.path, **wrong)
+
+    def test_offline_binding_reports_the_exact_snapshot_without_approving(self):
+        first = self.first
+        args = self.ledger_args(first, submit(2, problem="other"))
+        before = self.ledger.read_bytes()
+        with patch("subprocess.Popen", side_effect=AssertionError), \
+                patch("socket.socket", side_effect=AssertionError), \
+                patch.object(review, "github_json", side_effect=AssertionError):
+            result = a.check(self.path, **args)
+        self.assertEqual(before, self.ledger.read_bytes())
+        self.assertEqual(result["result"], "structure-only")
+        self.assertIs(result["submission_hashes_compared"], True)
+        self.assertIs(result["verified"], False)
+        self.assertIs(result["executed"], False)
+        self.assertEqual(result["binding"], dict(
+            id=first["id"], problem=first["problem"], round=1, submission=review.digest(first),
+            ledger_sha256=hash_bytes(before), status="submitted", receipts_authenticated=False))
+
+    def test_binding_requires_complete_unambiguous_selectors(self):
+        args = self.ledger_args(self.first)
+        for name in args:
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                a.check(self.path, **{k: v for k, v in args.items() if k != name})
+        pins = {key: self.m[key] for key in ("statement_sha256", "artifact_sha256")}
+        for changes in (pins, dict(statement_sha256=pins["statement_sha256"]),
+                        dict(claim="FMR-2"), dict(claim="FMR-01"), dict(submission="0" * 64),
+                        dict(round_number=0), dict(round_number=True), dict(round_number=1.0)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                a.check(self.path, **dict(args, **changes))
+
+    def test_binding_checks_both_files_problem_and_original_payload(self):
+        first = self.first
+        # Use a fresh, correct submission digest for each mismatched claim.
+        for changes in (dict(statement_sha256=first["artifact_sha256"]),
+                        dict(artifact_sha256=first["statement_sha256"]),
+                        dict(problem=first["problem"] + ".variant")):
+            args = self.ledger_args(dict(first, **changes))
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                a.check(self.path, **args)
+        args = self.ledger_args(dict(first, credits="Different contributors"))
+        with self.assertRaises(ValueError):
+            a.check(self.path, **dict(args, submission=review.digest(first)))
+
+    def test_no_crossing_two_accepted_claims_for_one_problem(self):
+        # The packet matches a statement in one claim and an artifact in
+        # another. Neither claim supports this particular pair of files.
+        left = dict(self.first, artifact_sha256="d" * 64)
+        right = submit(2, problem=left["problem"], statement_sha256="e" * 64,
+                       artifact_sha256=self.first["artifact_sha256"])
+        events = accepted(left) + accepted(right)
+        self.assertEqual(review.replay(events)["verified"], [left["problem"]])
+        args = self.ledger_args(*events)
+        for record in (left, right):
+            args.update(claim=record["id"], submission=review.digest(record))
+            with self.subTest(claim=record["id"]), self.assertRaises(ValueError):
+                a.check(self.path, **args)
+
+    def test_binding_replays_challenges_and_reopening(self):
+        first = self.first
+        events = accepted(first)
+        events.append(follow(first, "challenge", 3, "Reader"))
+        events.append(follow(first, "reopen", 4, "Author"))
+        for size, status in ((2, "in_review"), (3, "verified"), (4, "challenged")):
+            result = a.check(self.path, **self.ledger_args(*events[:size]))
+            self.assertEqual(result["binding"]["status"], status)
+            self.assertIs(result["verified"], False)
+        args = self.ledger_args(*events)
+        with self.assertRaises(ValueError):
+            a.check(self.path, **args)
+        binding = a.check(self.path, **dict(args, round_number=2))["binding"]
+        self.assertEqual((binding["round"], binding["status"], binding["submission"]),
+                         (2, "submitted", review.digest(first)))
+
+    def test_binding_preserves_competing_and_closed_claims(self):
+        first = self.first
+        other = submit(2, kind="disproof", problem=first["problem"],
+                       statement_sha256=first["statement_sha256"])
+        known = accepted(first)
+        known[1]["novelty"] = "known"
+        for status, events in (
+                ("reviewed", known),
+                ("withdrawn", [first, follow(first, "withdraw", 1, "Author")]),
+                ("retracted", accepted(first) + [follow(first, "retract", 3, "A")]),
+                ("contested", accepted(other) + accepted(first))):
+            with self.subTest(status=status):
+                args = self.ledger_args(*events)
+                args.update(claim=first["id"], submission=review.digest(first))
+                result = a.check(self.path, **args)
+                self.assertEqual(result["binding"]["status"], status)
+                self.assertIs(result["verified"], False)
+
+    def test_binding_rejects_invalid_tail_even_on_another_issue(self):
+        args = self.ledger_args(self.first)
+        raw = self.ledger.read_bytes()
+        # A valid submission alone, but it contradicts the first author's account ID.
+        other = submit(2, actor_id=999)
+        duplicate = raw.replace(b'"round":1', b'"round":1,"round":1')
+        for data in (b"", raw.rstrip(), raw + encode(other), duplicate):
+            self.ledger.write_bytes(data)
+            with self.subTest(size=len(data)), self.assertRaises(ValueError):
+                a.check(self.path, **args)
+
+    def test_binding_ledger_file_boundaries(self):
+        args = self.ledger_args(self.first)
+        raw = self.ledger.read_bytes()
+        # Leading JSON whitespace preserves the event and isolates the file size limit.
+        padded = raw.rjust(4 * 1024 * 1024)
+        self.ledger.write_bytes(padded)
+        self.assertEqual(a.check(self.path, **args)["binding"]["ledger_sha256"], hash_bytes(padded))
+        self.ledger.write_bytes(b" " + padded)
+        with self.assertRaises(ValueError):
+            a.check(self.path, **args)
+        self.ledger.write_bytes(raw)
+        alias = self.ledger.with_suffix(".alias")
+        alias.symlink_to(self.ledger)
+        with self.assertRaises((OSError, ValueError)):
+            a.check(self.path, **dict(args, ledger=alias))
+        self.ledger.unlink()
+        os.mkfifo(self.ledger)
+        with self.assertRaises((OSError, ValueError)):
+            a.check(self.path, **args)
+
+    def test_isolated_binding_cli(self):
+        args = self.ledger_args(self.first)
+        (self.path / "review.py").write_text("raise AssertionError('untrusted import')\n")
+        command = [sys.executable, "-I", a.__file__, "--check", str(self.path),
+                   "--ledger", str(self.ledger), "--claim", args["claim"], "--round", "1",
+                   "--submission", args["submission"]]
+        result = subprocess.run(command, cwd=self.path, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), a.check(self.path, **args))
+        rejected = subprocess.run(command[:-2], cwd=self.path, capture_output=True, text=True)
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(rejected.stdout, "")
+        self.assertNotIn("Traceback", rejected.stderr)
 
     def test_manifest_and_evidence(self):
         self.reject_changes(self.m, schema=True, method="lean-core", toolchain="stable",

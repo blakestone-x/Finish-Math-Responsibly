@@ -30,7 +30,7 @@ def catalog_ids(path):
     return ids
 
 
-def status(dist, ledger):
+def status(dist, ledger, problem=None):
     ids = catalog_ids(dist / "catalog.json.gz")
     events = review.ledger(ledger)
     export = review.parse((dist / "reviews.json").read_bytes())
@@ -44,13 +44,33 @@ def status(dist, ledger):
     review.require(count <= len(events), "published history exceeds the ledger")
     published = review.check_export(export, ids, events[:count])
     complete = review.replay(events, ids)
-    pending = events[count:]
-    return dict(state="pending" if pending else "current",
-                published_events=count, published_claims=len(published["claims"]),
-                published_verified=len(published["verified"]), pending_events=len(pending),
-                pending_claims=len({event["id"] for event in pending}),
-                pending_challenges=sum(event["type"] == "challenge" for event in pending),
-                verification_removed=sorted(set(published["verified"]) - set(complete["verified"])))
+    # Scope only the report. Both replays must check identities, receipts and
+    # competing conclusions across the entire snapshot.
+    review.require(problem is None or problem in ids, "unknown problem")
+    lengths = {claim["id"]: len(claim["events"]) for claim in published["claims"]
+               if problem is None or claim["problem"] == problem}
+    verified = {key for key in published["verified"] if problem is None or key == problem}
+
+    # Replay retains submission order, even when the first pending events
+    # arrive in a different order. New submissions have no published prefix.
+    affected = []
+    for claim in complete["claims"]:
+        if problem is not None and claim["problem"] != problem:
+            continue
+        pending = claim["events"][lengths.get(claim["id"], 0):]
+        if pending:
+            affected.append(dict(id=claim["id"], pending=len(pending),
+                                 challenges=sum(e["type"] == "challenge" for e in pending)))
+    report = dict(state="pending" if affected else "current",
+                  published_events=sum(lengths.values()), published_claims=len(lengths),
+                  published_verified=len(verified),
+                  pending_events=sum(a["pending"] for a in affected),
+                  pending_claims=len(affected),
+                  pending_challenges=sum(a["challenges"] for a in affected),
+                  verification_removed=sorted(verified.difference(complete["verified"])))
+    if problem is not None:
+        report["affected"] = affected
+    return report
 
 
 def github_summary(report):
@@ -69,9 +89,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=Path("dist"))
     parser.add_argument("--ledger", type=Path, default=Path("ledger/events.jsonl"))
-    parser.add_argument("--github-summary", type=Path, help="append counts to a GitHub step summary")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--problem", metavar="ID",
+                      help="report one catalog problem and its affected claims")
+    mode.add_argument("--github-summary", type=Path, help="append counts to a GitHub step summary")
     args = parser.parse_args()
-    report = status(args.dist, args.ledger)
+    report = status(args.dist, args.ledger, args.problem)
     if args.github_summary:
         inputs = (args.ledger, args.dist / "catalog.json.gz", args.dist / "reviews.json")
         if args.github_summary.exists():

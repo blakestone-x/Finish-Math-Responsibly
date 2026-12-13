@@ -70,6 +70,7 @@ Run these commands from the same trusted checkout.
 
 ```sh
 python3 -I tools/review_status.py
+python3 -I tools/review_status.py --problem GoldbachConjecture.goldbach
 python3 -m unittest discover -s tests -p 'test_review_status.py'
 node --test tests/continuity.test.cjs tests/review-status.test.cjs
 ```
@@ -82,7 +83,11 @@ The command compares the exported claims with the first matching number of event
 
 The recovery job adds counts to its public summary. A pending result is allowed for an intake commit. Keep using the full-ledger API check for publication. Offline replay neither authenticates comments nor awards verification.
 
-The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. Counts cover the whole ledger. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
+The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. The review page shows totals across all problems. A problem page counts only that ID and links each affected claim to its original issue. The optional `--problem` filter gives the same breakdown in the `affected` array. The full ledger must still pass replay. A problem can have no missing receipts while another has an open challenge. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
+
+## Match a formal packet to a receipt
+
+Run `python3 -m unittest discover -s tests -p test_attestation.py` for synthetic data-only checks. [Claim matching](ATTESTATIONS.md#match-a-recorded-claim) requires the same problem, statement, artifact, submission and current round. Repeat after a challenge and check the replayed status. A successful comparison confers no approval.
 
 ## What the checks cover
 

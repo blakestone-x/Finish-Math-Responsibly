@@ -37,9 +37,9 @@ class ReviewStatusTests(unittest.TestCase):
         self.ledger.write_text("".join(review.encode(e) + "\n" for e in [*published, *pending]),
                                encoding="utf-8")
 
-    def status(self):
+    def status(self, problem=None):
         with patch.object(review, "github_json", side_effect=AssertionError("network access")):
-            return review_status.status(self.dist, self.ledger)
+            return review_status.status(self.dist, self.ledger, problem=problem)
 
     def cli(self, *args):
         return subprocess.run([sys.executable, "-I", review_status.__file__, *args],
@@ -69,6 +69,66 @@ class ReviewStatusTests(unittest.TestCase):
                                              published_claims=2, published_verified=1,
                                              pending_events=3, pending_claims=2,
                                              pending_challenges=2, verification_removed=["test"]))
+
+    def test_problem_reports_affected_claims_in_submission_order(self):
+        first, second = accepted(submit(9)), accepted(submit(2))
+        other = accepted(submit(3, problem="other"))
+        self.write([first[0], *other, *second, *first[1:], *accepted(submit(4))],
+                   [follow(second[0], "challenge", 3, "Reader"),
+                    follow(other[0], "challenge", 3, "Reader"), submit(1),
+                    follow(first[0], "challenge", 3, "Reader"),
+                    follow(first[0], "reopen", 4, "Author")])
+        # The unaffected fourth claim keeps this problem verified.
+        self.assertEqual(self.status("test"), dict(
+            state="pending", published_events=9, published_claims=3, published_verified=1,
+            pending_events=4, pending_claims=3, pending_challenges=2, verification_removed=[],
+            affected=[dict(id="FMR-9", pending=2, challenges=1),
+                      dict(id="FMR-2", pending=1, challenges=1),
+                      dict(id="FMR-1", pending=1, challenges=0)]))
+        result = self.cli("--problem", "other")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), dict(
+            state="pending", published_events=3, published_claims=1, published_verified=1,
+            pending_events=1, pending_claims=1, pending_challenges=1,
+            verification_removed=["other"], affected=[dict(id="FMR-3", pending=1, challenges=1)]))
+
+    def test_problem_with_no_claims_and_unrelated_pending_events(self):
+        self.write([], accepted(submit()))
+        self.assertEqual(self.status("other"), dict(
+            state="current", published_events=0, published_claims=0, published_verified=0,
+            pending_events=0, pending_claims=0, pending_challenges=0,
+            verification_removed=[], affected=[]))
+        result = self.status("test")
+        self.assertEqual(result["published_verified"], 0)
+        self.assertEqual(result["affected"], [dict(id="FMR-1", pending=3, challenges=0)])
+
+    def test_problem_still_checks_unrelated_tail_and_omitted_events(self):
+        other = submit(2, problem="other")
+        self.write([submit(), other], [follow(other, "proof", 1, "Author")])
+        with self.assertRaisesRegex(ValueError, "conflicted reviewer"):
+            self.status("test")
+        # Skipping an unrelated challenge or submission breaks the global prefix.
+        for skipped in (follow(other, "challenge", 1, "Reader"), submit(3, problem="other")):
+            self.write([other, submit()])
+            events = [other, skipped, submit()]
+            self.ledger.write_text("".join(review.encode(e) + "\n" for e in events))
+            with self.assertRaisesRegex(ValueError, "differs from replay"):
+                self.status("test")
+
+    def test_problem_requires_exact_catalog_id_and_excludes_summary(self):
+        self.write([])
+        for key in ("missing", "TEST", ""):
+            with self.assertRaisesRegex(ValueError, "unknown problem"):
+                self.status(key)
+        result = self.cli("--problem", "missing")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unknown problem", result.stderr)
+        self.assertEqual(result.stdout, "")
+        destination = self.root / "summary"
+        result = self.cli("--problem", "test", "--github-summary", destination)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(destination.exists())
 
     def test_pending_approval_does_not_promote_or_write(self):
         self.write([], accepted(submit()))

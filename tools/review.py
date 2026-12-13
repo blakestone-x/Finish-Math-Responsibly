@@ -326,7 +326,11 @@ def check_export(summary, ids, events=None):
 
 
 def ledger(path, base=None):
-    raw = path.read_bytes()
+    return parse_ledger(path.read_bytes(), base)
+
+
+def parse_ledger(raw, base=None):
+    """Parse the same bytes an offline caller may also fingerprint."""
     require(not raw or raw.endswith(b"\n"), "ledger must end with a newline")
     if base:
         prefix = base.read_bytes()

@@ -11,6 +11,12 @@ import stat
 import sys
 from urllib.parse import urlsplit
 
+if __package__:
+    from . import review
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import review
+
 FILES = ("manifest.json", "evidence.json", "lean-toolchain", "lake-manifest.json",
          "Target.lean", "Proof.lean", "Check.lean", "transcript.txt")
 LIMIT = 4 * 1024 * 1024
@@ -169,7 +175,39 @@ def axioms(items, m, allowed, transcript):
     require(transcript == f"'{m['theorem']}' {message}\n".encode(), "unexpected axiom transcript")
 
 
-def check(directory, allowed=(), statement_sha256=None, artifact_sha256=None):
+def bind_claim(path, claim, round_number, submission, problem, manifest):
+    """Compare one exact claim in an operator-selected offline ledger."""
+    require(isinstance(claim, str) and re.fullmatch(r"FMR-[1-9][0-9]*", claim)
+            and type(round_number) is int and round_number > 0
+            and isinstance(submission, str) and review.HASH.fullmatch(submission),
+            "expected a claim ID, positive round and submission digest")
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        require(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "regular ledger file required")
+        raw = stream.read(LIMIT + 1)
+    require(len(raw) <= LIMIT, "ledger exceeds 4 MiB")
+    # Replaying just the selected claim could hide an opposing result or
+    # invalid identity elsewhere. Never infer a decision from the problem ID.
+    replay = review.replay(review.parse_ledger(raw), online=False)
+    record = next((c for c in replay["claims"] if c["id"] == claim), None)
+    require(record is not None, "claim missing from supplied ledger")
+    require(record["submission"] == submission, "different submission digest")
+    require(record["round"] == round_number, "different review round")
+    require(record["problem"] == problem, "different problem ID")
+    for field in ("statement_sha256", "artifact_sha256"):
+        require(record[field] == manifest[field], f"claim mismatch for {field}")
+    return dict(id=claim, problem=problem, round=round_number, submission=submission,
+                ledger_sha256=digest(raw), status=record["status"], receipts_authenticated=False)
+
+
+def check(directory, allowed=(), statement_sha256=None, artifact_sha256=None, *,
+          ledger=None, claim=None, round_number=None, submission=None):
+    selectors = (ledger, claim, round_number, submission)
+    binding = any(value is not None for value in selectors)
+    if binding:
+        require(all(value is not None for value in selectors),
+                "supply --ledger, --claim, --round and --submission together")
+        require(statement_sha256 is None and artifact_sha256 is None,
+                "choose a ledger claim or manual hashes, not both")
     files = bundle(directory)
     m, e = parse(files["manifest.json"]), parse(files["evidence.json"])
     manifest(m, files)
@@ -186,10 +224,14 @@ def check(directory, allowed=(), statement_sha256=None, artifact_sha256=None):
     if statement_sha256 is not None or artifact_sha256 is not None:
         require((statement_sha256, artifact_sha256) == (m["statement_sha256"], m["artifact_sha256"]),
                 "supply both matching submission hashes")
-    return dict(result="structure-only", executed=False, verified=False,
-                submission_hashes_compared=statement_sha256 is not None,
-                manifest_sha256=e["manifest_sha256"], evidence_sha256=digest(files["evidence.json"]),
-                statement_sha256=m["statement_sha256"], artifact_sha256=m["artifact_sha256"])
+    result = dict(result="structure-only", executed=False, verified=False,
+                  submission_hashes_compared=binding or statement_sha256 is not None,
+                  manifest_sha256=e["manifest_sha256"], evidence_sha256=digest(files["evidence.json"]),
+                  statement_sha256=m["statement_sha256"], artifact_sha256=m["artifact_sha256"])
+    if binding:
+        result["binding"] = bind_claim(ledger, claim, round_number, submission,
+                                       e["correspondence"]["problem"], m)
+    return result
 
 
 def main():
@@ -198,9 +240,14 @@ def main():
     parser.add_argument("--allow-axiom", choices=AXIOMS, action="append", default=[])
     parser.add_argument("--statement-sha256", help="trusted statement digest from the submission")
     parser.add_argument("--artifact-sha256", help="trusted artifact digest from the submission")
+    parser.add_argument("--ledger", type=Path, help="trusted offline review ledger")
+    parser.add_argument("--claim", help="exact FMR issue ID")
+    parser.add_argument("--round", type=int, help="expected current review round")
+    parser.add_argument("--submission", help="original submission SHA-256 from the public receipt")
     args = parser.parse_args()
     print(json.dumps(check(args.check, args.allow_axiom, args.statement_sha256,
-                           args.artifact_sha256), sort_keys=True))
+                           args.artifact_sha256, ledger=args.ledger, claim=args.claim,
+                           round_number=args.round, submission=args.submission), sort_keys=True))
 
 
 if __name__ == "__main__":

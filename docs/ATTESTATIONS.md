@@ -21,7 +21,21 @@ python3 -I tools/attestation.py --check "$EVIDENCE" \
   --artifact-sha256 "$ARTIFACT_SHA256"
 ```
 
-Obtain both digests independently of this packet. Supplying just one, or a different pair, fails. With neither supplied, `submission_hashes_compared` is false. The output includes separate digests of the manifest, evidence, target and proof. A nonzero exit requests investigation. Unsupported formats can also cause rejection.
+Obtain both digests independently of this packet. Supplying just one, or a different pair, fails. Without manual pins or a ledger comparison, `submission_hashes_compared` is false. The output includes separate digests of the manifest, evidence, target and proof. A nonzero exit requests investigation. Unsupported formats can also cause rejection.
+
+## Match a recorded claim
+
+Use this mode when the submission itself pins the exact bytes of `Target.lean` and `Proof.lean`. A manuscript PDF or a different formalization needs its own comparison. Get the original submission digest from the public receipt, the claim ID in `FMR-N` form from its issue and the current round from the history. Use a trusted ledger from outside the packet. Keep the manual hash options separate.
+
+```sh
+python3 -I tools/attestation.py --check "$EVIDENCE" \
+  --ledger ledger/events.jsonl --claim "$CLAIM" \
+  --round "$ROUND" --submission "$SUBMISSION_SHA256"
+```
+
+The checker reads one regular ledger file up to 4 MiB and replays the entire history offline. It checks the exact problem ID, statement digest and artifact digest against the **same claim**. A reopened claim retains its submission digest and requires the new round. An invalid later event, even for another claim, stops the comparison.
+
+Keep the `binding` object with the packet digests. It records the ledger SHA-256, issue ID, problem, round, submission digest and replayed claim status. A successful comparison can describe a challenged or retracted claim. It only tells you which record the files match. The checker leaves `receipts_authenticated`, `executed` and `verified` false. Check the ledger's origin and freshness, catalog membership, original source and mathematical correspondence separately. Neither the transcript nor reviewer identities can be authenticated from local files alone.
 
 ## Prepare the packet
 

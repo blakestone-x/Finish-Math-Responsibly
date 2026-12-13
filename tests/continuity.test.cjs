@@ -258,11 +258,57 @@ test('ledger comparison counts unpublished challenges without exposing or changi
   for (const [n, total, challenges] of [[0,0,0],[0,3,0],[3,3,0],[3,4,1],[3,5,1],[4,5,0]]) {
     const {ledger} = n ? snapshot(n) : empty();
     const saved = structuredClone(ledger);
-    const result = compareLedger(ledger, jsonl(all.slice(0,total)), ids);
-    assert.deepEqual({...result}, {published:n, pending:total-n, challenges});
+    const raw = jsonl(all.slice(0,total));
+    const expected = {published:n, pending:total-n, challenges};
+    assert.deepEqual({...compareLedger(ledger,raw,ids)}, expected);
+    const affected = total > n ? [{id:all[0].id,pending:total-n,challenges}] : [];
+    assert.deepEqual(structuredClone(compareLedger(ledger,raw,ids,problem)), {...expected,affected});
     assert.deepEqual(ledger, saved);
     assert.deepEqual(ids, new Set([problem]));
   }
+});
+
+test('problem counts follow submissions across interleaved receipts and list only pending claims in submission order', () => {
+  const other = problem + '-other', unused = 'unused';
+  const catalog = new Set([problem,other,unused]);
+  const claim = (n,id,owner=problem) => snapshot(n,{id,problem:owner}).ledger.claims[0];
+  const published = snapshot(3);
+  published.ledger.claims.push(claim(1,'FMR-101',other), claim(1,'FMR-102'), claim(4,'FMR-103'));
+  assert.equal(check(null,published,catalog),true);
+  const saved = structuredClone(published);
+  const a = snapshot(5).ledger.claims[0].events;
+  const b = claim(4,'FMR-101',other).events, c = claim(3,'FMR-102').events;
+  const unchanged = claim(4,'FMR-103').events, added = claim(1,'FMR-104').events[0];
+  const prefix = [a[0],b[0],c[0],...unchanged,a[1],a[2]];
+  const raw = jsonl([...prefix,added,c[1],b[1],c[2],a[3],b[2],a[4],b[3]]);
+  const compare = id => structuredClone(compareLedger(published.ledger,raw,catalog,id));
+  assert.deepEqual({...compareLedger(published.ledger,raw,catalog)}, {published:9,pending:8,challenges:2});
+  assert.deepEqual(compare(problem), {published:8,pending:5,challenges:1,affected:[
+    {id:a[0].id,pending:2,challenges:1},
+    {id:'FMR-102',pending:2,challenges:0},
+    {id:'FMR-104',pending:1,challenges:0}
+  ]});
+  assert.deepEqual(compare(other), {published:1,pending:3,challenges:1,affected:[
+    {id:'FMR-101',pending:3,challenges:1}
+  ]});
+  assert.deepEqual(compare(unused), {published:0,pending:0,challenges:0,affected:[]});
+  assert.deepEqual(structuredClone(compareLedger(published.ledger,jsonl(prefix),catalog,problem)),
+    {published:8,pending:0,challenges:0,affected:[]});
+  assert.deepEqual(published,saved);
+});
+
+test('scoping requires an exact known problem and cannot hide unrelated prefix or replay errors', () => {
+  const other = 'other', catalog = new Set([problem,other]);
+  const {ledger} = snapshot(1);
+  const [submit,review] = snapshot(2,{id:'FMR-101',problem:other}).ledger.claims[0].events;
+  const events = ledger.claims[0].events;
+  const compare = (tail,id=problem) => compareLedger(ledger,jsonl([...events,...tail]),catalog,id);
+  for (const id of [null,false,0,{},'',problem.toUpperCase(),problem+' '])
+    assert.throws(() => compare([submit],id), /unknown problem/);
+  assert.throws(() => compare([submit,{...review,round:2}]), /wrong submission/);
+  assert.throws(() => compare([submit,{...review,actor_id:events[0].actor_id}]), /inconsistent account/);
+  assert.throws(() => compareLedger(ledger,jsonl(events)+'{\n',catalog,other), /malformed ledger/);
+  assert.throws(() => compareLedger(ledger,jsonl([{...events[0],title:'Changed'}]),catalog,other), /prefix/);
 });
 
 test('the prefix preserves submission order and per-claim histories across interleaved events', () => {

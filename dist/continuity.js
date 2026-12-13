@@ -246,13 +246,13 @@ window.FmrContinuity = (() => {
 
   // The checked summary groups receipts by claim in submission order. Match
   // only the first published lines, then validate the entire ledger privately.
-  function compareLedger(ledger, rawText, ids) {
+  function compareLedger(ledger, rawText, ids, problem) {
     const limit = 4 * 1024 * 1024, encoder = new TextEncoder();
     require(typeof rawText === 'string' && rawText.length <= limit &&
       encoder.encode(rawText).length <= limit, 'invalid ledger size');
-    const published = ledger.claims.reduce((total, c) => total + c.events.length, 0);
+    const prefixLength = ledger.claims.reduce((total, c) => total + c.events.length, 0);
     const groups = new Map();
-    let count = 0, challenges = 0;
+    let count = 0;
     for (let start = 0; start < rawText.length;) {
       const end = rawText.indexOf('\n', start);
       require(end > start, 'empty or unterminated ledger line');
@@ -265,18 +265,34 @@ window.FmrContinuity = (() => {
       require(typeof event?.id === 'string' && typeof event.type === 'string' &&
         canonical(event) === line, 'noncanonical ledger receipt');
       const {id} = event;
-      if (!groups.has(id)) groups.set(id, {id, index:groups.size, events:[]});
+      if (!groups.has(id)) groups.set(id, {id, index:groups.size, events:[], published:0, challenges:0});
       const group = groups.get(id);
-      if (count < published) {
+      if (count < prefixLength) {
         const expected = ledger.claims[group.index]?.events[group.events.length];
         require(equal(expected, event), 'published receipts differ from ledger prefix');
-      } else if (event.type === 'challenge') challenges++;
+        group.published++;
+      } else if (event.type === 'challenge') group.challenges++;
       group.events.push(event);
       count++;
     }
-    require(count >= published, 'ledger shorter than published history');
+    require(count >= prefixLength, 'ledger shorter than published history');
     replay([...groups.values()], ids, identities());
-    return {published, pending:count - published, challenges};
+
+    // Only submissions carry a problem ID. Scope counts after full replay so
+    // unrelated receipts still participate in prefix and identity checks.
+    const scoped = problem !== undefined;
+    require(!scoped || (typeof problem === 'string' && ids.has(problem)), 'unknown problem');
+    const result = {published:0, pending:0, challenges:0};
+    if (scoped) result.affected = [];
+    for (const {id, events, published, challenges} of groups.values()) {
+      if (scoped && events[0].problem !== problem) continue;
+      const pending = events.length - published;
+      result.published += published;
+      result.pending += pending;
+      result.challenges += challenges;
+      if (scoped && pending) result.affected.push({id, pending, challenges});
+    }
+    return result;
   }
 
   function research(before, events, ids, identity) {

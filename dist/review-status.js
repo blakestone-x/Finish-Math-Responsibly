@@ -18,18 +18,40 @@ window.FmrReviewStatus = (() => {
     return text + decoder.decode();
   }
 
-  function describe({published, pending, challenges}) {
+  function describe({published, pending, challenges, affected}) {
+    if (affected && !pending) return published
+      ? 'For this problem, the ledger copy checked matches the review snapshot. Later changes are possible.'
+      : 'Neither the ledger copy checked nor this snapshot contains receipts for this problem.';
     if (!pending) return published
       ? 'The public ledger copy checked matches this review snapshot. Later changes are possible.'
       : 'The public ledger copy checked and this snapshot both contain zero receipts.';
     const count = pending === 1 ? '1 receipt is' : pending + ' receipts are';
     const warning = challenges === 1 ? ' This includes a challenge.' :
       challenges ? ' This includes ' + challenges + ' challenges.' : '';
-    return 'Across all problems, ' + count + ' missing from this snapshot compared with the ledger copy checked.' + warning +
+    const scope = affected ? 'For this problem, ' : 'Across all problems, ';
+    return scope + count + ' missing from this snapshot compared with the ledger copy checked.' + warning +
       ' Review decisions shown here may be outdated. Check the ledger before citing them.';
   }
 
-  async function show(node, ledger, ids) {
+  function linkClaims(node, affected) {
+    if (!affected?.length) return;
+    const links = document.createElement('span');
+    links.className = 'affected-claims';
+    for (const {id, pending, challenges} of affected) {
+      // IDs come from replayed issue receipts. Never follow a supplied URL.
+      const link = document.createElement('a');
+      link.href = 'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/' + id.slice(4);
+      link.rel = 'noreferrer';
+      link.textContent = id;
+      const row = document.createElement('span');
+      row.append(link, ' · ' + pending + (pending === 1 ? ' missing receipt' : ' missing receipts'));
+      if (challenges) row.append(' · ' + challenges + (challenges === 1 ? ' challenge' : ' challenges'));
+      links.append(row);
+    }
+    node.append(links);
+  }
+
+  async function show(node, ledger, ids, problem) {
     if (!node) return;
     // Capture the displayed snapshot and element together. A remote catalog
     // update can intentionally leave an older form open while someone types.
@@ -41,9 +63,10 @@ window.FmrReviewStatus = (() => {
       }
       const text = await request;
       if (!node.isConnected) return;
-      const result = FmrContinuity.compareLedger(ledger, text, ids);
+      const result = FmrContinuity.compareLedger(ledger, text, ids, problem);
       node.classList.toggle('caution', result.pending > 0);
       status.textContent = describe(result);
+      linkClaims(node, result.affected);
     } catch {
       if (!node.isConnected) return;
       node.classList.add('caution');

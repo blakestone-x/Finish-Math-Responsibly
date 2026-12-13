@@ -10,15 +10,18 @@ const files = name => readFileSync(join(__dirname,'../dist',name),'utf8');
 const empty = {claims:[],verified:[]};
 const ids = new Set([steps[0].event.problem]);
 
+function element(tag) {
+  return {tag, children:[], append(...children){this.children.push(...children);}};
+}
 function load(fetch) {
   const window = {};
-  const ctx = {window,URL,TextDecoder,TextEncoder,fetch,AbortSignal};
+  const ctx = {window,URL,TextDecoder,TextEncoder,fetch,AbortSignal,document:{createElement:element}};
   runInNewContext(files('continuity.js'),ctx);
   runInNewContext(files('review-status.js'),{...ctx,FmrContinuity:window.FmrContinuity});
   return window.FmrReviewStatus.show;
 }
 function notice() {
-  const node = {isConnected:true, textContent:'waiting', caution:false};
+  const node = {...element('p'),isConnected:true, textContent:'waiting', caution:false};
   node.querySelector = selector => selector === '[role=status]' ? node : null;
   node.classList = {toggle:(_,value)=>node.caution=value,add:()=>node.caution=true};
   return node;
@@ -56,6 +59,23 @@ test('a pending challenge warns readers without modifying published decisions',a
   assert.match(node.textContent,/1 receipt is missing from this snapshot.*includes a challenge/);
   assert.equal(node.caution,true);
   assert.equal(JSON.stringify(snapshot),before);
+  const selected = notice(), other = notice(), problem = events[0].problem;
+  const all = new Set([problem,'another']);
+  await show(selected,snapshot,all,problem);
+  assert.match(selected.textContent,/For this problem, 1 receipt is missing.*includes a challenge/);
+  assert.equal(selected.caution,true);
+  const [anchor, count, challenge] = selected.children[0].children[0].children;
+  assert.equal(anchor.tag,'a');
+  assert.equal(anchor.textContent,events[0].id);
+  assert.equal(anchor.href,events[0].url.split('#')[0]);
+  assert.equal(anchor.rel,'noreferrer');
+  assert.match(count,/1 missing receipt/);
+  assert.match(challenge,/1 challenge/);
+  await show(other,snapshot,all,'another');
+  assert.equal(other.caution,false);
+  assert.match(other.textContent,/contains receipts for this problem/);
+  assert.equal(other.children.length,0);
+  assert.equal(node.children.length,0);
   const newer = notice();
   await show(newer,{claims:[{events}],verified:[]},ids);
   assert.match(newer.textContent,/matches this review snapshot/);
