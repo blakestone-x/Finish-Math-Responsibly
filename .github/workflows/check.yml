@@ -101,6 +101,11 @@ jobs:
               ids = []
           Path("ids.txt").write_text("".join(pid + "\n" for pid in ids), encoding="utf-8")
           PY
+          # Compare both candidate histories with trusted code before using a token.
+          if test -f research.py; then
+            python3 -I research.py --catalog catalog.json.gz --registry research.json \
+              --base base-research.json --review-ledger candidate.jsonl
+          fi
       - name: Authenticate public receipts and enforce append-only history
         env:
           GITHUB_TOKEN: ${{ github.token }}

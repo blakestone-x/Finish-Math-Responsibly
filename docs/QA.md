@@ -73,13 +73,17 @@ Synthetic cases include an omitted challenge, conflicting reviewers, interleaved
 Run these commands from the same trusted checkout.
 
 ```sh
+python3 -I tools/research.py --review-ledger ledger/events.jsonl
+python3 -m unittest discover -s tests -p 'test_paired_receipts.py'
 python3 -I tools/review_status.py
 python3 -I tools/review_status.py --problem GoldbachConjecture.goldbach
 python3 -m unittest discover -s tests -p 'test_review_status.py'
 node --test tests/continuity.test.cjs tests/review-status.test.cjs
 ```
 
-The command compares the exported claims with the first matching number of events in the ledger, preserving submission order and per-claim order even when reviews interleave. It then replays the entire ledger against the catalog. A shorter ledger, divergent prefix or invalid later event fails the check.
+The first command checks research against every review receipt, including later reviewers, collaborators and declared conflicts. The isolated tests use copies of the two validators and synthetic histories. For a proposed change, pass the candidate paths with `--registry` and `--review-ledger`, and the trusted earlier research registry with `--base`. Check the earlier review ledger separately with `review.py --base`. The research command always replays reviews offline, even when asked to authenticate research issues online.
+
+The status command requires `research.json` alongside `reviews.json` and `catalog.json.gz`. It compares the exported claims with the first matching number of events in the ledger, preserving submission order and per-claim order even when reviews interleave. It then replays the entire ledger against the catalog. A shorter ledger, divergent prefix or invalid later event fails the check.
 
 - `current` means the two local files agree. Both can be stale.
 - `pending` means more receipts have been recorded. Check `pending_events`, `pending_claims` and `pending_challenges`. The last count includes challenges even if a response followed.
@@ -87,7 +91,7 @@ The command compares the exported claims with the first matching number of event
 
 The recovery job adds counts to its public summary. A pending result is allowed for an intake commit. Keep using the full-ledger API check for publication. Offline replay neither authenticates comments nor awards verification.
 
-The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. The review page shows totals across all problems. A problem page counts only that ID and links each affected claim to its original issue. The optional `--problem` filter gives the same breakdown in the `affected` array. The full ledger must still pass replay. A problem can have no missing receipts while another has an open challenge. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
+The browser checks on opening a review or problem page. It reuses a request for up to one minute and compares the retrieved copy with the displayed snapshot. Reload before citing. The review page shows totals across all problems. A problem page counts only that ID and links each affected claim to its original issue. The optional `--problem` filter gives the same breakdown in the `affected` array. Both the browser and the command check the full ledger against the entire displayed research history before filtering. A conflicting account on another problem blocks the report. The site shows a warning and the command exits without writing counts. A problem can have no missing receipts while another has an open challenge. The browser expects UTF-8 JSONL as emitted by `review.py --record`, with a final newline on each record, up to 512 KiB per line and 4 MiB total. A noncanonical, oversized, unavailable or inconsistent file leaves a warning and a link to the public ledger. Test network failure and a pending challenge with the offline fixtures above. Never append fixture receipts to the public ledger.
 
 ## Check a research intake
 

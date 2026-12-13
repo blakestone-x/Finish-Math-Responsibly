@@ -9,8 +9,10 @@ import unittest
 from unittest.mock import patch
 
 if __package__:
+    from .test_research import event, registry
     from .test_review import accepted, follow, submit
 else:
+    from test_research import event, registry
     from test_review import accepted, follow, submit
 from tools import review, review_status
 
@@ -26,6 +28,8 @@ class ReviewStatusTests(unittest.TestCase):
         self.ledger.parent.mkdir()
         self.export = self.dist / "reviews.json"
         self.catalog = self.dist / "catalog.json.gz"
+        self.research = self.dist / "research.json"
+        self.research.write_text(review.encode(registry()))
         self.write_catalog("test", "other")
 
     def write_catalog(self, *ids):
@@ -44,6 +48,32 @@ class ReviewStatusTests(unittest.TestCase):
     def cli(self, *args):
         return subprocess.run([sys.executable, "-I", review_status.__file__, *args],
                               cwd=self.root, capture_output=True, text=True)
+
+    def test_pending_account_bindings_checked_before_filter_or_summary(self):
+        self.write([], [submit()])
+        entry = event(17, problem="other", actor="HELPER", actor_id=201)
+        self.research.write_text(review.encode(registry(entry)))
+        self.assertEqual(self.status("other")["state"], "current")
+        for change in (dict(actor="Renamed"), dict(actor_id=2020)):
+            self.research.write_text(review.encode(registry(dict(entry, **change))))
+            with self.assertRaisesRegex(ValueError, "inconsistent GitHub identity"):
+                self.status("other")
+            destination = self.root / "summary"
+            result = self.cli("--github-summary", destination)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, "")
+            self.assertFalse(destination.exists())
+
+    def test_status_requires_research_and_protects_it_from_summary_writes(self):
+        self.write([])
+        before = self.research.read_bytes()
+        result = self.cli("--github-summary", self.research)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.research.read_bytes(), before)
+        self.research.unlink()
+        result = self.cli()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
 
     def test_empty_and_interleaved_current(self):
         self.write([])

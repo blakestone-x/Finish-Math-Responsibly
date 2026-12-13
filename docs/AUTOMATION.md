@@ -10,7 +10,9 @@
 | [Research](../dist/research.json) | Earlier events remain in order. Each event matches the author's public issue and satisfies the [collaboration rules](API.md). |
 | [Credit](../dist/credit.json) | Earlier events remain in order. Replaying the history reproduces its indexes. Required decisions have distinct, eligible account IDs and public approval comments tied to the same event. |
 
-These checks establish consistency with public receipts. Stewards still need to assess independence, mathematical validity, attribution and priority.
+Before the authentication step, the receipt job replays the full proposed ledger against the base catalog and compares its account bindings with the proposed research registry. This catches a new review that conflicts with unchanged research, and vice versa. A login must point to one account ID and each ID to one login, ignoring case. Participants and declared conflicts count even when they never post a comment. A mismatch requires investigation. Preserve the original receipts.
+
+The [offline comparison](QA.md#check-for-pending-receipts) also runs during refresh and recovery. Only the separate online checks establish consistency with public receipts. Stewards still need to assess independence, mathematical validity, attribution and priority.
 
 Contributors edit the source inputs. Once a generated file exists on the base branch, the receipt job rejects manual changes or removal. During initial setup include all seven generated files. Without a trusted base catalog the claim ledger must be empty. A new research registry starts empty. Initial credit entries may document sources, with no dispute decisions or approval votes. Review those sources and all new workflows and validators carefully before merging. Proposed workflow changes can affect the checks themselves.
 

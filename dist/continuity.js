@@ -28,7 +28,9 @@ window.FmrContinuity = (() => {
       keys.every(k => Object.hasOwn(event, k)), 'unexpected event fields');
   }
   function link(s) {
-    require(/^https:\/\/[^/?#]+/i.test(s) && !/[\s\\]/.test(s) && !/[@]|:$/.test(s.split('/')[2]) &&
+    // URL normalizes away an empty port. Check the original authority first.
+    const authority = /^https:\/\/([^/?#]+)/i.exec(s)?.[1];
+    require(authority && !/[\s\\]/.test(s) && !/@|:$/.test(authority) &&
       new URL(s).port !== '0', 'invalid HTTPS link');
   }
 
@@ -246,7 +248,7 @@ window.FmrContinuity = (() => {
 
   // The checked summary groups receipts by claim in submission order. Match
   // only the first published lines, then validate the entire ledger privately.
-  function compareLedger(ledger, rawText, ids, problem) {
+  function compareLedger(ledger, rawText, ids, problem, researchEvents = []) {
     const limit = 4 * 1024 * 1024, encoder = new TextEncoder();
     require(typeof rawText === 'string' && rawText.length <= limit &&
       encoder.encode(rawText).length <= limit, 'invalid ledger size');
@@ -276,7 +278,11 @@ window.FmrContinuity = (() => {
       count++;
     }
     require(count >= prefixLength, 'ledger shorter than published history');
-    replay([...groups.values()], ids, identities());
+    // Include pending actors and excluded accounts in the same identity check
+    // as the research history displayed alongside this review snapshot.
+    const identity = identities();
+    replay([...groups.values()], ids, identity);
+    research([], researchEvents, ids, identity);
 
     // Only submissions carry a problem ID. Scope counts after full replay so
     // unrelated receipts still participate in prefix and identity checks.

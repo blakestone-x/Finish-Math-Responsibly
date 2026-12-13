@@ -126,6 +126,8 @@ def main():
     parser.add_argument("--catalog", type=Path, default=Path("dist/catalog.json.gz"))
     parser.add_argument("--record", help="append a moderated GitHub issue by URL")
     parser.add_argument("--base", type=Path, help="trusted earlier registry")
+    parser.add_argument("--review-ledger", type=Path,
+                        help="replay the full review ledger offline and compare account bindings")
     parser.add_argument("--online", action="store_true")
     args = parser.parse_args()
     with gzip.open(args.catalog) as stream:
@@ -135,7 +137,11 @@ def main():
     base = review.parse(args.base.read_bytes()) if args.base else None
     if args.record:
         data["events"].append(record(args.record))
-    check(data, {r[idx] for r in catalog["rows"]}, args.online or bool(args.record), base)
+    ids = {row[idx] for row in catalog["rows"]}
+    claims = ()
+    if args.review_ledger is not None:
+        claims = review.replay(review.ledger(args.review_ledger), ids)["claims"]
+    check(data, ids, args.online or bool(args.record), base, claims=claims)
     if args.record:
         tmp = args.registry.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf8")

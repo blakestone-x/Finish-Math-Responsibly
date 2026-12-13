@@ -18,7 +18,7 @@ These commands check bundled files, internal links, guide formulas, credit views
 
 Use **Updates** on the [archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html?tab=changes) to select a file with several edits. Compare the commit, digest and copied citation with the selected update. The [archive tests](../tests/archive-view.test.cjs) exercise the pinned reader, removals and legacy editions. An imported manuscript remains an unreviewed claim.
 
-The research intake checker rejects account IDs outside the browser's exact integer range, contradictory account bindings and empty URL ports. These checks cover the research registry. They cannot establish a person's identity across unrelated services. [Signed recovery tests](QA.md#check-signed-recovery) use temporary keys. Independent archival custody remains open.
+The research intake checker rejects account IDs outside the browser's exact integer range, contradictory account bindings and empty URL ports. On 13 December 2026, [synthetic tests](QA.md#check-for-pending-receipts) checked the pending review report against research history, including a collaborator listed under another login on a different problem. The command rejects the mismatch and the browser suppresses counts and claim links. Review links now accept a query containing an email address or a fragment ending in a colon while still rejecting embedded credentials and empty ports. Research evidence retains its stricter rule against `@` anywhere in the URL. They cannot establish a person's identity across unrelated services. [Signed recovery tests](QA.md#check-signed-recovery) use temporary keys. Independent archival custody remains open.
 
 ## Collaboration history
 

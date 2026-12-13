@@ -511,7 +511,7 @@ function route(stay=false){
   }else if(['index','saved','content'].includes(kind))renderIndex(params,kind);
   else main.innerHTML=intro('Record not found','This ID may be missing from the current edition. '+href('#index','Search the catalog')+' or '+href(issue('correction'),'report the missing ID')+'.');
   const notice = $('.review-status',main);
-  if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,ledger,byId,kind==='p' ? current?.id : undefined);
+  if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,ledger,byId,kind==='p' ? current?.id : undefined,events);
   else if (notice) $('[role=status]',notice).textContent='Receipt comparison unavailable. Check the public ledger for corrections.';
   document.title=($('h1',main)?.textContent||'Research')+' · Finish Math Responsibly';
   if(!stay){window.scrollTo(0,0);main.focus({preventScroll:true});}

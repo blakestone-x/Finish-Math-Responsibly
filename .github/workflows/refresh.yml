@@ -33,7 +33,7 @@ jobs:
           python3 -m unittest discover -s tests
           for script in dist/*.js; do node --check "$script"; done
           node --test tests/*.test.cjs
-          python3 -I tools/research.py
+          python3 -I tools/research.py --review-ledger ledger/events.jsonl
           python3 -I tools/credit.py
           mkdir "$RUNNER_TEMP/before" "$RUNNER_TEMP/previous"
           cp dist/catalog.json.gz dist/manifest.json dist/changes.json "$RUNNER_TEMP/previous/"

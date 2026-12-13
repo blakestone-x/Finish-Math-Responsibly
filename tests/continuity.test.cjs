@@ -102,6 +102,32 @@ test('research links require accountable receipts and append-only updates', () =
     [request,{...offer,evidence:'http://example.org'}],[request,{...offer,actor_id:10}]])
     assert.throws(()=>check(prior,{...empty(),events},ids));
 });
+test('review links check credentials and empty ports only in the authority, research forbids @ anywhere', () => {
+  function review(url) {
+    const next = snapshot(2,{statement:url,artifact:url});
+    next.ledger.claims[0].events[1].evidence = url;
+    return check(null,next,ids);
+  }
+  function research(evidence) {
+    const note = {problem,kind:'attempt',role:'editor',summary:'Check the reference for this lemma',
+      evidence,actor:'Writer',actor_id:10,url:base+'1',parent:'',at:'2020-01-01T00:00:00Z'};
+    return check(null,{...empty(),events:[note]},ids);
+  }
+  for (const url of ['https://example.org#source:', 'https://example.org?q=source:', 'https://[::1]:8443#part:']) {
+    assert.equal(review(url),true);
+    assert.equal(research(url),true);
+  }
+  for (const url of ['https://example.org?q=author@example.org','https://example.org#@author','https://example.org/@author']) {
+    assert.equal(review(url),true);
+    assert.throws(() => research(url), /invalid evidence/);
+  }
+  for (const url of ['https://example.org:?q=1','https://example.org:#source','https://[::1]:?q=1',
+    'https://user@example.org#source','https://@example.org?q=1','https://example.org:0#source',
+    'https://example.org:65536?q=1','https://?example.org','https:///example.org']) {
+    assert.throws(() => review(url));
+    assert.throws(() => research(url));
+  }
+});
 test('terminal actions require the correct actor and number of approvals', () => {
   function finish(n, type, actor) {
     const result = snapshot(n), c = result.ledger.claims[0];
@@ -340,6 +366,29 @@ test('the entire unpublished tail must replay consistently with published receip
     otherSubmission('SomeoneElse',events[1].actor_id).events[0]
   ]) assert.throws(() => compareLedger(ledger, jsonl([...events,tail]), ids));
   assert.deepEqual(ledger, saved);
+});
+
+test('pending actors and exclusions must agree with research before scoping by problem', () => {
+  const {ledger} = empty(), catalog = new Set([problem,'research','unrelated']);
+  const receipts = team(4).ledger.claims[0].events, raw = jsonl(receipts);
+  const request = {problem:'research',kind:'request',role:'editor',summary:'Check the reference for this lemma',
+    evidence:'',actor:'Writer',actor_id:99,url:base+'1',parent:'',at:'2020-01-01T00:00:00Z'};
+  const accounts = [...receipts.map(e => [e.actor,e.actor_id]),...Object.entries(receipts[0].excluded_ids)];
+  for (const [name,id] of accounts) {
+    const offer = {...request,kind:'offer',summary:'I can check the text against the original source',
+      actor:name.toUpperCase(),actor_id:id,parent:request.url,url:base+'2'};
+    const events = [request,offer], saved = structuredClone(events);
+    assert.equal(check(null,{ledger,events},catalog),true);
+    assert.deepEqual({...compareLedger(ledger,raw,catalog,undefined,events)}, {published:0,pending:4,challenges:1});
+    assert.deepEqual(events,saved);
+    for (const conflict of [{...offer,actor_id:88},{...offer,actor:'AnotherLogin'}]) {
+      const notes = [request,conflict];
+      assert.equal(check(null,{ledger,events:notes},catalog),true);
+      for (const scope of [undefined,problem,'unrelated'])
+        assert.throws(() => compareLedger(ledger,raw,catalog,scope,notes), /inconsistent account/);
+    }
+  }
+  assert.throws(() => compareLedger(ledger,raw,catalog,'unrelated',[{...request,summary:''}]), /invalid summary/);
 });
 
 test('a new submission may use Unicode and lexically sorted numeric login names', () => {

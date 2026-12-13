@@ -7,9 +7,10 @@ import zlib
 from pathlib import Path
 
 if __package__:
-    from . import review
+    from . import research, review
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import research
     import review
 
 
@@ -44,6 +45,8 @@ def status(dist, ledger, problem=None):
     review.require(count <= len(events), "published history exceeds the ledger")
     published = review.check_export(export, ids, events[:count])
     complete = review.replay(events, ids)
+    registry = review.parse((dist / "research.json").read_bytes())
+    research.check(registry, ids, claims=complete["claims"])
     # Scope only the report. Both replays must check identities, receipts and
     # competing conclusions across the entire snapshot.
     review.require(problem is None or problem in ids, "unknown problem")
@@ -96,7 +99,8 @@ def main():
     args = parser.parse_args()
     report = status(args.dist, args.ledger, args.problem)
     if args.github_summary:
-        inputs = (args.ledger, args.dist / "catalog.json.gz", args.dist / "reviews.json")
+        inputs = (args.ledger, args.dist / "catalog.json.gz", args.dist / "reviews.json",
+                  args.dist / "research.json")
         if args.github_summary.exists():
             review.require(not any(args.github_summary.samefile(path) for path in inputs),
                            "summary path matches an input file")

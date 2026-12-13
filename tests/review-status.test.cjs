@@ -76,6 +76,17 @@ test('a pending challenge warns readers without modifying published decisions',a
   assert.match(other.textContent,/contains receipts for this problem/);
   assert.equal(other.children.length,0);
   assert.equal(node.children.length,0);
+  // The same cached ledger must be checked against each displayed research history.
+  const request = {problem:'another',kind:'request',role:'editor',summary:'Check the reference for this lemma',
+    evidence:'',actor:events[3].actor,actor_id:91,parent:'',at:'2020-01-01T00:00:00Z',
+    url:'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/1'};
+  for (const scope of [undefined,problem,'another']) {
+    const failed = notice();
+    await show(failed,snapshot,all,scope,[request]);
+    assert.equal(failed.caution,true);
+    assert.match(failed.textContent,/Could not compare/);
+    assert.equal(failed.children.length,0);
+  }
   const newer = notice();
   await show(newer,{claims:[{events}],verified:[]},ids);
   assert.match(newer.textContent,/matches this review snapshot/);
