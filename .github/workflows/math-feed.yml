@@ -11,7 +11,9 @@ on:
       - tools/math_cards.py
       - tools/math_links.py
       - dist/math-data.js
+      - dist/math.js
       - tests/archive.test.cjs
+      - tests/archive-view.test.cjs
       - tests/test_math_*.py
 
 permissions:
@@ -73,7 +75,7 @@ jobs:
           # Only the synthetic fixtures clone local repositories. Keep the
           # upstream fetch HTTPS-only and the test subprocess offline.
           GIT_ALLOW_PROTOCOL=file python3 -m unittest discover -s tests -p 'test_math_*.py'
-          node --test tests/archive.test.cjs
+          node --test tests/archive.test.cjs tests/archive-view.test.cjs
           git add -- dist/math-feed.json.gz dist/math-feed.json
           if git diff --cached --quiet; then
             echo 'The public math feed is unchanged.'
@@ -130,13 +132,14 @@ jobs:
             git diff --quiet --no-ext-diff --no-textconv "$GITHUB_SHA" "$base" -- \
               dist/math-feed.json.gz dist/math-feed.json .github/workflows/math-feed.yml \
               tools/math_feed.py tools/math_cards.py tools/math_links.py dist/math-data.js \
-              tests/archive.test.cjs 'tests/test_math_*.py' || {
+              dist/math.js tests/archive.test.cjs tests/archive-view.test.cjs 'tests/test_math_*.py' || {
                 test "$?" = 1 || exit 1
                 echo '::notice::Feed or importer changed on main. Deferring to the next build.'
                 exit 0
               }
             git checkout --detach "$base"
             test ! -L dist
+            python3 -I tools/math_feed.py --check --dist "$snapshot" --previous dist
             for name in math-feed.json.gz math-feed.json; do
               test ! -L "dist/$name"
               install -m 0644 "$snapshot/$name" "dist/$name"

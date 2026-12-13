@@ -38,6 +38,8 @@ The [recovery drill](docs/RECOVERY.md) packages committed files and checks an of
 
 ## Archive links and statement review
 
+The archive now [records earlier file digests](docs/MATH-ARCHIVE.md#verify-an-earlier-version) and checks that updates preserve prior edits, deletions and known byte identities. This covers the first-parent history of the indexed branch. Priority 2 remains open. Older source bytes still depend on external availability. Establish independent, permission-based preservation and test retrieval after upstream loss. Check a real correction against both cited versions with independent reviewers.
+
 The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. Review suggested links at the statement level, record explicit mismatches and handle mirrors whose bundled catalogs lag the feed. Keep inferred associations separate from credit, verification and status decisions.
 
 ## Maintaining continuity

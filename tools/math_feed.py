@@ -131,12 +131,14 @@ def build(repo, ids, previous=None):
     selected = {p: next(o for i,o in rows if o) for p,rows in history.items()}
     hashes, texts = {}, {}
     need_text = {o for p,o in selected.items() if p.lower().endswith((".md", ".tex"))}
-    for oid, raw in blobs(repo, sorted(set(selected.values()))):
+    objects = {oid for rows in history.values() for _, oid in rows if oid}
+    for oid, raw in blobs(repo, sorted(objects)):
         hashes[oid] = sha(raw), len(raw)
         if oid in need_text:
             texts[oid] = raw[:32768].decode("utf-8", "replace")
     require("LICENSE" in tree and hashes[tree["LICENSE"]][0] == LICENSE_HASH, "Source license changed")
     files, groups, docs = [], defaultdict(list), defaultdict(dict)
+    prior = {}
     for name in sorted(history):
         versions = history[name]
         oid = selected[name]
@@ -144,6 +146,9 @@ def build(repo, ids, previous=None):
         text = texts.get(oid, "")
         # A negative index -(i+1) indicates a deletion in commit i.
         edits = [i if obj else -i-1 for i,obj in versions]
+        earlier = [list(hashes[obj]) for _, obj in versions if obj][1:]
+        if earlier:
+            prior[name] = earlier
         files.append([name, h, size, edits, title_for(name, text) if text else ""])
         if name in tree:
             root = folder(name)
@@ -156,7 +161,7 @@ def build(repo, ids, previous=None):
         card.update(folder=root, related=math_links.links(root, names, docs[root], ids))
         cards.append(card)
     return dict(schema=1, source=SOURCE, revision=rev, commits=commits,
-                catalogIdsSha256=sha(encode(sorted(ids))),
+                catalogIdsSha256=sha(encode(sorted(ids))), priorVersions=prior,
                 columns=["path", "sha256", "size", "edits", "title"], files=files, cards=cards)
 
 
@@ -172,7 +177,9 @@ def validate(feed):
     for oid, ts, subject in commits:
         require(HEX.fullmatch(oid) and type(ts) is int and 0 <= ts < 10**11
                 and isinstance(subject, str) and len(subject) <= 220, "Invalid source history")
-    seen, active = set(), set()
+    prior = feed.get("priorVersions", {})
+    require(isinstance(prior, dict), "Invalid prior versions")
+    seen, active, revised = set(), set(), set()
     for path, digest, size, edits, title in files:
         require(path_ok(path) and path not in seen and DIGEST.fullmatch(digest) and
                 type(size) is int and 0 <= size <= 110 << 20 and
@@ -181,10 +188,23 @@ def validate(feed):
         require(edits and all(type(i) is int for i in edits) and edits[-1] >= 0, "Invalid edits")
         order = [i if i >= 0 else -i-1 for i in edits]
         require(order == sorted(set(order)) and order[-1] < len(commits), "Invalid change order")
+        require(not any(a < 0 and b < 0 for a, b in zip(edits, edits[1:])),
+                "Consecutive deletions without restoration")
+        older = sum(i >= 0 for i in edits) - 1
+        if older and "priorVersions" in feed:
+            revised.add(path)
+            pairs = prior.get(path)
+            require(isinstance(pairs, list) and len(pairs) == older, "Missing prior versions")
+            for pair in pairs:
+                require(isinstance(pair, list) and len(pair) == 2
+                        and isinstance(pair[0], str) and DIGEST.fullmatch(pair[0])
+                        and type(pair[1]) is int and 0 <= pair[1] <= 110 << 20,
+                        "Invalid prior version")
         if edits[0] >= 0:
             active.add(path)
         if path == "LICENSE":
             require(digest == LICENSE_HASH, "Unexpected source license")
+    require(revised == prior.keys(), "Unexpected prior versions")
     require("LICENSE" in active, "Missing license")
     require(sorted(c["folder"] for c in feed["cards"]) == sorted({folder(p) for p in active}),
             "Directory coverage differs")
@@ -210,6 +230,8 @@ def manifest(feed, compressed):
     # Preserve pair-only replay for editions published before ID pins existed.
     if "catalogIdsSha256" in feed:
         meta["catalogIdsSha256"] = feed["catalogIdsSha256"]
+    if "priorVersions" in feed:
+        meta["priorVersionsSha256"] = sha(encode(feed["priorVersions"]))
     return meta
 
 
@@ -228,6 +250,47 @@ def read_pair(dist):
 
 def check(dist):
     return read_pair(dist)[0]
+
+
+def versions(feed, row):
+    """Yield (commit index, deleted, SHA-256, bytes) from a validated file row."""
+    path, digest, size, edits, _ = row
+    pins = iter([(digest, size), *feed.get("priorVersions", {}).get(path, [])])
+    for edit in edits:
+        if edit < 0:
+            yield -edit - 1, True, None, None
+        else:
+            # Editions predating priorVersions have no earlier byte evidence.
+            yield edit, False, *next(pins, (None, None))
+
+
+def file_history(feed, path):
+    for row in feed["files"]:
+        if row[0] == path:
+            return [dict(commit=feed["commits"][i][0], deleted=deleted, sha256=digest, size=size)
+                    for i, deleted, digest, size in versions(feed, row)]
+    raise ValueError("Unknown file path")
+
+
+def check_continuity(previous, current):
+    """A refresh may add history but cannot replace already published evidence."""
+    delta = len(current["commits"]) - len(previous["commits"])
+    require(delta >= 0 and current["commits"][delta:] == previous["commits"],
+            "Source history diverged. Review before rebaselining.")
+    require("priorVersions" not in previous or "priorVersions" in current,
+            "Missing historical version evidence")
+    remaining = {row[0]: row for row in previous["files"]}
+    for row in current["files"]:
+        path = row[0]
+        old = remaining.pop(path, None)
+        before = list(versions(previous, old)) if old else []
+        retained = [(i - delta, deleted, h, size)
+                    for i, deleted, h, size in versions(current, row) if i >= delta]
+        require(len(before) == len(retained), f"Changed file history for {path!r}")
+        for left, right in zip(before, retained):
+            require(left[:2] == right[:2] and (left[2] is None or left == right),
+                    f"Changed version evidence for {path!r}")
+    require(not remaining, "Previous path missing from archive")
 
 
 def catalog_ids(dist):
@@ -254,7 +317,7 @@ def link_status(dist, ids):
         return "rebuild"
     for card in feed["cards"]:
         require(ids.issuperset(card["related"]), "Missing related catalog ID")
-    return "current"
+    return "current" if "priorVersions" in feed else "rebuild"
 
 
 def catalog_status(dist):
@@ -262,7 +325,9 @@ def catalog_status(dist):
 
 
 def publish(repo, dist):
-    previous = check(dist) if (dist/MANIFEST).exists() or (dist/BODY).exists() else None
+    previous = None
+    if (dist/MANIFEST).exists() or (dist/BODY).exists():
+        _, previous = read_pair(dist)
     ids = catalog_ids(dist)
     feed = build(repo, ids, previous)
     raw = encode(feed)
@@ -272,6 +337,8 @@ def publish(repo, dist):
         stream.write(raw)
     compressed = buffer.getvalue()
     meta = manifest(feed, compressed)
+    if previous:
+        check_continuity(previous, feed)
     require(len(compressed) <= MAX_ZIP, "Compressed feed too large")
     with tempfile.TemporaryDirectory(dir=dist) as tmp:
         out = Path(tmp)
@@ -288,10 +355,25 @@ if __name__ == "__main__":
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--repo", type=Path)
     choice.add_argument("--check", action="store_true")
+    choice.add_argument("--history", metavar="PATH", help="list all recorded edits to one exact path")
     choice.add_argument("--catalog-status", action="store_true",
                         help="check the pair and print current or rebuild for these catalog IDs")
     parser.add_argument("--dist", type=Path, default=Path("dist"))
+    parser.add_argument("--previous", type=Path, help="with --check, compare an earlier edition directory")
     args = parser.parse_args()
+    if args.previous is not None:
+        if not args.check:
+            parser.error("--previous requires --check")
+        meta, current = read_pair(args.dist)
+        check_continuity(read_pair(args.previous)[1], current)
+        print(json.dumps(meta, sort_keys=True))
+        sys.exit(0)
+    if args.history is not None:
+        try:
+            print(json.dumps(file_history(read_pair(args.dist)[1], args.history), sort_keys=True))
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            parser.error(str(error))
+        sys.exit(0)
     if args.catalog_status:
         print(catalog_status(args.dist))
         sys.exit(0)

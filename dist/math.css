@@ -51,6 +51,9 @@
 .ar-log ol{list-style:none;padding:0}
 .ar-log li{padding:16px 0;border-top:1px solid var(--line);font-size:.89rem}
 .ar-log li p{margin:5px 0}
+.ar-log details{margin-top:8px}
+.ar-log summary{cursor:pointer;color:var(--ink);padding:5px 0;font-size:.83rem}
+.ar-log li{overflow-wrap:anywhere}
 .ar-no{padding:32px 0}
 @media(max-width:970px){.ar-grid,.ar-head{gap:26px;grid-template-columns:minmax(0,1fr) 235px}.ar-tabs{gap:19px}}
 @media(max-width:760px){

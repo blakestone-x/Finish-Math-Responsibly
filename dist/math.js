@@ -97,16 +97,40 @@
   }
 
 
-  function viewFile(f){
+  function viewFile(file, requested){
+    const pinned=requested!==undefined;
+    let f=file;
+    if(pinned){
+      const pos=file.edits.findIndex(i=>i>=0 && data.commits[i][0]===requested);
+      const pin=file.versions[pos];
+      if(!pin){
+        header('Revision unavailable',file.path);
+        $('work').innerHTML='<p class="ar-no" role="status">'+(ready?
+          'This edition has no file digest for that edit. '+a(fileUrl(file.path),'Check the file history'):
+          'Checking the latest edition for this revision…')+'</p>';
+        return;
+      }
+      f={...file,...pin,rev:requested};
+    }
     const c=data.groups.get(f.folder);
     const q=f.path;
     const github=root+'/blob/'+f.rev+'/'+pathURL(q);
-    const title=docName(f);
-    header(title, f.removed?'Archived source · Removed from main. The last available version is linked below.':q);
-    const versions=f.edits.map(i=>{
+    // The indexed title comes from the newest file and might describe another version.
+    const title=pinned?short(q):docName(f);
+    header(title, pinned?'Pinned edit · '+requested.slice(0,9)+' · '+q:
+      f.removed?'Archived source · Removed from main. The last available version is linked below.':q);
+    const first=f.edits.findIndex(v=>v>=0);
+    const versions=f.edits.map((i,k)=>{
       const j=count(i),[oid,,subject]=data.commits[j];
+      const pin=f.versions[k];
+      const selected=pinned?oid===requested:k===first;
+      const view=selected?'<strong aria-current="true">Selected version</strong>':
+        a(url({file:q,rev:oid}),'Open version '+oid.slice(0,9));
+      const detail=i<0?'Deleted at this revision':!pin?
+        a(root+'/blob/'+oid+'/'+pathURL(q),'View on GitHub')+' · Digest unavailable':
+        view+'<details><summary>SHA-256 · '+n(pin.size)+' bytes</summary><code class="ar-hash">'+esc(pin.sha256)+'</code></details>';
       return '<li><div>'+revision(j)+'</div><p>'+esc(subject)+'</p>'+
-        (i<0?'Deleted at this revision':a(root+'/blob/'+oid+'/'+pathURL(q),'View this version'))+'</li>';
+        detail+'</li>';
     });
     const nearby=c?.files.filter(x=>x.path!==q&&x.path.slice(0,x.path.lastIndexOf('/')+1)===q.slice(0,q.lastIndexOf('/')+1))
       .filter(x=>isText(x)||x.ext==='pdf').sort((a,b)=>Number(b.ext==='pdf')-Number(a.ext==='pdf')).slice(0,8)||[];
@@ -115,15 +139,16 @@
       (f.ext==='pdf'?'Open the manuscript at its exact source revision.':'Inspect this supporting file on GitHub. No program will run here.')+
       '</p><div class="flex">'+fileLink(f,f.ext==='pdf'?'Read PDF on GitHub':'Open file on GitHub','btn primary')+
       (f.ext==='pdf'?'<button id="getPdf">Check PDF digest</button><span role="status" id="pdfStatus"></span>':'')+'</div></div></section>';
-    const review=c?.related.length===1?a('submit.html?problem='+encodeURIComponent(c.related[0]),'Prepare a review receipt'):'';
+    const review=!pinned&&c?.related.length===1?a('submit.html?problem='+encodeURIComponent(c.related[0]),'Prepare a review receipt'):'';
     $('work').innerHTML='<div class="ar-trail">'+a('math.html','Research archive')+(c?' / '+a(groupUrl(c.folder),c.folder||'Repository root'):'')+'</div>'+
       '<div class="ar-grid"><div>'+read+
-      '<section class="ar-log"><h2>File history</h2><ol>'+versions.join('')+'</ol></section></div>'+
+      '<section class="ar-log"><h2>File history</h2><p>Each digest identifies one version of the file. It does not verify the mathematics.</p>'+
+      (pinned?a(fileUrl(q),'Return to the last indexed version'):'')+'<ol>'+versions.join('')+'</ol></section></div>'+
       '<aside class="ar-side"><section><h2>How to cite</h2><p>Credit the authors listed in the source. Include the revision and digest with your citation.</p>'+
       '<p class="ar-code">'+bytes(f.size)+' · SHA-256</p><code class="ar-hash">'+f.sha256+'</code><div class="ar-stack">'+
       a(github,'Pinned source')+'<button id="copy" class="btn">Copy reference</button><span role="status" id="copied"></span></div></section>'+
       (nearby.length?'<section><h2>Alongside this file</h2><div class="ar-stack">'+nearby.map(x=>a(fileUrl(x.path),short(x.path))).join('')+'</div></section>':'')+
-      byline(c)+'<section><h2>Review and credit</h2><div class="ar-stack">'+review+
+      (pinned?'':byline(c))+'<section><h2>Review and credit</h2><div class="ar-stack">'+review+
       a(home+'/issues/new?'+new URLSearchParams({template:'correction.yml',source:github,title:'Research archive · '+short(q)}),'Report a correction')+
       a('./#methods','Verification criteria')+'</div></section></aside></div>';
     $('copy').onclick=async()=>{
@@ -218,7 +243,7 @@
     $('version').innerHTML=revision(0);
     $('manifest').href=partURL(data.base,'');
     $('compressed').href=partURL(data.base,'.gz',data.meta.sha256);
-    if(p.file&&data.paths.has(p.file))viewFile(data.paths.get(p.file));
+    if(p.file&&data.paths.has(p.file))viewFile(data.paths.get(p.file),p.rev);
     else if(p.file || (p.folder!==undefined&&!data.groups.has(p.folder))){
       $('work').innerHTML='<p class="ar-no">'+(ready?'No matching item in this edition. '+a('math.html','Browse the archive'):'Checking the latest edition for this item…')+'</p>';
     }else listing(p,data.groups.get(p.folder));
@@ -239,19 +264,19 @@
       if(next!==data){
         if(paused||document.activeElement?.matches('input,select,button')||
            (background&&(query().file||scrollY>0||document.activeElement?.matches('a,summary')))||
-           (query().file && data.paths.has(query().file) && data.paths.get(query().file)?.sha256!==next.paths.get(query().file)?.sha256)){
+           (query().rev===undefined && query().file && data.paths.has(query().file) && data.paths.get(query().file)?.sha256!==next.paths.get(query().file)?.sha256)){
           $('sync').innerHTML='A newer edition is available. <button id="refresh">Load updated archive</button>';
           $('refresh').onclick=()=>{data=next;render();$('sync').textContent='Showing the newer GitHub edition.';};
           return;
         }
         data=next;
         render();
-      }
+      }else if(query().rev!==undefined && !$('copy'))render();
       $('sync').textContent='Checked against the public GitHub index. The scheduled import checks main every 15 minutes. GitHub may delay runs.';
     }catch{
       ready=true;
       if(!$('refresh'))$('sync').textContent='Showing the last checked edition. A newer GitHub snapshot could not be confirmed.';
-      if(query().file&&!data.paths.has(query().file)||query().folder!==undefined&&!data.groups.has(query().folder))render();
+      if(query().rev!==undefined&&!$('copy')||query().file&&!data.paths.has(query().file)||query().folder!==undefined&&!data.groups.has(query().folder))render();
     }
   }
   async function run(){

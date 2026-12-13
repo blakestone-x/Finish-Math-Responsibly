@@ -37,6 +37,21 @@ The pair-only check accepts earlier snapshots without a fingerprint. Use `--cata
 
 A scheduled poll rebuilds on either input change. Publication rechecks the ID set on the latest main and defers if it moved. A catalog update after publication can still leave a temporary gap until the next poll. A static mirror may also serve an older catalog. Recheck the pair against that mirror before serving it. Link checks establish ID membership only. They cannot establish statement correspondence, mathematical correctness or completeness of the suggestions.
 
+## Verify an earlier version
+
+Open **File history** and choose **Open version** for an earlier edit. The reader uses that edit's digest and byte count. Copy the reference to cite the pinned GitHub file. A link with `rev` must name the full commit ID of an edit to that path. A missing, deleted or unpinned revision cannot silently open the latest file. Older archives may offer only an external link.
+
+To inspect a downloaded pair offline, run the following with a trusted checkout. The comparison command expects a second directory containing the previous manifest and compressed index.
+
+```sh
+python3 -I tools/math_feed.py --history Erdos-616-rank-31/README.md --dist dist
+python3 -I tools/math_feed.py --check --dist dist --previous ../older-edition/dist
+```
+
+History is newest first. Each JSON entry has a full `commit`, a `deleted` flag, a lowercase `sha256` and an exact byte `size`. Null digest and size mean a deletion or missing evidence in a legacy archive. Never substitute the current digest. Compare the cited file using the Git command below. The index records hashes. It does not back up the underlying manuscripts.
+
+The importer, publisher and reader compare earlier commit records, path histories and known digests before accepting a refresh. A legacy pair without version evidence triggers a rebuild on the next poll. The first versioned import fills previously unknown digests from Git. Preserve an independent copy of each trusted edition to detect later rewrites.
+
 ## Check a source independently
 
 Compare the commit printed above with the revision you are checking. To inspect a particular file from that revision without checking it out, substitute its full commit ID and exact path in this example.
@@ -63,4 +78,6 @@ The manifest gives the public source, branch tip, source commit time in Unix sec
 - `files` has one row per exact path. Its columns are path, SHA-256 of the latest available content, byte length, edits and extracted title. Edits index the commit list, newest first. A negative edit `-i-1` marks deletion at index `i`. For a deleted file, follow the first nonnegative edit to recover its last visible content. A rename may appear as a deletion and an addition.
 - `cards` groups current files by top-level directory, including the empty name for root documents. Signals refer to the entry text. A shared catalog identifier suggests a related problem. It cannot establish that two formulations agree.
 
-Source history is checked against the previous main revision. A rewrite, incomplete clone, unsupported entry or changed license stops the import for review. The checked public edition remains accessible. To preserve citations, carry forward old file links and dispositions if the source ever needs a new history baseline.
+The optional schema-1 `priorVersions` object maps each path with two or more nondeletion edits to a list of `[sha256, size]` pairs. Skip deletion markers, use the file row for the newest content and consume one pair per remaining edit in order. Identical bytes may recur. The manifest's `priorVersionsSha256` hashes this object as compact UTF-8 JSON with keys sorted by Unicode code point, unescaped Unicode and one trailing newline. Both fields are absent in legacy editions.
+
+A rewrite, incomplete clone, unsupported entry or changed current license stops the import for review. The checked public edition remains accessible. To preserve citations, carry forward old file links and dispositions if the source ever needs a new history baseline.

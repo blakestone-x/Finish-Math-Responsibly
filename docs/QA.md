@@ -62,6 +62,8 @@ Synthetic cases include an omitted challenge, conflicting reviewers, interleaved
 
 ## What the checks cover
 
+For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive.test.cjs tests/archive-view.test.cjs`. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.
+
 The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.
 
 These checks do not contact GitHub, test deployment, resolve external links, validate licensing, determine identity or independently verify mathematics. See [automation](AUTOMATION.md) for publication checks and [data credits](../NOTICE.md) for source attribution.
