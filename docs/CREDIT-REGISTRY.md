@@ -4,6 +4,12 @@
 
 The register and the [mathematical review ledger](REVIEWS.md) serve separate purposes. A documented attribution records what the cited source supports. It gives no proof approval, exclusive priority, identity verification or permission to reuse a work. A gap report, an author's response and the publication of a disputed argument can all have documented authorship.
 
+## Read a correction online
+
+The [contributor directory](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#credits) starts with the bundled history and checks for additions. It rebuilds each decision and checks both indexes before displaying a new edition. Use **Download credit register** for the history on screen. The download contains the parsed records, so use the original files at a fixed commit for byte-level comparisons.
+
+Problem search uses current documented credit names. Earlier, disputed and withdrawn names remain visible in the directory and on profiles with their history. A name may also occur independently in a source byline, guide or research note. A rejected or unavailable update leaves the bundled records in place. Check the public register for later corrections before citing a result.
+
 ## Find a history
 
 Run these commands from a checkout with Python 3.10 or later. They use local files.

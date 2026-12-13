@@ -305,6 +305,7 @@ test('credit decisions and all published or pending review receipts share one co
 });
 
 test('require complete credit inputs and reject invalid or rewritten decision URLs', () => {
+  const ids = new Set([problem,'other']);
   const prior = {...empty(),credit:register(11,12)};
   const badLink = register(11,12);
   badLink.events[2].approvals[0].url += '?query';

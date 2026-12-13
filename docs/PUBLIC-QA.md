@@ -20,7 +20,7 @@ Use **Updates** on the [archive](https://finish-math-responsibly.blakeastone-dal
 
 The research intake checker rejects account IDs outside the browser's exact integer range, contradictory account bindings and empty URL ports. On 13 December 2026, [synthetic tests](QA.md#check-for-pending-receipts) checked the pending review report against research history, including a collaborator listed under another login on a different problem. The command rejects the mismatch and the browser suppresses counts and claim links. Review links now accept a query containing an email address or a fragment ending in a colon while still rejecting embedded credentials and empty ports. Research evidence retains its stricter rule against `@` anywhere in the URL. They cannot establish a person's identity across unrelated services. [Signed recovery tests](QA.md#check-signed-recovery) use temporary keys. Independent archival custody remains open.
 
-The [credit receipt tests](QA.md#check-credit-and-review-receipts-together) use synthetic votes and reviews. The catalog and draft editor compare review comment IDs with historical credit approvals. The API and recovery checks also rebuild the register. The contributor directory shows bundled attributions. A newer credit file used to check review receipts can contain changes that the directory does not yet display. No live credit decision or independent proof review was needed for these tests.
+The [credit receipt tests](QA.md#check-credit-and-review-receipts-together) use synthetic votes and reviews. The catalog and draft editor compare review comment IDs with historical credit approvals. The API and recovery checks also rebuild the register. On 13 December 2026, [offline refresh tests](QA.md#check-attribution-updates) reproduced an earlier bug where a valid correction reached the receipt checker while the directory and search still showed the old name. The browser now replays the register before displaying updates. Tests cover correction, withdrawal, appeal, invalid indexes and downloads using synthetic histories. No public decision was created.
 
 ## Collaboration history
 
@@ -31,7 +31,7 @@ The recovery workflow reports pending research events separately from pending pr
 ## Reading the demo
 
 - **Source labels.** Binary Goldbach shows *Listed open*, ternary Goldbach *Known result* and abc *Claimed*. Proof filenames do not establish correctness. The raw Goldbach and Legendre references include incorrect twin-prime links. Follow the corrected reference on the record and compare the pinned statement.
-- **History.** Research history shows cited milestones. Record history shows import changes. A metadata update can leave the status unchanged. Check *Coverage* for the loaded edition. Guides and credits stay bundled even when the catalog refreshes.
+- **History.** Research history shows cited milestones. Record history shows import changes. A metadata update can leave the status unchanged. Check *Coverage* for the loaded edition. Guides stay bundled. Credit histories can update independently of the catalog. Download the displayed register from the contributor directory.
 - **Before posting.** The receipt editor keeps its opening snapshot. Save your draft, then check the latest claim, round and objections on GitHub. Posting and ledger intake require separate actions.
 
 Offline checks cannot confirm the deployed files, external link availability or GitHub identities. After deployment, [check the mirror](DEPLOYMENT.md) and compare its catalog hash with the intended release.

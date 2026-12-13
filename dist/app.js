@@ -190,9 +190,9 @@ const select=(name,label,list,value)=>`<span class="select"><select name="${name
 const featureIds=['GoldbachConjecture.goldbach','ComplexityTheory.P_ne_NP','TernaryGoldbachConjecture.ternaryGoldbach','CollatzConjecture.collatz_conjecture','ABC.abc','mo-172723','Erdos969.erdos_969.variants.prime_number_theorem','TwinPrimes.twin_primes'];
 const priority=id=>{let i=featureIds.indexOf(id);return i>=0?i:(Object.hasOwn(dossiers,id)?featureIds.length:featureIds.length+1);};
 const activityByProblem=new Map(), closures=new Map();
-function indexRecord(r,notes) {
+function indexRecord(r,notes,target=lookup,attribution) {
   const d=dossiers[r.id];
-  lookup.set(r.id,search.index(r.id,[r.title,titleOf(r),FmrCredit.names(r.id),r.id,r.source,...r.fields,...r.authors,
+  target.set(r.id,search.index(r.id,[r.title,titleOf(r),FmrCredit.names(r.id,attribution),r.id,r.source,...r.fields,...r.authors,
     d?.proposer,d?.statement,d?.progress,d?.timeline.map(t=>t.credit).join(' '),
     notes?.map(e=>e.actor+' '+e.summary).join(' ')]));
 }
@@ -208,17 +208,20 @@ function indexActivity() {
   }
   for(const [id,notes] of activityByProblem)indexRecord(byId.get(id),notes);
 }
-function indexData(data) {
-  byId=new Map(); const fs=new Set(), ss=new Set();
-  records=data.rows.map(row=>{
-    const r={};data.columns.forEach((k,i)=>r[k]=row[i]);
+function indexData(data,attribution) {
+  // Build the entire search index before replacing a usable edition.
+  const ids=new Map(), nextLookup=new Map(), fs=new Set(), ss=new Set();
+  const next=data.rows.map(row=>{
+    const r=Object.create(null);data.columns.forEach((k,i)=>r[k]=row[i]);
+    if(!Array.isArray(r.fields)||!Array.isArray(r.authors)||typeof r.title!=='string'||
+       typeof r.source!=='string')throw new Error('Invalid catalog row');
     r.conflicts??=[];r.relations??=[];r.fields.forEach(f=>fs.add(f));ss.add(r.source);
-    byId.set(r.id,r);return r;
+    ids.set(r.id,r);return r;
   });
+  next.sort((a,b)=>priority(a.id)-priority(b.id));
+  for(const r of next)indexRecord(r,undefined,nextLookup,attribution);
   fields=[...fs].sort();sources=[...ss].sort();
-  records.sort((a,b)=>priority(a.id)-priority(b.id));
-  lookup=new Map();
-  for(const r of records)indexRecord(r);
+  byId=ids;records=next;lookup=nextLookup;
 }
 function listed(r,tab){
   if(tab==='saved')return saved.has(r.id);
@@ -389,7 +392,9 @@ function recordPage(r) {
   if(r.id==='mo-172723') FmrCube.bind();
   $('#action').onclick=()=>contribute(r);
   $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast('Link copied');}catch{showDialog('Permanent link','<p class="hash">'+esc(location.href)+'</p>');}};
-  $('#export').onclick=()=>download({source:rev,record:r,recommendedReference:original,sourceMismatch:sourceMismatch(r),guide:d,credits:FmrCredit.histories(r.id),claims,activity,changes,connections:rel,license:doc('NOTICE.md')},r.id+'.json');
+  // A refresh can finish while a dialog keeps this record on screen.
+  const credits=FmrCredit.histories(r.id);
+  $('#export').onclick=()=>download({source:rev,record:r,recommendedReference:original,sourceMismatch:sourceMismatch(r),guide:d,credits,claims,activity,changes,connections:rel,license:doc('NOTICE.md')},r.id+'.json');
 }
 function person(name) {
   const authored=records.filter(r=>r.authors.includes(name));
@@ -510,6 +515,11 @@ function route(stay=false){
     window.buildReceiptForm(main,{id:arg,title:current.title,project});
   }else if(['index','saved','content'].includes(kind))renderIndex(params,kind);
   else main.innerHTML=intro('Record not found','This ID may be missing from the current edition. '+href('#index','Search the catalog')+' or '+href(issue('correction'),'report the missing ID')+'.');
+  const saveCredits = $('#download-credits',main);
+  if (saveCredits) {
+    const displayed = credit;
+    saveCredits.onclick = () => download(displayed,'credit.json');
+  }
   const notice = $('.review-status',main);
   if (notice && window.FmrReviewStatus?.show) window.FmrReviewStatus.show(notice,{ledger,events,credit},byId,kind==='p' ? current?.id : undefined);
   else if (notice) $('[role=status]',notice).textContent='Receipt comparison unavailable. Check the public ledger for corrections.';
@@ -541,22 +551,28 @@ document.addEventListener('keydown',e=>{
     $('input[type=search]')?.focus();
   }
 });
-function accept(snapshot,base){
+function accept(snapshot,base,attribution){
+  indexData(snapshot.data,attribution);
   ({manifest,ledger,delta}=snapshot);activeBase=base;
-  indexData(snapshot.data);
 }
-// The directory displays bundled credits. For receipt checks also reserve
-// any additional approvals published alongside a newer review snapshot.
+function catalogIds(data){
+  const column=data.columns.indexOf('id');
+  const ids=new Set(data.rows.map(row=>row[column]));
+  if(column<0 || ids.size!==data.rows.length || data.rows.some(row=>
+      typeof row[column]!=='string' || !row[column].trim()))throw new Error('Invalid catalog IDs');
+  return ids;
+}
 let credit;
 async function start(){
-  const [local,inventory]=await Promise.all([get('manifest.json'),get('formal-index.json').catch(()=>null),FmrCredit.load()]);
+  const [local,inventory,initial]=await Promise.all([get('manifest.json'),get('formal-index.json').catch(()=>null),get('credit.json')]);
   formalIndex=inventory;
   const [bundle,guide,notes,tour,bridges]=await Promise.all([
     readCatalog('',local),get('dossiers.json'),get('research.json'),get('walkthrough.json'),get('collections.json')
   ]);
-  dossiers=guide;events=notes.events;walk=tour;collections=bridges;credit=FmrCredit.snapshot;
-  accept(bundle,'');
-  FmrContinuity.check(null,{ledger,events,credit},byId);
+  FmrContinuity.check(null,{ledger:bundle.ledger,events:notes.events,credit:initial},catalogIds(bundle.data));
+  dossiers=guide;events=notes.events;walk=tour;collections=bridges;credit=initial;
+  accept(bundle,'',initial);
+  FmrCredit.install(initial);
   indexActivity();
   route(true);addEventListener('hashchange',()=>route());
   try{
@@ -568,18 +584,23 @@ async function start(){
     if(!same && remote.synced===local.synced)throw new Error('Conflicting editions');
     const fresh=same?null:await readCatalog(baseURL,remote);
     const reviews=fresh?fresh.ledger:await get(baseURL+'reviews.json');
-    const ids=fresh?new Set(fresh.data.rows.map(row=>row[fresh.data.columns.indexOf('id')])):byId;
+    const ids=fresh?catalogIds(fresh.data):byId;
     const changed=checkHistory(ledger,events,reviews,activity,ids);
     FmrContinuity.check({ledger,events,credit},{ledger:reviews,events:activity.events,credit:register},ids);
-    const newCredits=register.events.length!==credit.events.length;
+    const affected=new Set(register.events.slice(credit.events.length).map(e=>e.problem));
+    const newCredits=affected.size>0;
     if(fresh){
-      formalIndex=await get(baseURL+'formal-index.json').catch(()=>null);
-      accept(fresh,baseURL);
+      const inventory=await get(baseURL+'formal-index.json').catch(()=>null);
+      accept(fresh,baseURL,register);
+      formalIndex=inventory;
     }
+    FmrCredit.install(register);
     if(same && changed)activeBase=baseURL;
     ledger=reviews;events=activity.events;credit=register;
     if(fresh || changed)indexActivity();
-    syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review and research exports checked separately.';
+    // Credit corrections can arrive without a new catalog or any research notes.
+    if(same)for(const id of affected)indexRecord(byId.get(id),activityByProblem.get(id));
+    syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review, research and credit histories checked for consistency.';
     if(fresh || changed || newCredits){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');
       if(!editing&&(!location.hash.startsWith('#demo')||changed))route(true);

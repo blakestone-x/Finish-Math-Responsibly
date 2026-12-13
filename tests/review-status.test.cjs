@@ -61,7 +61,7 @@ test('a pending challenge warns readers without modifying published decisions',a
   assert.equal(node.caution,true);
   assert.equal(JSON.stringify(snapshot),before);
   const selected = notice(), other = notice(), problem = events[0].problem;
-  const all = new Set([problem,'another']);
+  const all = new Set([problem,'another','other']);
   await show(selected,snapshot,all,problem);
   assert.match(selected.textContent,/For this problem, 1 receipt is missing.*includes a challenge/);
   assert.equal(selected.caution,true);

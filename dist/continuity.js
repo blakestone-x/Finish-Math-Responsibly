@@ -1,5 +1,5 @@
 'use strict';
-// Offline consistency only. GitHub receipt authentication runs in tools/review.py.
+// Offline consistency only. GitHub authentication runs in tools/review.py and tools/credit.py.
 // Neither a digest nor replay establishes mathematical correctness.
 window.FmrContinuity = (() => {
   const require = (ok, reason) => {
@@ -9,13 +9,16 @@ window.FmrContinuity = (() => {
   const issue = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/[1-9]\d{0,15}$/;
   const comment = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/([1-9]\d*)#issuecomment-([1-9]\d*)$/i;
   const digest = /^[0-9a-f]{64}$/;
-  const plain = value => typeof value === 'string' && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ', ''));
+  // Like str.isprintable(), allow ASCII spaces in place. Removing them first
+  // could join two lone surrogates into a seemingly valid code point.
+  const plain = value => typeof value === 'string' && !/(?! )[\p{C}\p{Z}]/u.test(value);
   const userName = s => typeof s === 'string' && login.test(s);
   const lower = s => s.toLowerCase();
   const pair = (a, b) => JSON.stringify([a, b]);
   function equal(a, b) {
     if (a === b) return true;
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+    if (Array.isArray(a) && a.length !== b.length) return false;
     const keys = Object.keys(a);
     return keys.length === Object.keys(b).length && keys.every(k => Object.hasOwn(b, k) && equal(a[k], b[k]));
   }
@@ -23,15 +26,17 @@ window.FmrContinuity = (() => {
     require(Array.isArray(before) && Array.isArray(after) && before.length <= after.length &&
       before.every((e, i) => equal(e, after[i])), 'history was removed or altered');
   }
-  function fields(event, keys) {
+  function fields(event, keys, reason = 'unexpected event fields') {
     require(event && !Array.isArray(event) && Object.keys(event).length === keys.length &&
-      keys.every(k => Object.hasOwn(event, k)), 'unexpected event fields');
+      keys.every(k => Object.hasOwn(event, k)), reason);
   }
-  function link(s) {
+  function link(s, reason = 'invalid HTTPS link') {
     // URL normalizes away an empty port. Check the original authority first.
     const authority = /^https:\/\/([^/?#]+)/i.exec(s)?.[1];
-    require(authority && !/[\s\\]/.test(s) && !/@|:$/.test(authority) &&
-      new URL(s).port !== '0', 'invalid HTTPS link');
+    require(authority && !/[\s\\]/.test(s) && !/@|:$/.test(authority), reason);
+    let url;
+    try { url = new URL(s); } catch { /* reject malformed hosts and ports below */ }
+    require(url && url.port !== '0', reason);
   }
 
   // Small synchronous SHA-256 for the bounded, UTF-8 canonical submission only.
@@ -188,32 +193,124 @@ window.FmrContinuity = (() => {
     c.updated = e.at;
   }
 
-  // A GitHub comment ID identifies one receipt, even under another issue URL.
-  // Reserve all historical decision comments, including withdrawn credits.
-  // Ordinary citations and evidence links are not receipts.
-  function creditComments(credit) {
-    require(credit?.schema === 1 && Array.isArray(credit.events) &&
-      [credit.records,credit.byProblem,credit.byContributor].every(x =>
-        x && typeof x === 'object' && !Array.isArray(x)), 'invalid credit register');
-    const seen = new Set();
-    for (const event of credit.events) {
-      require(event && typeof event === 'object' && !Array.isArray(event), 'invalid credit event');
-      if (!Object.hasOwn(event,'approvals')) continue;
-      require(Array.isArray(event.approvals) && event.approvals.length >= 2, 'invalid credit approvals');
-      let issue;
-      for (const vote of event.approvals) {
-        const match = typeof vote?.url === 'string' && comment.exec(vote.url);
-        require(match && !seen.has(match[2]), 'invalid or reused credit approval');
-        issue ??= match[1];
-        require(issue === match[1], 'credit approvals on different issues');
-        seen.add(match[2]);
+  // Mirror tools/credit.py's offline rules. Check the complete event sequence
+  // before trusting any status, current version or contributor lookup.
+  const creditRoles = new Set(('proposer prior_work proof counterexample key_idea partial_result computation ' +
+    'exposition translation formalization target statement_review proof_review replication ' +
+    'gap_report correction curation software archive ai_tool operator other').split(' '));
+  function creditFields(item, textKeys, otherKeys = []) {
+    fields(item, [...textKeys, ...otherKeys], 'unexpected credit fields');
+    for (const key of textKeys) {
+      const value = item[key];
+      require(plain(value) && value && value.trim() === value && value.length <= 16000 && [...value].length <= 8000,
+        'invalid credit text');
+    }
+  }
+  function creditDate(day, latest) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day.startsWith('0000') || day > latest) return false;
+    // Date.parse can roll a nonexistent day into the following month.
+    const time = Date.parse(day);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === day;
+  }
+  function creditEvent(e, today) {
+    require(['record','correct','dispute','uphold','withdraw'].includes(e?.type), 'invalid credit event');
+    const keys = 'id type problem recorded date basis evidence note'.split(' ');
+    if (e.type !== 'record') keys.push('previous');
+    const attribution = e.type === 'record' || e.type === 'correct';
+    const other = attribution ? ['contributions'] : [];
+    if (attribution && Object.hasOwn(e,'artifact_sha256')) keys.push('artifact_sha256');
+    if (Object.hasOwn(e,'approvals')) other.push('approvals');
+    creditFields(e, keys, other);
+    require(/^[a-z][a-z0-9-]{0,79}$/.test(e.id), 'invalid credit event ID');
+    require(['primary','secondary','attestation','discussion'].includes(e.basis), 'invalid credit basis');
+    require(e.evidence.startsWith('https://'), 'invalid credit evidence');
+    link(e.evidence, 'invalid credit evidence');
+    require(creditDate(e.recorded, today), 'invalid credit recording date');
+    if (e.date !== 'unknown') {
+      const day = e.date + (e.date.length === 4 ? '-01-01' : e.date.length === 7 ? '-01' : '');
+      require(creditDate(day, e.recorded), 'invalid credit evidence date');
+    }
+    if (!attribution) return;
+    if (Object.hasOwn(e,'artifact_sha256')) require(digest.test(e.artifact_sha256), 'invalid credit artifact');
+    require(Array.isArray(e.contributions) && e.contributions.length, 'missing credit contributions');
+    const unique = new Set();
+    for (const item of e.contributions) {
+      creditFields(item, ['name','role','contribution','source']);
+      require(creditRoles.has(item.role), 'invalid credit role');
+      const key = JSON.stringify([item.name,item.role,item.contribution,item.source]);
+      require(!unique.has(key), 'duplicate credit contribution');
+      unique.add(key);
+    }
+  }
+
+  // Decision makers must be fresh within a history. Comment IDs are unique
+  // across all histories and review receipts, even under another issue URL.
+  function creditVotes(votes, voters, comments) {
+    require(Array.isArray(votes) && votes.length >= 2, 'invalid credit approvals');
+    let issue;
+    for (const vote of votes) {
+      creditFields(vote, ['url','reasons'], ['actor_id']);
+      const actor = vote.actor_id;
+      require(Number.isSafeInteger(actor) && actor > 0 && !voters.has(actor), 'invalid or reused credit voter');
+      voters.add(actor);
+      const match = comment.exec(vote.url);
+      require(match && !comments.has(match[2]), 'invalid or reused credit approval');
+      issue ??= match[1];
+      require(issue === match[1], 'credit approvals on different issues');
+      comments.add(match[2]);
+    }
+  }
+
+  function creditComments(credit, ids) {
+    require(credit?.schema === 1 && Array.isArray(credit.events), 'invalid credit register');
+    const {events} = credit, today = new Date().toISOString().slice(0,10);
+    const roots = new Map(), voters = new Map(), comments = new Set();
+    // Catalog IDs and exact display names can also be Object prototype keys.
+    const records = Object.create(null), byProblem = Object.create(null), byContributor = Object.create(null);
+    for (const [i,e] of events.entries()) {
+      creditEvent(e, today);
+      const {id,type,problem,previous} = e;
+      require(!roots.has(id), 'duplicate credit event ID');
+      require(ids === undefined || ids.has(problem), 'unknown credit problem');
+      const root = type === 'record' ? id : roots.get(previous);
+      if (type === 'record') {
+        (byProblem[problem] ??= []).push(root);
+        records[root] = {status:'documented', current:i, history:[]};
+        voters.set(root, new Set());
+      } else {
+        require(root, 'missing earlier credit event');
+        const last = events[records[root].history.at(-1)];
+        require(last.id === previous && last.problem === problem, 'wrong previous credit event or problem');
+        require(last.recorded <= e.recorded, 'backdated credit change');
+      }
+      const record = records[root], excluded = voters.get(root);
+      const pending = record.status === 'disputed';
+      if (type === 'uphold' || type === 'withdraw') require(pending, 'no pending credit dispute');
+      if (type === 'correct') {
+        require(e.artifact_sha256 === events[record.history[0]].artifact_sha256, 'different credit artifact');
+      }
+      // An adjudicated attribution cannot later be changed unilaterally.
+      if (['correct','uphold','withdraw'].includes(type) && (pending || excluded.size)) {
+        creditVotes(e.approvals, excluded, comments);
+      } else require(!Object.hasOwn(e,'approvals'), 'unexpected credit approvals');
+
+      if (type === 'withdraw') record.current = null;
+      if (type === 'correct') record.current = i;
+      record.status = type === 'dispute' ? 'disputed' : record.current === null ? 'withdrawn' : 'documented';
+      record.history.push(i);
+      roots.set(id, root);
+      // Retain earlier names, once per history in first-appearance order.
+      for (const {name} of e.contributions ?? []) {
+        if (lower(name) !== 'unknown') (byContributor[name] ??= new Set()).add(root);
       }
     }
-    return seen;
+    for (const name of Object.keys(byContributor)) byContributor[name] = [...byContributor[name]];
+    require(equal(credit, {schema:1, events, records, byProblem, byContributor}), 'stale or invalid credit register');
+    return comments;
   }
 
   function replay(claims, ids, identity, credit) {
-    const seen = creditComments(credit), accepted = new Map(), claimIds = new Set();
+    const seen = creditComments(credit, ids), accepted = new Map(), claimIds = new Set();
     const replayed = claims.map(({id, events}) => {
       const first = events[0];
       require(first?.type === 'submit', 'missing initial submission');

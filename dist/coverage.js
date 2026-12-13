@@ -18,7 +18,6 @@ window.FmrCoverage = (() => {
     <tbody>${body}</tbody></table></div>`;
   const row = cells => `<tr>${cells.map(cell=>`<td>${cell}</td>`).join('')}</tr>`;
   const search = (id,label) => `<label class="search">${icon('search')}<input type="search" id="${id}" placeholder="${esc(label)}" aria-label="${esc(label)}"></label>`;
-  // Only the snapshot bundle and research log are refreshed by the SPA.
   // The separately published guides and audits belong to the deployed edition.
   function resource(name) {
     return ['catalog.json.gz','manifest.json','changes.json','reviews.json','research.json','formal-index.json','assignments.json','triage.json'].includes(name)
@@ -223,12 +222,13 @@ window.FmrCoverage = (() => {
     const files=[
       ['catalog.json.gz','Compressed catalog'],['manifest.json','Snapshot manifest'],['changes.json','Change journal'],
       ['reviews.json','Review ledger summary'],['dossiers.json','Research guides'],['research.json','Collaboration history'],
-      ['collections.json','Direct references'],['formal-index.json','Formal path audit'],['credit.json','Credit register'],['assignments.json','Research briefs'],['triage.json','Conflict queue']
+      ['collections.json','Direct references'],['formal-index.json','Formal path audit'],['assignments.json','Research briefs'],['triage.json','Conflict queue']
     ];
     const links=files.filter(([path])=>formal||path!=='formal-index.json').map(([path,label])=>`<a class="btn" download href="${esc(resource(path))}">${icon('download')}${esc(label)}</a>`).join('');
     return `<p>Open the gzip archive as UTF-8 JSON. Match each array in <code>rows</code> to the names in <code>columns</code>. Join other files by the exact, case-sensitive problem ID.</p>
-      <div class="flex">${links}</div>
-      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs, conflicts and collaboration history come from the refreshed snapshot. The other files belong to the bundled edition.</p>':''}
+      <div class="flex">${links}<button type="button" class="btn" id="download-credits">${icon('download')}Credit register</button></div>
+      <p class="small">The credit download contains the history checked for the displayed edition.</p>
+      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs, conflicts and collaboration history come from the refreshed snapshot. The guides and direct references belong to the bundled edition.</p>':''}
       <p>Compressed catalog SHA-256</p><code>${esc(m.sha256)}</code>
       <p>Use this digest to compare the downloaded bytes with the manifest. Check the source revision before citing a result.</p>
       <p>${docs('API','Use the snapshots or run the optional API')} · ${docs('SCHEMA','Schema reference')} · ${docs('AUDIT','Audit commands')} · ${href(doc('NOTICE.md'),'Attribution and reuse')}</p>

@@ -71,17 +71,18 @@ test('all guide expressions render to native MathML with bundled KaTeX', t => {
   t.diagnostic(formulas + ' expressions in ' + Object.keys(guides).length + ' guides');
 });
 
-test('the shipped credit renderer loads locally and links each guide and contributor', async () => {
+test('the shipped credit register replays and links each guide and contributor', () => {
   const window = {};
-  const requests = [];
-  const fetch = async path => {
-    requests.push(path);
-    return {ok: true, json: async () => credits};
-  };
-  vm.runInNewContext(file('credits.js').toString(), {window, URL, fetch}, {filename:'credits.js'});
+  const ctx = {window, URL, TextEncoder};
+  for (const script of ['continuity.js','credits.js'])
+    vm.runInNewContext(file(script).toString(), ctx, {filename:script});
   const renderer = window.FmrCredit;
-  assert.equal(await renderer.load(), true);
-  assert.deepEqual(requests, ['credit.json']);
+  const {columns,rows} = JSON.parse(gunzipSync(file('catalog.json.gz')));
+  const ids = new Set(rows.map(r => r[columns.indexOf('id')]));
+  window.FmrContinuity.check(null, {
+    credit: credits, ledger:JSON.parse(file('reviews.json')), events:JSON.parse(file('research.json')).events
+  }, ids);
+  renderer.install(credits);
   const directory = renderer.directory();
   for (const id of Object.keys(guides)) {
     const html = renderer.problem(id);

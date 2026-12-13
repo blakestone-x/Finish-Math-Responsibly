@@ -31,48 +31,24 @@
     dispute:'Credit challenged', uphold:'Decision upheld', withdraw:'Credit withdrawn'};
   let register;
 
-  // Verify the fields used by these views before drawing any attributions.
-  const text = value => typeof value === 'string' && !/[\uD800-\uDFFF]/u.test(value);
-  function displayable(e) {
-    if (!e || !['id','problem','type','basis','date','recorded','evidence','note'].every(k => text(e[k])) ||
-        !own(eventNames, e.type) || (e.artifact_sha256 != null && !text(e.artifact_sha256))) return false;
-    if (e.contributions !== undefined && (!Array.isArray(e.contributions) ||
-        !e.contributions.every(c => c && ['name','role','contribution','source'].every(k => text(c[k]))))) return false;
-    return e.approvals === undefined || (Array.isArray(e.approvals) &&
-      e.approvals.every(v => v && Number.isSafeInteger(v.actor_id) && text(v.url) && text(v.reasons)));
+  // app.js installs an edition only after joint credit and review replay.
+  function install(data) {
+    register = data;
   }
 
-  async function load() {
-    try {
-      const response = await fetch('credit.json', {credentials:'omit', referrerPolicy:'no-referrer',
-        signal:globalThis.AbortSignal?.timeout?.(10000)});
-      if (!response.ok) throw new Error('Credit register unavailable');
-      const data = await response.json();
-      if (data?.schema !== 1 || !Array.isArray(data.events) || !data.events.every(displayable) ||
-          ![data.records, data.byProblem, data.byContributor].every(x =>
-            x && typeof x === 'object' && !Array.isArray(x))) throw new Error('Invalid credit register');
-      register = data;
-      return true;
-    } catch {
-      register = null;
-      return false;
-    }
-  }
-
-  function histories(index, key) {
-    const ids = own(register?.[index], key);
+  function histories(index, key, data = register) {
+    const ids = own(data?.[index], key);
     if (!Array.isArray(ids)) return [];
     const results = [];
     for (const id of ids) {
-      if (!text(id)) continue;
-      const record = own(register.records, id);
+      const record = own(data.records, id);
       if (!Array.isArray(record?.history) || !record.history.length ||
           !['documented','disputed','withdrawn'].includes(record.status)) continue;
-      const events = record.history.map(i => Number.isInteger(i) && register.events[i]);
+      const events = record.history.map(i => Number.isInteger(i) && data.events[i]);
       const first = events[0];
       if (first?.id !== id || first.type !== 'record' ||
           !events.every((e,i) => e && e.problem === first.problem && (!i || e.previous === events[i-1].id))) continue;
-      const current = Number.isInteger(record.current) ? register.events[record.current] : null;
+      const current = Number.isInteger(record.current) ? data.events[record.current] : null;
       if (current ? !events.includes(current) || !current.contributions?.length || record.status === 'withdrawn'
                   : record.status === 'documented') continue;
       if (index === 'byProblem' ? first.problem !== key :
@@ -160,14 +136,14 @@
       `<div><h3>${esc(letter)}</h3><ul>${rows.join('')}</ul></div>`).join('');
     return `<section class="block"><h2>Names and contributions</h2>
       <p>Choose a name to see its full credit history, including corrections. Names can refer to different people, groups or tools.</p>
-      <div class="flex small"><a href="credit.json">Download credit register</a> · ${external(guide,'How credit works')}</div>
+      <div class="flex small"><button type="button" class="btn" id="download-credits">Download credit register</button> · ${external(guide,'How credit works')}</div>
       ${list ? '<div class="entries">' + list + '</div>' : '<p>No named contributions are listed yet.</p>'}</section>`;
   }
 
-  window.FmrCredit = {load, problem, person, directory,
+  window.FmrCredit = {install, problem, person, directory,
     get snapshot() { return register; },
     histories: id => histories('byProblem', id),
-    names: id => !own(register?.byProblem,id) ? '' : histories('byProblem', id)
-      .flatMap(h => h.current?.contributions.map(c => c.name) || []).join(' ')
+    names: (id, data = register) => !own(data?.byProblem,id) ? '' : histories('byProblem', id, data)
+      .filter(h => h.status === 'documented').flatMap(h => h.current.contributions.map(c => c.name)).join(' ')
   };
 })();

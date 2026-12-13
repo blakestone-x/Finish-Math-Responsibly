@@ -80,6 +80,19 @@ python3 -m unittest discover -s tests -p 'test_brief.py'
 
 The [synthetic histories](../tests/test_credit_receipts.py) reuse a comment across two problems and test a late challenge against an earlier vote. Both must fail. Two different comments in one thread must pass the uniqueness check. Test even superseded decisions and keep all original records when investigating an overlap. A clean offline check cannot tell who posted a comment or whether it was edited.
 
+## Check attribution updates
+
+```sh
+python3 -m unittest discover -s tests -p 'test_credit_browser.py'
+node --test tests/activity.test.cjs tests/continuity.test.cjs tests/site.test.cjs
+```
+
+The [comparison tests](../tests/test_credit_browser.py) pass the same parsed histories to the Python and browser validators. Check each stage of a dispute, withdrawal, appeal and restoration. Reject a changed artifact, a reused decision maker or a contributor index missing an earlier name. The shipped register must also replay against the catalog.
+
+The [refresh tests](../tests/activity.test.cjs) exercise the site with local test responses. A correction must reach the directory, profile, search and download even when the catalog is unchanged. A stale index, rewritten event or failed catalog build must leave the previous edition usable. An existing download button must still export the history shown alongside it.
+
+Browser replay checks parsed values. Parsing can hide repeated JSON keys and the distinction between an integer and a decimal with the same value. Browser URL parsing can reject malformed hosts accepted by Python. Keep the raw file checks and online GitHub authentication in the publication process. These checks do not establish historical priority or human independence.
+
 ## Check for pending receipts
 
 Run these commands from the same trusted checkout.
