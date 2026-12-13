@@ -42,6 +42,8 @@ The generated files are [the catalog](../dist/catalog.json.gz), [manifest](../di
 
 ## Public research archive
 
+GitHub refused a public metadata request with HTTP 403 on December 12, 2026. The feed now uses a read-only workflow token for the repository metadata request only. The response must identify exactly one public `blakestone-x/math` repository. Errors and ambiguous visibility stop the build. The separate Git step reads the public branch anonymously. A successful check does not guarantee that scheduled jobs run on time.
+
 Each rebuilt feed must pass the Python archive, link and directory tests and the Node reader tests before publication. A concurrent change to those tests defers publication to a fresh build. Imported files remain unreviewed.
 
 The independent [math importer](../.github/workflows/math-feed.yml) checks [public math/main](https://github.com/blakestone-x/math) every quarter-hour. It publishes just the archive manifest and compressed body. A changed source license or rewritten main requires review. Catalog refreshes check for competing commits before publishing and can build on a newer math-only edition. A concurrent change outside the two archive files supersedes a pending catalog publication. Inspect both job conclusions and the published revisions.

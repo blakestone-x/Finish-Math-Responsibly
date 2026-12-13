@@ -38,7 +38,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Confirm public visibility and index the bare main branch
+      - name: Confirm public source metadata
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          curl --disable --fail --silent --show-error --retry 3 --max-time 30 \
+            --header "Authorization: Bearer $GITHUB_TOKEN" \
+            --output "$RUNNER_TEMP/source.json" https://api.github.com/repos/blakestone-x/math
+          jq -es 'length == 1 and (.[0] | .full_name == "blakestone-x/math" and .private == false and .visibility == "public")' \
+            "$RUNNER_TEMP/source.json" >/dev/null
+      - name: Index the public bare main branch without credentials
         id: index
         env:
           GIT_TERMINAL_PROMPT: '0'
@@ -47,10 +57,7 @@ jobs:
           GIT_ALLOW_PROTOCOL: https
         run: |
           set -eu
-          curl --disable --fail --silent --show-error --retry 3 --max-time 30 \
-            --output "$RUNNER_TEMP/source.json" https://api.github.com/repos/blakestone-x/math
-          jq -e '.full_name == "blakestone-x/math" and .private == false and .visibility == "public"' \
-            "$RUNNER_TEMP/source.json" >/dev/null
+          test -z "${GITHUB_TOKEN:-}"
 
           # Reuse only if both inputs to discovery links are unchanged.
           # Manual and implementation runs always rebuild.
