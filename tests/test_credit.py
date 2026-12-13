@@ -30,8 +30,8 @@ def event(key="example", kind="record", previous=None, **changes):
     return dict(data, **changes)
 
 
-def vote(n):
-    return dict(url=f"https://github.com/{c.review.REPO}/issues/99999#issuecomment-{n}",
+def vote(n, issue=99999):
+    return dict(url=f"https://github.com/{c.review.REPO}/issues/{issue}#issuecomment-{n}",
                 actor_id=n, reasons=f"Fixture reasoning {n}.")
 
 
@@ -125,7 +125,8 @@ class CreditTests(unittest.TestCase):
             history.append(event("appeal", "dispute", "decision"))
             with self.assertRaisesRegex(ValueError, "involved"):
                 c.rebuild([*history, event("retry", "correct", "appeal", approvals=[vote(2), vote(3)])], IDS)
-            history.append(event("new-review", "uphold", "appeal", approvals=[vote(3), vote(4)]))
+            history.append(event("new-review", "uphold", "appeal",
+                                 approvals=[vote(3, issue=99998), vote(4, issue=99998)]))
             restored = c.rebuild(history, IDS)["records"]["example"]
             self.assertEqual((restored["status"], restored["current"]), (status, index))
 
@@ -136,6 +137,20 @@ class CreditTests(unittest.TestCase):
                           [vote(1), dict(vote(2), url="https://fixture.invalid")]):
             with self.subTest(approvals=approvals), self.assertRaises(ValueError):
                 c.rebuild([*contested(), dict(decision(), approvals=approvals)], IDS)
+
+    @patch.object(c.review, "fetch_comment")
+    def test_one_issue_per_decision_even_with_authentic_comments(self, fetch):
+        history = contested()
+        proposal = dict(decision(), approvals=[vote(1), vote(2, issue=99998)])
+        prefix = c.decision_heading(c.rebuild(history, IDS), proposal)
+        stamp = "2020-02-02T00:00:00Z"
+        comments = {str(v["actor_id"]): dict(html_url=v["url"], created_at=stamp, updated_at=stamp,
+                                             user=dict(type="User", id=v["actor_id"]),
+                                             body=prefix + v["reasons"]) for v in proposal["approvals"]}
+        fetch.side_effect = comments.__getitem__
+        for online in (False, True):
+            with self.subTest(online=online), self.assertRaisesRegex(ValueError, "same issue"):
+                c.rebuild([*history, proposal], IDS, online)
 
     @patch.object(c.review, "fetch_comment")
     def test_online_votes_bind_history_reason_neutrality_and_proposal(self, fetch):
@@ -158,6 +173,7 @@ class CreditTests(unittest.TestCase):
                 c.rebuild(forged, IDS, True)
         original = comments["1"]
         for override in (dict(user=dict(type="Bot", id=1)), dict(user=dict(type="User", id=3)),
+                         dict(user=dict(type="User", id=True)), dict(user=dict(type="User", id=1.0)),
                          dict(updated_at="2020-02-03T00:00:00Z"), dict(body=prefix + "Different reason"),
                          dict(body=prefix), dict(html_url=vote(3)["url"])):
             comments["1"] = dict(original, **override)

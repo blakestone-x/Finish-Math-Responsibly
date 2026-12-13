@@ -125,24 +125,29 @@ def decision_heading(data, event):
 def check_votes(event, history, excluded, comments, online):
     votes = event.get("approvals")
     require(isinstance(votes, list) and len(votes) >= 2, "two independent decisions required")
+    issue = None
     for vote in votes:
         require(isinstance(vote, dict) and set(vote) == {"actor_id", "url", "reasons"},
                 "invalid approval fields")
         actor = vote["actor_id"]
-        require(type(actor) is int and 0 < actor < 2**53 and actor not in excluded,
+        require(review.safe_id(actor) and actor not in excluded,
                 "duplicate or previously involved decision maker")
         excluded.add(actor)
         text(vote["url"])
         text(vote["reasons"])
         match = review.RECEIPT.fullmatch(vote["url"])
         require(match and match[2] not in comments, "invalid or reused approval link")
+        if issue is None:
+            issue = match[1]
+        require(match[1] == issue, "approvals for a decision must be on the same issue")
         comments.add(match[2])
         if online:
             comment = review.fetch_comment(match[2])
+            user = comment["user"]
             require(comment["html_url"].lower() == vote["url"].lower()
                     and comment["created_at"] == comment["updated_at"]
                     and history[-1]["recorded"] <= comment["created_at"][:10] <= event["recorded"]
-                    and comment["user"]["type"] == "User" and comment["user"]["id"] == actor,
+                    and user["type"] == "User" and review.safe_id(user["id"]) and user["id"] == actor,
                     "wrong, edited or late approval")
             body = comment["body"].replace("\r\n", "\n").strip()
             require(body == heading(event, history) + vote["reasons"],

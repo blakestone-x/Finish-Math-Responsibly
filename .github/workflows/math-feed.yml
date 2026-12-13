@@ -5,16 +5,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - .github/workflows/math-feed.yml
-      - tools/math_feed.py
-      - tools/math_cards.py
-      - tools/math_links.py
-      - dist/math-data.js
-      - dist/math.js
-      - tests/archive.test.cjs
-      - tests/archive-view.test.cjs
-      - tests/test_math_*.py
 
 permissions:
   contents: read
@@ -38,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Confirm public source metadata
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -51,6 +42,7 @@ jobs:
       - name: Index the public bare main branch without credentials
         id: index
         env:
+          BEFORE: ${{ github.event.before }}
           GIT_TERMINAL_PROMPT: '0'
           GIT_CONFIG_NOSYSTEM: '1'
           GIT_CONFIG_GLOBAL: /dev/null
@@ -61,7 +53,22 @@ jobs:
 
           # Reuse only if both inputs to discovery links are unchanged.
           # Manual and implementation runs always rebuild.
-          if test "$GITHUB_EVENT_NAME" = schedule && test -f dist/math-feed.json; then
+          # A single unrelated main push is a fallback poll when schedules lag.
+          # Unknown ranges and changes to the feed or its code force a rebuild.
+          poll=false
+          case "$GITHUB_EVENT_NAME" in
+            schedule) poll=true ;;
+            push)
+              if parent=$(git rev-parse --verify HEAD^) && test "$parent" = "$BEFORE" &&
+                git diff --quiet --no-ext-diff --no-textconv "$parent" HEAD -- \
+                  dist/math-feed.json.gz dist/math-feed.json .github/workflows/math-feed.yml \
+                  tools/math_feed.py tools/math_cards.py tools/math_links.py dist/math-data.js \
+                  dist/math.js tests/archive.test.cjs tests/archive-view.test.cjs 'tests/test_math_*.py'
+              then
+                poll=true
+              fi ;;
+          esac
+          if test "$poll" = true && test -f dist/math-feed.json; then
             links=$(python3 -I tools/math_feed.py --catalog-status --dist dist)
             upstream=$(git -c http.followRedirects=false -c credential.helper= ls-remote \
               --exit-code https://github.com/blakestone-x/math.git refs/heads/main)

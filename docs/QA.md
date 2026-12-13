@@ -48,6 +48,10 @@ The tests follow the form output into the ledger and back into the browser. They
 
 These checks use isolated test files. The public walkthrough remains a solo submission. The next live test requires consenting people, independent role checks and an actual public record.
 
+Run `python3 -m unittest discover -s tests -p 'test_credit.py'` for contested attribution. Synthetic comments with matching decision text but different issue numbers must fail even when both responses match their individual URLs. A new appeal with fresh decision makers can use a different issue. The mocked API also exercises non-integer account IDs.
+
+For review histories, test both directions of an identity mismatch. One login cannot point to two IDs, and one ID cannot point to two logins. Check actors against listed collaborators and conflicts across claims, including when the actor appears first. A consistent account can still challenge its own team's work and review an unrelated submission when eligible.
+
 ## Check a review export
 
 ```sh
@@ -62,7 +66,7 @@ Synthetic cases include an omitted challenge, conflicting reviewers, interleaved
 
 ## What the checks cover
 
-For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive.test.cjs tests/archive-view.test.cjs`. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.
+For archive history, run `python3 -m unittest discover -s tests -p 'test_math_*.py'` and `node --test tests/archive.test.cjs tests/archive-view.test.cjs`. The poll tests run the workflow’s decision on local Git trees, including a multi-commit push that ends with an unrelated edit. Offline fixtures cover deletion, restoration, missing digests in old editions, changed historical bytes, malformed pins and recommitted identical content. Reader tests check that the requested edit, the file opened and the copied citation agree. They do not establish availability of remote files.
 
 The tests verify the status, approvals, novelty, round and eligibility after each step. They also change a recorded review to confirm that a mismatch blocks export. They check catalog bytes against the manifest, reconcile counts and unique IDs, require a source or formal link, and check for fixture leakage. A matching hash establishes consistency with the checked-out manifest. Authenticity depends on the trusted checkout and the upstream evidence.
 

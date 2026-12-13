@@ -186,6 +186,37 @@ test('each non-author needs exactly one lowercase exclusion with a distinct safe
   }
 });
 
+function otherSubmission(login, id) {
+  const claim = snapshot(1, {id:'FMR-101',participants:[actors[0],login]}).ledger.claims[0];
+  claim.events[0].excluded_ids = {[login.toLowerCase()]:id};
+  return claim;
+}
+
+test('exclusions bind logins and account IDs consistently across submissions', () => {
+  const prior = team(1), next = team(1);
+  next.ledger.claims.push(otherSubmission('ADVISER',52));
+  assert.equal(check(prior,next,ids),true);
+  for (const [name,id] of [['Adviser',53],['SomeoneElse',52]]) {
+    next.ledger.claims[1] = otherSubmission(name,id);
+    assert.throws(()=>check(null,next,ids));
+    assert.throws(()=>check(prior,next,ids));
+  }
+});
+
+test('an excluded account may review another claim only with a consistent identity', () => {
+  for (const excludedFirst of [false,true]) {
+    const next = snapshot(3), {claims} = next.ledger;
+    const {actor,actor_id} = claims[0].events[1];
+    const index = excludedFirst ? 0 : 1;
+    claims.splice(index,0,otherSubmission(actor.toUpperCase(),actor_id));
+    assert.equal(check(null,next,ids),true);
+    for (const [name,id] of [[actor,51],['SomeoneElse',actor_id]]) {
+      claims[index] = otherSubmission(name,id);
+      assert.throws(()=>check(null,next,ids));
+    }
+  }
+});
+
 test('approval eligibility follows both account ID and name across aliases', () => {
   for (const i of [1,2]) {
     for (const user of [51,52]) {

@@ -76,17 +76,20 @@ window.FmrContinuity = (() => {
 
   function identities() {
     const names = new Map(), accounts = new Map();
-    return e => {
-      require(userName(e.actor) && Number.isSafeInteger(e.actor_id) && e.actor_id > 0, 'invalid account');
-      const name = lower(e.actor), id = e.actor_id;
+    function bind(name, id) {
       require((!names.has(name) || names.get(name) === id) &&
         (!accounts.has(id) || accounts.get(id) === name), 'inconsistent account');
       names.set(name,id);
       accounts.set(id,name);
+    }
+    function event(e) {
+      require(userName(e.actor) && Number.isSafeInteger(e.actor_id) && e.actor_id > 0, 'invalid account');
+      bind(lower(e.actor), e.actor_id);
       const t = Date.parse(e.at);
       require(typeof e.at === 'string' && /^\d{4}-/.test(e.at) && t <= Date.now() &&
         new Date(t).toISOString().replace('.000Z','Z') === e.at, 'invalid timestamp');
-    };
+    }
+    return {bind, event};
   }
   const common = 'id type actor round statement_sha256 artifact_sha256 ai';
   const follow = 'submission notes evidence';
@@ -101,7 +104,7 @@ window.FmrContinuity = (() => {
     const keys = (common + ' ' + extra[e.type] + ' actor_id url at').split(' ');
     if (e.type === 'submit' && Object.hasOwn(e, 'excluded_ids')) keys.push('excluded_ids');
     fields(e, keys);
-    identity(e);
+    identity.event(e);
     // Account IDs are recorder metadata. The FMR v1 receipt text stays unchanged.
     const {at, actor_id, url, excluded_ids, ...payload} = e;
     const match = typeof url === 'string' && comment.exec(url);
@@ -201,6 +204,10 @@ window.FmrContinuity = (() => {
         receipt(e, id, seen, identity);
         transition(c,e);
       }
+      // Bind collaborators across claims after the role-specific checks.
+      for (const [name, account] of Object.entries(first.excluded_ids ?? {})) {
+        identity.bind(name, account);
+      }
       if (['verified','reviewed'].includes(c.status) && ['proof','disproof'].includes(c.kind)) {
         const key = pair(c.problem,c.statement_sha256);
         if (!accepted.has(key)) accepted.set(key,[]);
@@ -229,7 +236,7 @@ window.FmrContinuity = (() => {
     const key = e => JSON.stringify([e.actor_id,e.problem,e.kind,e.role,e.parent]);
     for (const e of events) {
       fields(e, 'problem kind role summary evidence parent actor at actor_id url'.split(' '));
-      identity(e);
+      identity.event(e);
       const {problem,kind,role,summary,evidence,parent,actor_id:user,url} = e;
       require(Object.keys(e).every(k => k === 'actor_id' || plain(e[k])) &&
         ids.has(problem) && issue.test(url) && !seen.has(url) &&

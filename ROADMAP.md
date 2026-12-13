@@ -30,6 +30,8 @@ The [reconciliation workspace](https://finish-math-responsibly.blakeastone-dalla
 
 The API and research briefs now replay review histories before reporting local verification. [Review export tests](docs/QA.md#check-a-review-export) cover missing challenges and fabricated approval summaries. Publication checks against the full ledger. Standalone files cannot establish completeness. Before live intake, test a real consented review and appeal with independent people, and provide a public signal for appended receipts awaiting refresh.
 
+Offline replay and the browser now reject contradictory GitHub account bindings across submissions, including people listed only as collaborators or conflicts. [Credit decisions](docs/CREDIT-REGISTRY.md) require all approvals for each decision in one public issue. The [synthetic checks](docs/QA.md#check-reviewer-exclusions) leave priority 1 open. Exercise a consented case with independent stewards, check the actual disclosures in the thread and preserve links between a decision and its appeal.
+
 The ledger rechecks every historical receipt against its GitHub comment. An edited or deleted comment can stop a refresh even for unrelated claims. Keep the last validated snapshot available and report the break. Before live intake at scale, implement a separately reviewed recovery record that preserves the original history, suspends dependent conclusions and permits unrelated updates. Test deleted, edited and renamed accounts. The [account checks](docs/REVIEWS.md#record-a-submission) now cover participants and declared conflicts by GitHub login and numeric ID. Tests exercise a rename, a reused login and failed lookup. A changed or unavailable binding still blocks publication. The next recovery drill needs a reviewed process for preserving a historical binding without treating a new owner of the login as the original contributor. Independent stewards must still check alternate accounts and undisclosed conflicts.
 
 ## Edition recovery
@@ -39,6 +41,8 @@ The [recovery drill](docs/RECOVERY.md) packages committed files and checks an of
 ## Archive links and statement review
 
 The archive now [records earlier file digests](docs/MATH-ARCHIVE.md#verify-an-earlier-version) and checks that updates preserve prior edits, deletions and known byte identities. This covers the first-parent history of the indexed branch. Priority 2 remains open. Older source bytes still depend on external availability. Establish independent, permission-based preservation and test retrieval after upstream loss. Check a real correction against both cited versions with independent reviewers.
+
+Main pushes now provide a [fallback check](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) during schedule delays. Track source lag separately from catalog compatibility and add independent monitoring for missed runs.
 
 The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. Review suggested links at the statement level, record explicit mismatches and handle mirrors whose bundled catalogs lag the feed. Keep inferred associations separate from credit, verification and status decisions.
 

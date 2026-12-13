@@ -248,6 +248,11 @@ def transition(claim, event):
 def replay(events, ids=None, online=False):
     claims, logins, accounts, comments = {}, {}, {}, set()
     resolved = {}
+
+    def bind(login, user):
+        require(logins.setdefault(login, user) == user and accounts.setdefault(user, login) == login,
+                "inconsistent GitHub identity")
+
     for line, event in enumerate(events, 1):
         try:
             require(isinstance(event, dict), "invalid review event")
@@ -264,8 +269,6 @@ def replay(events, ids=None, online=False):
             user, login = event["actor_id"], event["actor"].lower()
             require(safe_id(user), "invalid GitHub account ID")
             check_exclusions(event)
-            require(logins.setdefault(login, user) == user and accounts.setdefault(user, login) == login,
-                    "inconsistent GitHub identity")
             if online:
                 checked = record(event["url"], resolved=resolved)
                 require(checked.get("excluded_ids") == event.get("excluded_ids"),
@@ -280,6 +283,11 @@ def replay(events, ids=None, online=False):
             else:
                 require(cid in claims, "missing submission")
                 transition(claims[cid], event)
+            # Eligibility is claim-specific. Identity must agree across all
+            # receipts, even for people who never post an event themselves.
+            bind(login, user)
+            for name, account in event.get("excluded_ids", {}).items():
+                bind(name, account)
         except (TypeError, ValueError, KeyError) as exc:
             raise ValueError(f"event {line}: {exc}") from exc
     # Resolve conflicts after replay. Never change a receipt or block later correction.

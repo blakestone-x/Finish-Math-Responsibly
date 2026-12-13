@@ -42,7 +42,7 @@ python3 tools/review.py --record 'https://github.com/blakestone-x/Finish-Math-Re
 python3 tools/review.py
 ```
 
-For a submission, `--record` looks up the other participants and conflicted accounts on GitHub and adds their numeric IDs as [ledger metadata](SCHEMA.md#review-account-ids). Leave `excluded_ids` out of your receipt. The check bars approvals by the submitter or any listed account, including under a different login.
+For a submission, `--record` looks up the other participants and conflicted accounts on GitHub and adds their numeric IDs as [ledger metadata](SCHEMA.md#review-account-ids). Leave `excluded_ids` out of your receipt. The check bars approvals by the submitter or any listed account, including under a different login. The ledger and browser check that each login and numeric ID stay paired throughout the review history, including listed participants and conflicts. A conflict applies to the particular submission. It does not disqualify that account from independent review elsewhere. If a rename breaks consistency, preserve the receipts and flag the mismatch for review.
 
 The lookup records who holds each login at intake. It cannot establish who held it earlier or who controls the account. Check the intended accounts before merging. A missing account blocks intake. On each `--online` replay, an unavailable lookup or changed binding stops publication. Investigate renames and reused logins before proceeding. Preserve the original record.
 

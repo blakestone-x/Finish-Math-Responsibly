@@ -78,6 +78,34 @@ class ReviewExportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.check_export(summary, IDS)
 
+    def test_excluded_logins_and_ids_must_agree_across_claims(self):
+        left = export([submit()])
+        for name, uid in (("Helper", 301), ("SomeoneElse", 201)):
+            second = submit(2, participants=["Author", name],
+                            excluded_ids={name.lower(): uid, "labmate": 202})
+            right = export(accepted(second))
+            combined = dict(claims=left["claims"] + right["claims"], verified=["test"])
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "inconsistent GitHub identity"):
+                r.check_export(combined, IDS)
+
+    def test_actor_and_exclusion_must_agree_in_either_order(self):
+        solo = submit(2, participants=["Author"], conflicts=[])
+        del solo["excluded_ids"]
+        for login, uid in (("HELPER", 301), ("Other", 202)):
+            history = [solo, follow(solo, "challenge", 1, login, actor_id=uid)]
+            for events in ([submit()] + history, history + [submit()]):
+                with self.subTest(login=login, first=events[0]["id"]), self.assertRaisesRegex(
+                        ValueError, "inconsistent GitHub identity"):
+                    r.replay(events)
+
+    def test_exclusion_is_local_but_identity_is_shared(self):
+        first = submit()
+        other = submit(2, participants=["Author"], excluded_ids={"labmate": 202})
+        events = [first, follow(first, "challenge", 1, "Helper", actor_id=201),
+                  other, follow(other, "statement", 1, "HELPER", actor_id=201),
+                  follow(other, "proof", 2, "B")]
+        self.assertEqual(r.replay(events)["verified"], ["test"])
+
     def test_boolean_attestation_cannot_be_an_integer(self):
         events = accepted(submit())
         summary = export(events)

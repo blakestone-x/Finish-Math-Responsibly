@@ -75,6 +75,8 @@ For an uncontested factual error, cite the public correction directly. An object
 3. Set the final registration date and add an `approvals` array. For each decision include the numeric GitHub user ID in `actor_id`, the full issue comment link in `url` and that comment's exact final line in `reasons`. Append with `python3 -I tools/credit.py --append event.json --online`, including the same sidecar if used.
 4. Link the result from the original discussion. For an appeal append another `dispute` and seek new reviewers. Previous decision makers on this history cannot decide it again.
 
+Keep all approvals for a single decision on the same project issue so readers can see the reasons, objections and recusals together. Both offline replay and online publication reject a split set of approvals. A later appeal may use its own issue. Link the two discussions and retain the original votes.
+
 The approval digest covers the pair of the full prior history and the proposed event, excluding the proposal's eventual `recorded` and `approvals` fields. The validator hashes compact sorted-key UTF-8 JSON with SHA-256. Online checking uses only the project GitHub comments API. It checks the link, unedited text, timing, account ID and user account type. Distinct accounts alone cannot prove that two people are independent, human or qualified. A steward must check those facts and the reasons before publication.
 
 ## Check a release
