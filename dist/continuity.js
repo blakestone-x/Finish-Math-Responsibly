@@ -1,10 +1,45 @@
 'use strict';
-// Offline consistency only. GitHub authentication runs in tools/review.py and tools/credit.py.
+// Replay checks consistency only. GitHub authentication runs in tools/review.py and tools/credit.py.
 // Neither a digest nor replay establishes mathematical correctness.
 window.FmrContinuity = (() => {
   const require = (ok, reason) => {
     if (!ok) throw new Error('Invalid activity snapshot: ' + reason);
   };
+  // Resolve the branch once. Only the commit ID crosses into download URLs.
+  const repository = 'blakestone-x/Finish-Math-Responsibly';
+  const raw = 'https://raw.githubusercontent.com/' + repository + '/';
+  const validCommit = sha => typeof sha === 'string' && /^[a-f0-9]{40}$/.test(sha) && !/^0+$/.test(sha);
+  function editionSha(base) {
+    if (typeof base !== 'string') return null;
+    const sha = base.slice(raw.length,raw.length+40);
+    return validCommit(sha) && base === raw + sha + '/dist/' ? sha : null;
+  }
+  async function resolveEdition(signal = AbortSignal.timeout(6000)) {
+    const response = await fetch('https://api.github.com/repos/' + repository + '/git/ref/heads/main', {
+      credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', cache:'no-cache', signal
+    });
+    require(response.ok && response.status === 200, 'edition unavailable');
+    const ref = await response.json();
+    require(ref?.ref === 'refs/heads/main' && ref.object?.type === 'commit' &&
+      validCommit(ref.object.sha), 'invalid edition reference');
+    const sha = ref.object.sha;
+    return {sha, base:raw + sha + '/dist/'};
+  }
+
+  // All three readers reuse the bundled bytes only for a matching edition.
+  function sameCatalog(local, remote) {
+    require(remote.schema === 2 && validCommit(remote.revision) &&
+      typeof remote.synced === 'string' && Number.isFinite(Date.parse(remote.synced)),
+      'incompatible catalog');
+    if (local.sha256 !== remote.sha256) {
+      require(Date.parse(remote.synced) > Date.parse(local.synced), 'older or conflicting catalog');
+      return false;
+    }
+    require(['schema','revision','synced','total','conflicts','changesHash'].every(key =>
+      remote[key] === local[key]), 'inconsistent catalog metadata');
+    return true;
+  }
+
   const login = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i;
   const issue = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/[1-9]\d{0,15}$/;
   const comment = /^https:\/\/github\.com\/blakestone-x\/Finish-Math-Responsibly\/issues\/([1-9]\d*)#issuecomment-([1-9]\d*)$/i;
@@ -474,5 +509,5 @@ window.FmrContinuity = (() => {
     research(previous == null ? [] : previous.events, next.events, ids, identity);
     return true;
   }
-  return Object.freeze({check, compareLedger, creditComments});
+  return Object.freeze({check, compareLedger, creditComments, resolveEdition, editionSha, sameCatalog});
 })();

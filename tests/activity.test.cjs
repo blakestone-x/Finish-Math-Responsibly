@@ -2,12 +2,18 @@
 // All issues are synthetic. Run startup and validation with in-memory downloads.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const {createHash,webcrypto} = require('node:crypto');
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {runInNewContext} = require('node:vm');
+const {gzipSync} = require('node:zlib');
 const {register,reviews} = require('./credit-fixtures.cjs');
 const read = name => readFileSync(join(__dirname,'../dist',name),'utf8');
 const app = read('app.js');
+const refURL = 'https://api.github.com/repos/blakestone-x/Finish-Math-Responsibly/git/ref/heads/main';
+const sha = '0123456789abcdef0123456789abcdef01234567';
+const ref = hash => ({ref:'refs/heads/main',object:{type:'commit',sha:hash}});
+const dist = hash => 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/'+hash+'/dist/';
 const base = 'https://github.com/blakestone-x/Finish-Math-Responsibly/issues/';
 const request = {problem:'fixture',kind:'request',role:'editor',actor:'Book-Worm',actor_id:10,
   summary:'Check the Évariste manuscript <script> & "notes"',at:'2020-01-01T00:00:00Z',
@@ -30,10 +36,35 @@ function correction() {
   return {credit,remoteCredit};
 }
 
+// Keep the real catalog loader so the test observes every download in the refresh.
+function catalog(revised,invalid) {
+  const revision = (revised?'d':'c').repeat(40);
+  const synced = revised ? '2020-01-02T00:00:00Z' : '2020-01-01T00:00:00Z';
+  const rows = [
+    ['fixture',revised?'Revised edition':'First edition',['Algebra'],'Source',['Ada']],
+    ['other',revised?'Updated record':'Other record',invalid?null:['Geometry'],'Source',[]],
+    ...(revised?[['added','New theorem',['Topology'],'Source',[]]]:[])
+  ];
+  const buffer = gzipSync(JSON.stringify({meta:{schema:2,revision,synced},
+    columns:['id','title','fields','source','authors'],rows}));
+  const journal = Buffer.from(JSON.stringify({revision}));
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  return {'catalog.json.gz':buffer,'changes.json':journal,'manifest.json':{
+    schema:2,synced,revision,total:rows.length,sha256:digest(buffer),changesHash:digest(journal)}};
+}
+
 async function editions(before, after, fresh=false, {
-  ledger=reviews(), remoteLedger=ledger, credit=register(), remoteCredit=credit, invalidCatalog=false
+  ledger=reviews(), remoteLedger=ledger, credit=register(), remoteCredit=credit, invalidCatalog=false,
+  requests=[], readRef=hash=>Response.json(ref(hash)), nextLedger=remoteLedger, manifestChanges={}
 }={}) {
   const snapshots = [], button = {};
+  const local = {...catalog(false),'reviews.json':ledger,'credit.json':credit,'research.json':{schema:1,events:before}};
+  const remote = {...catalog(fresh,invalidCatalog),'reviews.json':remoteLedger,'credit.json':remoteCredit,
+    'research.json':{schema:1,events:after}};
+  Object.assign(remote['manifest.json'],manifestChanges);
+  const newer = {...remote,'reviews.json':nextLedger};
+  let head = sha;
+  const next = 'b'.repeat(40);
   let file;
   const element = {addEventListener(){},setAttribute(){},querySelector(selector){
     if (selector==='#download-credits' && this.innerHTML.includes('id="download-credits"')) return button;
@@ -43,25 +74,22 @@ async function editions(before, after, fresh=false, {
   const window = {};
   const context = {
     document,window,location:{hash:'#credits'},addEventListener(){},drawKnot(){},matchMedia:()=>({matches:false}),
-    URL,URLSearchParams,TextEncoder,clearTimeout,
+    URL,URLSearchParams,TextEncoder,TextDecoder,clearTimeout,AbortSignal,Blob,DecompressionStream,Response,crypto:webcrypto,
     captureFile(value,name) {file={value,name};},
     checkHistory:require('../dist/freshness.js'),
-    async load(path) {
-      const remote = path.startsWith('https:');
-      switch(path.split('/').pop()){
-        case 'manifest.json': return {schema:2,synced:remote?2:1,sha256:remote&&fresh?'b':'a'};
-        case 'research.json': return {schema:1,events:remote?after:before};
-        case 'reviews.json': return remoteLedger;
-        case 'credit.json': return remote?remoteCredit:credit;
-        default: return {};
+    async fetch(path) {
+      let files = local;
+      const name = path.split('/').pop();
+      if (path.startsWith('https:')) {
+        requests.push(path);
+        if (path === refURL) return readRef(head);
+        const resolved = path.replace(dist('main'),dist(head));
+        files = resolved.startsWith(dist(next)) ? newer : remote;
+        // A later publication can add reviews without changing any catalog hashes.
+        if (name === 'manifest.json') head = next;
       }
-    },
-    async catalog(base,manifest) {
-      return {manifest,ledger:base?remoteLedger:ledger,data:{columns:['id','title','fields','source','authors'],rows:[
-        ['fixture',base?'Revised edition':'First edition',['Algebra'],'Source',['Ada']],
-        ['other',base?'Updated record':'Other record',base&&invalidCatalog?null:['Geometry'],'Source',[]],
-        ...(base?[['added','New theorem',['Topology'],'Source',[]]]:[])
-      ]}};
+      const value = Object.hasOwn(files,name) ? files[name] : {};
+      return {ok:true,status:200,json:async()=>value,arrayBuffer:async()=>value};
     },
     capture(lookup,search,events,card,person,edition) {
       const index = new Map(lookup);
@@ -79,13 +107,51 @@ async function editions(before, after, fresh=false, {
   runInNewContext(read('credits.js'),context);
   Object.assign(context,window);
   await runInNewContext(app.slice(0,app.indexOf('start().catch')) + `
-    get=load; readCatalog=catalog; download=captureFile;
+    download=captureFile;
     const render=route;
     route=()=>{render(true);capture(lookup,search,events,eventCard,person,{ledger,credit,manifest,activeBase});};
     start().then(()=>route());
   `,context);
   return snapshots;
 }
+
+test('the edition resolver returns the commit and its immutable download directory',async () => {
+  const window = {}, calls = [];
+  runInNewContext(read('continuity.js'),{window,AbortSignal,URL,TextDecoder,TextEncoder,
+    async fetch(url,options) {
+      calls.push({url,options});
+      return Response.json(ref(sha));
+    }});
+  const edition = await window.FmrContinuity.resolveEdition();
+  assert.deepEqual({...edition},{sha,base:dist(sha)});
+  assert.deepEqual(calls.map(call=>call.url),[refURL]);
+  const [{options}] = calls;
+  assert.equal(options.credentials,'omit');
+  assert.equal(options.referrerPolicy,'no-referrer');
+  assert.equal(options.redirect,'error');
+  assert.equal(options.cache,'no-cache');
+  assert.ok(options.signal instanceof AbortSignal);
+});
+
+test('one commit supplies every refresh file even when main advances after the manifest',async () => {
+  for (const fresh of [false,true]) {
+    const requests = [], remoteLedger = reviews(13), {credit,remoteCredit} = correction();
+    const pages = await editions([request],[request,offer],fresh,
+      {requests,credit,remoteCredit,remoteLedger,nextLedger:reviews(14)});
+    const files = ['manifest.json','research.json','credit.json','reviews.json'];
+    if (fresh) files.push('catalog.json.gz','changes.json','formal-index.json');
+    assert.equal(requests[0],refURL);
+    assert.deepEqual(requests.slice(1).sort(),files.map(name=>dist(sha)+name).sort());
+    assert.equal(pages.length,3);
+    for (const page of pages.slice(1)) {
+      assert.equal(page.activeBase,dist(sha));
+      assert.equal(page.ledger,remoteLedger);
+      assert.equal(page.snapshot,remoteCredit);
+      assert.deepEqual(page.hits('marginalia'),['fixture']);
+      assert.deepEqual(page.hits('revised'),fresh?['fixture']:[]);
+    }
+  }
+});
 
 test('credit corrections refresh search, history, profiles and directory with either catalog',async () => {
   for (const fresh of [false,true]) {
@@ -100,6 +166,7 @@ test('credit corrections refresh search, history, profiles and directory with ei
     assert.doesNotMatch(local.elodie,/Attribution history/);
     assert.doesNotMatch(local.directory,/Élodie/);
     assert.equal(remote.credit,remoteCredit);
+    assert.equal(remote.activeBase,dist(sha));
     assert.equal(remote.snapshot,remote.credit);
     assert.equal(remote.histories.length,1);
     assert.equal(remote.histories[0].current.id,'revision');
@@ -171,8 +238,35 @@ async function assertRejectedRefresh(fresh,options) {
   assert.deepEqual(last.hits('marginalia'),[]);
 }
 
+test('an unavailable, partial or malformed main ref leaves the bundled edition untouched',async () => {
+  for (const readRef of [
+    ()=>Promise.reject(Error('offline')),
+    ()=>Response.json(ref(sha),{status:429}),
+    ()=>Response.json(ref(sha),{status:206}),
+    ()=>({ok:false,status:200,json:async()=>ref(sha)}),
+    ()=>new Response('{'),
+    ()=>Response.json({ref:'refs/heads/main'}),
+    ()=>Response.json({...ref(sha),ref:'refs/heads/other'}),
+    ()=>Response.json({...ref(sha),object:{type:'tag',sha}}),
+    ...[sha.slice(1),sha+'0',sha.toUpperCase(),'g'.repeat(40),'0'.repeat(40),[sha]]
+      .map(hash=>()=>Response.json(ref(hash)))
+  ]) {
+    const requests = [];
+    await assertRejectedRefresh(true,{...correction(),readRef,requests});
+    assert.deepEqual(requests,[refURL]);
+  }
+});
+
 test('a malformed new catalog cannot activate otherwise valid credit, reviews or research',async () => {
   await assertRejectedRefresh(true,{...correction(),invalidCatalog:true});
+});
+
+test('a matching catalog digest cannot override contradictory edition metadata',async () => {
+  for (const manifestChanges of [
+    {synced:'2020-01-02T00:00:00Z'}, {total:3}, {revision:'d'.repeat(40)}, {changesHash:'e'.repeat(64)}
+  ]) {
+    await assertRejectedRefresh(false,{...correction(),manifestChanges});
+  }
 });
 
 test('invalid credit indexes or a divergent credit history reject the entire refresh',async () => {

@@ -502,23 +502,20 @@ if (typeof document !== 'undefined') {
 
   // Resolve one snapshot before enabling claim selection. Never refresh an
   // already selected claim or rebuild a user's file controls in the background.
-  async function readEdition(base, signal, local) {
+  async function readEdition({base, sha}, signal, local) {
     async function load(name, binary = false) {
       const response = await fetch(base + name, {
-        signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'
+        signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error'
       });
-      if (!response.ok) throw new Error('Unavailable snapshot');
+      if (!response.ok || response.status !== 200) throw new Error('Unavailable snapshot');
       return binary ? response.arrayBuffer() : response.json();
     }
-    const [manifest, ledger, credit] = await Promise.all([
-      load('manifest.json'), load('reviews.json'), load('credit.json')
+    const [manifest, ledger, credit, research] = await Promise.all([
+      load('manifest.json'), load('reviews.json'), load('credit.json'), load('research.json')
     ]);
-    const same = local && manifest.sha256 === local.manifest.sha256;
-    if (local) requireField(same || manifest.synced > local.manifest.synced, 'Older remote catalog.');
+    requireField(research.schema === 1, 'Unsupported research snapshot.');
     let items;
-    if (same) {
-      requireField(manifest.revision === local.manifest.revision && manifest.total === local.items.size,
-        'Inconsistent catalog metadata.');
+    if (local && window.FmrContinuity.sameCatalog(local.manifest, manifest)) {
       items = local.items;
     } else {
       const bytes = await load('catalog.json.gz', true);
@@ -526,14 +523,14 @@ if (typeof document !== 'undefined') {
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       const {meta, columns, rows} = await new Response(stream).json();
       const [id, title, source, archived] = ['id','title','source','archived'].map(key => columns.indexOf(key));
-      requireField([1, 2].includes(meta.schema) && manifest.revision === meta.revision &&
+      requireField([1, 2].includes(meta.schema) && manifest.revision === meta.revision && manifest.synced === meta.synced &&
         manifest.total === rows.length && Math.min(id, title, source) >= 0, 'Invalid snapshot.');
       items = new Map();
       for (const row of rows) items.set(row[id], {title: row[title], source: row[source], archived: row[archived]});
       requireField(items.size === rows.length, 'Inconsistent IDs.');
     }
-    // Check review receipts against all credit approvals before exposing a claim.
-    const history = {ledger, events: [], credit};
+    // Check account bindings and credit comment reuse before exposing a claim.
+    const history = {ledger, events: research.events, credit};
     window.FmrContinuity.check(local?.history ?? null, history, items);
     const published = new Map();
     for (const claim of ledger.claims) {
@@ -550,7 +547,7 @@ if (typeof document !== 'undefined') {
         prior.events.every((e, i) => JSON.stringify(next.events[i]) === JSON.stringify(e)),
         'Review history diverged.');
     }
-    return {manifest, items, published, history};
+    return {sha, manifest, items, published, history};
   }
 
   async function loadData() {
@@ -558,26 +555,28 @@ if (typeof document !== 'undefined') {
     $('published').disabled = $('build').disabled = $('loadReceipt').disabled = true;
     write('snapshot', 'Checking the catalog fingerprint…');
     try {
-      const local = await readEdition('', AbortSignal.timeout(30000));
+      const local = await readEdition({base: ''}, AbortSignal.timeout(30000));
       let edition = local;
       try {
-        // Review-only updates do not change the catalog fingerprint or sync time.
-        const base = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
-        edition = await readEdition(base, AbortSignal.timeout(6000), local);
+        // Activity can change even when the catalog fingerprint stays the same.
+        const signal = AbortSignal.timeout(6000);
+        const pin = await window.FmrContinuity.resolveEdition(signal);
+        edition = await readEdition(pin, signal, local);
       } catch { /* Keep the complete bundled edition on any remote failure. */ }
       const {manifest, items, published} = edition;
       creditComments = window.FmrContinuity.creditComments(edition.history.credit);
       catalog = items;
       write('edition', edition === local ?
         'Using bundled records. Public updates could not be confirmed. Check the latest claim and round on GitHub.' :
-        'Loaded the public GitHub review snapshot. This tab will keep that edition while you work.');
+        'Loaded the public GitHub review snapshot at FMR commit ' + edition.sha.slice(0, 12) +
+        '. This tab will keep that edition while you work.');
       for (const [id, claim] of published) {
         claims.set(id, claim);
         $('published').add(new Option(id + ' · ' + claim.title, id));
       }
       const claimId = query.get('claim');
       write('snapshot', 'Catalog fingerprint matched. ' + items.size.toLocaleString('en-US') +
-        ' problem IDs · ' + claims.size.toLocaleString('en-US') + ' published claims. Catalog edition ' +
+        ' problem IDs · ' + claims.size.toLocaleString('en-US') + ' published claims. Upstream catalog revision ' +
         manifest.revision.slice(0, 12) + '.');
       write('claimHint', !claims.size ? 'No claims in this snapshot. Paste an original receipt below.' :
         claimId && !claims.has(claimId) ? 'Claim absent from the snapshot. Check its original receipt.' :

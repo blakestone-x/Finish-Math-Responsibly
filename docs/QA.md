@@ -93,6 +93,17 @@ The [refresh tests](../tests/activity.test.cjs) exercise the site with local tes
 
 Browser replay checks parsed values. Parsing can hide repeated JSON keys and the distinction between an integer and a decimal with the same value. Browser URL parsing can reject malformed hosts accepted by Python. Keep the raw file checks and online GitHub authentication in the publication process. These checks do not establish historical priority or human independence.
 
+## Check a refresh across publications
+
+```sh
+node --test tests/activity.test.cjs tests/coverage-edition.test.cjs tests/submit-credit.test.cjs tests/triage-edition.test.cjs
+python3 -m unittest discover -s tests -p test_submission_roundtrip.py
+```
+
+The [catalog test](../tests/activity.test.cjs) moves a synthetic branch after the manifest request. A different, valid review history is available at the new tip. Every update request must still use the original commit. Check both an unchanged catalog and a replacement. The editor must reject an account mismatch across research and review events. The queue must preserve active filters when the reader chooses to switch editions.
+
+For a mirror drill, load Coverage, the conflict queue and the editor. Compare each reported FMR commit with the data requests for that page. Check that refreshed downloads use the full commit, even for a credit-only change. Guides and direct references stay bundled. Block the API lookup and reload. Confirm that local search, filters and draft preparation still work and the page warns that public updates could not be confirmed. Do not post test receipts. A separate request for pending ledger events may still succeed.
+
 ## Check for pending receipts
 
 Run these commands from the same trusted checkout.

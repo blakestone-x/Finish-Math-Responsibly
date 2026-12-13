@@ -17,6 +17,8 @@ Free to read, download, contribute to and fork. No advertising, paid ranking or 
 
 **Try a contested case.** [Near-isometries of the cube](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#p/mo-172723) has two different assessments of its formal statement. Move a diagonal through the matrix, check 65,536 inputs in your browser and [reproduce the result in Python](docs/CUBE.md). Both reviews stay visible.
 
+Open [Coverage](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/#coverage) to see which edition you are reading. Each refresh checks research, credit and review histories together at one FMR commit. Cite that commit alongside the upstream catalog revision. If GitHub is unavailable, the site keeps its bundled edition.
+
 See the [release checks](docs/PUBLIC-QA.md), [conflict queue format](docs/TRIAGE.md) and [reproducible research briefs](docs/BRIEFS.md).
 
 ## Follow public research

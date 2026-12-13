@@ -228,7 +228,7 @@ window.FmrCoverage = (() => {
     return `<p>Open the gzip archive as UTF-8 JSON. Match each array in <code>rows</code> to the names in <code>columns</code>. Join other files by the exact, case-sensitive problem ID.</p>
       <div class="flex">${links}<button type="button" class="btn" id="download-credits">${icon('download')}Credit register</button></div>
       <p class="small">The credit download contains the history checked for the displayed edition.</p>
-      ${state.base?'<p class="small">The catalog, manifest, change journal, review summary, formal paths, research briefs, conflicts and collaboration history come from the refreshed snapshot. The guides and direct references belong to the bundled edition.</p>':''}
+      ${state.base?'<p class="small">Downloads use '+href(project+'/tree/'+state.sha+'/dist','FMR commit '+state.sha.slice(0,12))+'. The guides and direct references belong to the bundled edition.</p>':''}
       <p>Compressed catalog SHA-256</p><code>${esc(m.sha256)}</code>
       <p>Use this digest to compare the downloaded bytes with the manifest. Check the source revision before citing a result.</p>
       <p>${docs('API','Use the snapshots or run the optional API')} · ${docs('SCHEMA','Schema reference')} · ${docs('AUDIT','Audit commands')} · ${href(doc('NOTICE.md'),'Attribution and reuse')}</p>
@@ -240,8 +240,8 @@ window.FmrCoverage = (() => {
 
   function render(manifest,formalIndex,collections,delta,activeBase='') {
     const m=manifest;
-    const base=typeof baseURL!=='undefined' && activeBase===baseURL ? activeBase : '';
-    state={...inventory(m),audit:formalIndex,base};
+    const sha=window.FmrContinuity.editionSha(activeBase);
+    state={...inventory(m),audit:formalIndex,base:sha ? activeBase : '',sha};
     const revision=validPin(m.revision)?href(upstream+'/tree/'+m.revision,'Left to Solve · '+pin(m.revision)):href(upstream,'Left to Solve');
     const freshness=typeof syncNote==='string'?syncNote:'';
     const timestamp=Number.isFinite(Date.parse(m.synced)) ?

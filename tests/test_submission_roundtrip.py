@@ -61,37 +61,42 @@ class LocalURL extends URL {
   static createObjectURL(blob) { const id = 'blob:' + blobs.size; blobs.set(id, blob); return id; }
   static revokeObjectURL(id) { blobs.delete(id); }
 }
-const revision = 'a'.repeat(40);
+const revision = 'a'.repeat(40), synced = '2020-01-01T00:00:00Z';
 const catalog = gzipSync(JSON.stringify({
-  meta:{schema:2,revision}, columns:['id','title','source'], rows:[[data.problem,'Fixture','Offline test']]
+  meta:{schema:2,revision,synced}, columns:['id','title','source'], rows:[[data.problem,'Fixture','Offline test']]
 }));
 const assets = new Map([
   ['catalog.json.gz', catalog],
-  ['manifest.json', JSON.stringify({revision,total:1,sha256:createHash('sha256').update(catalog).digest('hex')})],
+  ['manifest.json', JSON.stringify({schema:2,revision,synced,total:1,sha256:createHash('sha256').update(catalog).digest('hex')})],
   ['credit.json', JSON.stringify({schema:1,events:[],records:{},byProblem:{},byContributor:{}})],
+  ['research.json', JSON.stringify({schema:1,events:[]})],
   ['reviews.json', JSON.stringify(data.local || {claims:[],verified:[]})]
 ]);
 const requests = [];
-const remote = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
+const ref = 'https://api.github.com/repos/blakestone-x/Finish-Math-Responsibly/git/ref/heads/main';
+const sha = 'b'.repeat(40);
+const remote = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/' + sha + '/dist/';
 const context = {
   document, Option:class {}, location:{search:'?problem=' + encodeURIComponent(data.problem)}, crypto:webcrypto,
   Blob, Response, URL:LocalURL, URLSearchParams, TextEncoder, AbortSignal, DecompressionStream,
   matchMedia:()=>({matches:false}), setTimeout:fn=>fn(),
   fetch:async path=>{
     // Nothing is delegated to the host fetch.
-    if ([remote + 'manifest.json', remote + 'reviews.json', remote + 'credit.json'].includes(path)) {
-      if (data.remote) {
-        if (data.edit && path.endsWith('reviews.json')) {
-          enter({actor:'FixtureUser',notes:'Keep my text',rawReceipt:'Unsaved draft'});
-          field('fixed').checked = true;
-        }
-        return new Response(path.endsWith('reviews.json') ? JSON.stringify(data.remote) : assets.get(path.slice(remote.length)));
-      }
-      return new Response(null, {status:503});
-    }
     requests.push(path);
-    assert(assets.has(path));
-    return new Response(assets.get(path));
+    if (path === ref) {
+      if (!data.remote) return new Response(null, {status:503});
+      return new Response(JSON.stringify({ref:'refs/heads/main',object:{type:'commit',sha}}));
+    }
+    if (path === remote + 'reviews.json') {
+      if (data.edit) {
+        enter({actor:'FixtureUser',notes:'Keep my text',rawReceipt:'Unsaved draft'});
+        field('fixed').checked = true;
+      }
+      return new Response(JSON.stringify(data.remote));
+    }
+    const name = path.startsWith(remote) ? path.slice(remote.length) : path;
+    assert(assets.has(name));
+    return new Response(assets.get(name));
   }
 };
 async function waitFor(fn, errorID) {
@@ -169,7 +174,7 @@ async function exportReceipt() {
   assert.match(field('error').textContent, /mismatch/i);
   await selectFile('review-artifact', data.artifact);
   const proof = await exportReceipt();
-  assert.deepEqual(requests.sort(), [...assets.keys()].sort());
+  assert.deepEqual(requests.sort(), [...assets.keys(), ref].sort());
   process.stdout.write(JSON.stringify([first, statement, proof]));
 })().catch(err=>{ console.error(err); process.exitCode=1; });
 """

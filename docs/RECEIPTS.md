@@ -6,7 +6,7 @@
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-Visit [the local builder](http://127.0.0.1:8000/submit.html) in a current browser. It reads the catalog, its manifest and the review snapshot from the same host. It checks the compressed catalog against the manifest and matches exact problem IDs. Use HTTPS or localhost for Web Crypto. If the browser cannot check the data, retry with a consistent snapshot or use the [command-line procedure](REVIEWS.md).
+Visit [the local builder](http://127.0.0.1:8000/submit.html) in a current browser. It starts from the bundled catalog, manifest, research history, credit register and review summary. Before enabling claim selection it tries to refresh these from a single FMR commit. The editor keeps the bundled edition if a file is missing or an account binding or earlier event conflicts. The selected edition stays fixed while drafting. Check for later objections before posting. It checks the compressed catalog against the manifest and matches exact problem IDs. Use HTTPS or localhost for Web Crypto. If the browser cannot check the data, retry with a consistent snapshot or use the [command-line procedure](REVIEWS.md).
 
 The page keeps the draft in memory and reads selected files locally. It never fetches an artifact, submits a form, posts a comment or requests a token. Opening a GitHub form passes the public problem ID and, for follow-ups, the original issue URL when available. Closing or refreshing the tab can lose work. Download the files you need. A shared browser or public download directory may expose drafts.
 

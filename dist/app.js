@@ -1,7 +1,6 @@
 'use strict';
 const project = 'https://github.com/blakestone-x/Finish-Math-Responsibly';
 const upstream = 'https://github.com/lefttosolve2/open-math-agents';
-const baseURL = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const el = (tag, cls='', text='') => {
@@ -42,8 +41,8 @@ function catalogSearch() {
 }
 const search = catalogSearch();
 async function get(url, json=true) {
-  const response = await fetch(url, {credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
-  if (!response.ok) throw new Error('Unable to load '+url);
+  const response = await fetch(url, {redirect:'error',credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+  if (!response.ok || response.status!==200) throw new Error('Unable to load '+url);
   return json ? response.json() : response.arrayBuffer();
 }
 async function readCatalog(base, manifest) {
@@ -56,7 +55,8 @@ async function readCatalog(base, manifest) {
   if (manifest.sha256 !== await hash(buffer) || (manifest.changesHash && manifest.changesHash !== await hash(journal)) || manifest.revision !== delta.revision) throw new Error('Snapshot mismatch');
   const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
   const data = await new Response(stream).json();
-  if (![1,2].includes(data.meta.schema) || manifest.revision!==data.meta.revision || data.rows.length!==manifest.total) {
+  if (![1,2].includes(data.meta.schema) || manifest.revision!==data.meta.revision ||
+      manifest.synced!==data.meta.synced || data.rows.length!==manifest.total) {
     throw new Error('Catalog integrity check failed');
   }
   return {manifest, ledger, delta, data};
@@ -484,7 +484,7 @@ function demo(){
 
 
 let formalIndex;
-let syncNote='Using the bundled edition. Checking the latest public manifest…';
+let syncNote='Using the bundled edition. Checking the public edition…';
 function route(stay=false){
   clearTimeout(filterTimer);
   if(modal.open)modal.close();
@@ -576,12 +576,11 @@ async function start(){
   indexActivity();
   route(true);addEventListener('hashchange',()=>route());
   try{
+    const {sha,base:baseURL}=await window.FmrContinuity.resolveEdition();
     const [remote,activity,register]=await Promise.all([
       get(baseURL+'manifest.json'),get(baseURL+'research.json'),get(baseURL+'credit.json')
     ]);
-    if(remote.schema!==2 || remote.synced<local.synced)throw new Error('Older or incompatible edition');
-    const same=remote.sha256===local.sha256;
-    if(!same && remote.synced===local.synced)throw new Error('Conflicting editions');
+    const same=FmrContinuity.sameCatalog(local,remote);
     const fresh=same?null:await readCatalog(baseURL,remote);
     const reviews=fresh?fresh.ledger:await get(baseURL+'reviews.json');
     const ids=fresh?catalogIds(fresh.data):byId;
@@ -595,16 +594,21 @@ async function start(){
       formalIndex=inventory;
     }
     FmrCredit.install(register);
-    if(same && changed)activeBase=baseURL;
+    if(same && (changed || newCredits))activeBase=baseURL;
     ledger=reviews;events=activity.events;credit=register;
     if(fresh || changed)indexActivity();
     // Credit corrections can arrive without a new catalog or any research notes.
     if(same)for(const id of affected)indexRecord(byId.get(id),activityByProblem.get(id));
-    syncNote=fresh?'Using the catalog snapshot retrieved from GitHub.':'The catalog matches the copy retrieved from GitHub. Review, research and credit histories checked for consistency.';
+    syncNote=(activeBase?'Loaded records from FMR commit ':'Bundled catalog and activity match FMR commit ')+sha.slice(0,12)+'.';
     if(fresh || changed || newCredits){
       const editing=document.activeElement?.closest('input,textarea,select')||modal.open||location.hash.startsWith('#receipt/');
       if(!editing&&(!location.hash.startsWith('#demo')||changed))route(true);
-      else toast('New public evidence available. Reload after saving your draft.');
+      else {
+        const notice='This view still shows bundled records. Reload after saving your work to see the update.';
+        if($('#freshness'))$('#freshness').textContent=notice;
+        toast(notice);
+        return;
+      }
     }
   }catch{syncNote='Showing bundled records. Check the public ledger for later corrections.';}
   if($('#freshness'))$('#freshness').textContent=syncNote;

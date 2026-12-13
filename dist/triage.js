@@ -1,7 +1,6 @@
 'use strict';
 const project = 'https://github.com/blakestone-x/Finish-Math-Responsibly';
 const upstream = 'https://github.com/lefttosolve2/open-math-agents';
-const remote = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
 const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('en-US');
 const enc = encodeURIComponent;
@@ -48,11 +47,15 @@ const advice = new Map([
   ['Explicit open status conflicts with a result report','Check the dates and scope of both assessments. Verify the reported result against the exact open statement.']
 ]);
 async function get(url, raw = false) {
-  const response = await fetch(url, {credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
-  if (!response.ok) throw Error('Catalog request failed');
+  const response = await fetch(url, {credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',
+    redirect:'error',signal:AbortSignal.timeout(30000)});
+  if (!response.ok || response.status!==200) throw Error('Catalog request failed');
   return raw ? response.arrayBuffer() : response.json();
 }
 function enrich(r, revision) {
+  // Check the fields used by search and rendering before changing any controls.
+  if (typeof r.title!=='string' || ![r.fields,r.authors,r.references,r.conflicts].every(Array.isArray))
+    throw Error('Invalid conflict record');
   const rev = r.sourceRevision || revision;
   if (!/^[a-f0-9]{40}$/.test(rev)) throw Error('Invalid source revision');
   const blob = upstream+'/blob/'+rev+'/';
@@ -66,14 +69,16 @@ function enrich(r, revision) {
     recordUrl:'index.html#p/'+enc(r.id)};
 }
 async function read(base, manifest) {
-  if (manifest.schema!==2 || !Number.isFinite(Date.parse(manifest.synced))) throw Error('Unrecognized edition');
+  if (manifest.schema!==2 || typeof manifest.synced!=='string' || !Number.isFinite(Date.parse(manifest.synced)) ||
+      typeof manifest.revision!=='string' || !/^[a-f0-9]{40}$/.test(manifest.revision)) throw Error('Unrecognized edition');
   const bytes = await get(base+'catalog.json.gz',true);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   const fingerprint = [...digest].map(v => v.toString(16).padStart(2,'0')).join('');
   if (fingerprint !== manifest.sha256) throw Error('Fingerprint mismatch');
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const {meta,columns,rows} = await new Response(stream).json();
-  if (meta.schema !== manifest.schema || meta.revision !== manifest.revision || rows.length !== manifest.total ||
+  if (meta.schema !== manifest.schema || meta.revision !== manifest.revision || meta.synced !== manifest.synced ||
+      rows.length !== manifest.total ||
       !['id','evidence','archived','conflicts','source','sourceRevision'].every(key => columns.includes(key))) throw Error('Invalid catalog');
   const conflicts = columns.indexOf('conflicts'), archived = columns.indexOf('archived');
   const cases = rows.filter(row => !row[archived] && row[conflicts].length)
@@ -199,7 +204,7 @@ function install({manifest,cases}) {
     controls.forEach(key=>{$(key).value='';});
     change(); $('query').focus();
   };
-  $('snapshot').replaceChildren('Catalog synced '+manifest.synced.slice(0,16).replace('T',' ')+' UTC · ',
+  $('snapshot').replaceChildren('Catalog synced '+manifest.synced.slice(0,16).replace('T',' ')+' UTC · Upstream revision ',
     link(upstream+'/tree/'+manifest.revision,manifest.revision.slice(0,12)));
   $('work').hidden = false;
   render(exact ? requested : null);
@@ -212,21 +217,20 @@ async function start() {
   $('work').addEventListener('click',()=>{interacted=true;});
   $('fresh').textContent='Using the bundled catalog. Checking for a newer edition…';
   try {
-    const latest = await get(remote+'manifest.json');
-    if (latest.schema!==2 || !Number.isFinite(Date.parse(latest.synced)) || Date.parse(latest.synced)<Date.parse(bundled.synced)) throw Error('Stale manifest');
-    if (latest.sha256===bundled.sha256 && latest.revision===bundled.revision) {
-      $('fresh').textContent='The bundled catalog matches the public GitHub fingerprint.';
+    const {base,sha} = await window.FmrContinuity.resolveEdition();
+    const latest = await get(base+'manifest.json');
+    if (window.FmrContinuity.sameCatalog(bundled,latest)) {
+      $('fresh').textContent='The bundled catalog matches the fingerprint at FMR commit '+sha.slice(0,12)+'.';
       return;
     }
-    if (Date.parse(latest.synced)<=Date.parse(bundled.synced)) throw Error('Conflicting editions');
-    const fresh = await read(remote,latest);
+    const fresh = await read(base,latest);
     function update() {
       install(fresh);
-      $('fresh').textContent='Using the newer public GitHub catalog. Its fingerprint matches the published manifest.';
+      $('fresh').textContent='Using the newer GitHub catalog. Its fingerprint matches the manifest at FMR commit '+sha.slice(0,12)+'.';
       $('update').hidden=true;
     }
     if (interacted || $('work').contains(document.activeElement)) {
-      $('fresh').textContent='A newer catalog is available. Loading it closes expanded records.';
+      $('fresh').textContent='A newer catalog is available at FMR commit '+sha.slice(0,12)+'. Loading it closes expanded records.';
       $('update').hidden=false;
       $('update').onclick=()=>{update(); $('query').focus();};
     } else update();
