@@ -59,16 +59,43 @@ function pack(d){
   return {body,meta};
 }
 const fixture=ids=>pack(edition(ids));
-function runtime(local,incoming,requests=[],clock=Date){
-  const window={};
-  runInNewContext(readFileSync(require.resolve('../dist/math-data.js'),'utf8'),
-    {window,Response,AbortSignal,crypto:webcrypto,Blob,DecompressionStream,TextEncoder,Date:clock,
-      fetch:async url=>{
-        requests.push(url);
-        const v=url.startsWith('https://')?incoming:local;
-        return new Response(url.split('?')[0].endsWith('.gz')?v.body:JSON.stringify(v.meta));
-      }});
-  return window.FmrArchive;
+const refURL='https://api.github.com/repos/blakestone-x/Finish-Math-Responsibly/git/ref/heads/main';
+const ref=sha=>({ref:'refs/heads/main',object:{type:'commit',sha}});
+const dist=sha=>'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/'+sha+'/dist/';
+const first='1'.repeat(40),second='2'.repeat(40),third='3'.repeat(40);
+const bundled=['math-feed.json','math-feed.json.gz'];
+const downloads=sha=>[refURL,...bundled.map(file=>dist(sha)+file)];
+const scripts=['continuity','math-data'].map(name=>readFileSync(require.resolve('../dist/'+name+'.js'),'utf8'));
+function runtime(local,incoming,{calls=[],now=()=>0,readRef=()=>Response.json(ref(first)),statuses={}}={}){
+  const context={window:{},Response,AbortSignal,crypto:webcrypto,Blob,DecompressionStream,TextEncoder,Date:{now},
+    async fetch(url,options){
+      calls.push({url,options});
+      if(url===refURL)return readRef();
+      const file=url.split('/').pop();
+      if(!bundled.includes(file))throw Error('Unexpected download '+url);
+      const pair=url===file?local:typeof incoming==='function'?await incoming(url):incoming;
+      const status=statuses[url]??200;
+      return file.endsWith('.gz')?new Response(pair.body,{status}):Response.json(pair.meta,{status});
+    }};
+  for(const script of scripts){
+    runInNewContext(script,context);
+    Object.assign(context,context.window);
+  }
+  return context.window.FmrArchive;
+}
+function checkDownloads(calls,urls){
+  assert.deepEqual(calls.map(call=>call.url),urls);
+  for(const {options} of calls){
+    assert.equal(options.method??'GET','GET');
+    assert.equal(options.redirect,'error');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.ok(options.signal instanceof AbortSignal);
+  }
+}
+function checkPublisher(snapshot,sha){
+  assert.equal(snapshot.publisher,sha);
+  assert.equal(snapshot.base,sha?dist(sha):'');
 }
 test('versions align with edits through deletion, restoration and unknown legacy bytes',()=>{
   const version=s=>({sha256:sha(s),size:Buffer.byteLength(s)});
@@ -155,7 +182,7 @@ test('an unchanged compressed digest cannot conceal a missing or changed catalog
 test('a catalog can be pinned and relinked at the same math revision but cannot lose its pin',async()=>{
   const incoming=pack({...edition('ba'),catalogIdsSha256:sha('["id"]\n')});
   let time=0;
-  const browser=runtime(fixture('ba'),incoming,[],{now:()=>time});
+  const browser=runtime(fixture('ba'),incoming,{now:()=>time});
   const pinned=await browser.latest();
   assert.equal(pinned.meta.catalogIdsSha256,incoming.meta.catalogIdsSha256);
   const relinked=edition('ba');
@@ -180,25 +207,177 @@ test('a new source commit updates the site without redeployment even with the sa
   assert.equal((await browser.load()).meta.revision,old.meta.revision);
   assert.equal((await browser.latest()).cards[0].title,'Edition b');
 });
-test('refresh bypasses stale pairs, shares checks and rejects rollback after adopting a newer edition',async()=>{
-  const old=fixture(),incoming=fixture('ba'),log=[];
-  let time=60000;
-  const browser=runtime(old,incoming,log,{now:()=>time});
-  await Promise.all([browser.latest(),browser.latest()]);
-  assert.deepEqual(log.slice(0,2),['math-feed.json','math-feed.json.gz']);
-  assert.equal(log.length,4);
-  assert.ok(log[2].endsWith('math-feed.json?minute=1'));
-  assert.ok(log[3].endsWith('math-feed.json.gz?sha256='+incoming.meta.sha256));
-  const next=fixture('cba');
+test('refresh shares one pinned pair even as main moves and rejects rollback after adoption',async()=>{
+  const old=fixture(),incoming=fixture('ba'),next=fixture('cba'),calls=[];
+  let time=0,head=first;
+  function remote(url){
+    // Main advances between the manifest and body. A mutable URL would mix them.
+    if(url.endsWith('math-feed.json') && head===first)head=second;
+    if(url.startsWith(dist(first)))return incoming;
+    if(url.startsWith(dist(second)))return old;
+    return next;
+  }
+  const browser=runtime(old,remote,{calls,now:()=>time,readRef:()=>Response.json(ref(head))});
+  const [updated,other]=await Promise.all([browser.latest(),browser.latest()]);
+  assert.equal(other,updated);
+  assert.equal(await browser.latest(),updated);
+  assert.equal(updated.meta.revision,incoming.meta.revision);
+  checkPublisher(updated,first);
+  checkDownloads(calls,[...bundled,...downloads(first)]);
   time+=60000;
-  Object.assign(incoming,old);
   await assert.rejects(browser.latest());
-  assert.equal((await browser.load()).meta.revision,"b".repeat(40));
+  assert.equal(await browser.load(),updated);
+  checkPublisher(updated,first);
   time+=60000;
-  Object.assign(incoming,next);
-  assert.equal((await browser.latest()).meta.revision,next.meta.revision);
-  assert.ok(log.at(-2).endsWith('?minute=3'));
-  assert.ok(log.at(-1).endsWith('?sha256='+next.meta.sha256));
+  head=third;
+  const recovered=await browser.latest();
+  assert.equal(recovered.meta.revision,next.meta.revision);
+  checkPublisher(recovered,third);
+  checkDownloads(calls,[...bundled,...downloads(first),...downloads(second),...downloads(third)]);
+});
+test('a refresh or fallback still downloading gzip at the minute boundary is shared',async()=>{
+  for(const statuses of [{},{[bundled[1]]:503}]){
+    const calls=[],incoming=fixture('ba');
+    let time=59999,started,release;
+    const pending=new Promise(resolve=>{started=resolve;});
+    const pause=new Promise(resolve=>{release=resolve;});
+    const browser=runtime(fixture(),async url=>{
+      if(url.endsWith('.gz')){
+        started();
+        await pause;
+      }
+      return incoming;
+    },{calls,now:()=>time,statuses});
+    const before=browser.latest();
+    await pending;
+    time++;
+    const after=browser.latest();
+    release();
+    const [a,b]=await Promise.all([before,after]);
+    assert.equal(a,b);
+    checkPublisher(a,first);
+    checkDownloads(calls,[...bundled,...downloads(first)]);
+  }
+});
+test('identical bytes gain the current publisher without refetching gzip or changing earlier results',async()=>{
+  const local=fixture('ba'),calls=[];
+  let time=0,head=first;
+  const remote={...local,meta:{...local.meta,counts:{folders:0,archived:0,active:2,commits:2}}};
+  const browser=runtime(local,remote,{calls,now:()=>time,readRef:()=>Response.json(ref(head))});
+  const original=await browser.load();
+  checkPublisher(original,null);
+  const pinned=await browser.latest();
+  assert.notEqual(pinned,original);
+  assert.equal(pinned.paths,original.paths);
+  checkPublisher(pinned,first);
+  assert.equal(await browser.load(),pinned);
+  time+=60000;
+  head=second;
+  const republished=await browser.latest();
+  assert.notEqual(republished,pinned);
+  assert.equal(republished.paths,original.paths);
+  assert.equal(await browser.load(),republished);
+  checkPublisher(republished,second);
+  checkPublisher(pinned,first);
+  checkPublisher(original,null);
+  checkDownloads(calls,[...bundled,refURL,dist(first)+bundled[0],refURL,dist(second)+bundled[0]]);
+});
+test('an unchanged digest cannot conceal inconsistent source metadata or counts',async()=>{
+  const local=fixture('ba'),{meta}=local;
+  Object.assign(meta.counts,{pdf:0,lean:0,linkedFolders:0});
+  const changes=[{schema:2},{source:'other/math'},{revision:'d'.repeat(40)},
+    {committed:meta.committed+1},{size:meta.size+1},{counts:null}];
+  for(const key of Object.keys(meta.counts)){
+    changes.push({counts:{...meta.counts,[key]:meta.counts[key]+1}});
+    changes.push({counts:{...meta.counts,[key]:undefined}});
+  }
+  for(const change of changes){
+    const browser=runtime(local,{...local,meta:{...meta,...change}});
+    const original=await browser.load();
+    await assert.rejects(browser.latest(),JSON.stringify(change));
+    assert.equal(await browser.load(),original);
+    checkPublisher(original,null);
+  }
+});
+test('first load rejects coerced zero counts and inaccurate file and folder summaries',async()=>{
+  const incoming=fixture('ba');
+  for(const [field,values] of [
+    ['folders',[null,false]],['archived',[null,false]],['pdf',[1]],['lean',[1]],['linkedFolders',[1]]
+  ]){
+    for(const value of values){
+      const local=fixture();
+      local.meta.counts[field]=value;
+      assert.throws(()=>data.unpack(local.meta,edition()),/Incomplete research archive/);
+      const fallback=await runtime(local,incoming).load();
+      checkPublisher(fallback,first);
+      assert.equal(fallback.meta.revision,incoming.meta.revision);
+    }
+  }
+});
+test('partial responses for either bundled file trigger one shared pinned fallback',async()=>{
+  for(const [i,file] of bundled.entries()){
+    const calls=[],incoming=fixture('ba');
+    const browser=runtime(fixture(),incoming,{calls,statuses:{[file]:206}});
+    const [fallback,other,latest]=await Promise.all([browser.load(),browser.load(),browser.latest()]);
+    assert.equal(fallback,other);
+    assert.equal(fallback,latest);
+    assert.equal(await browser.latest(),fallback);
+    assert.equal(fallback.meta.revision,incoming.meta.revision);
+    checkPublisher(fallback,first);
+    checkDownloads(calls,[...bundled.slice(0,i+1),...downloads(first)]);
+  }
+});
+test('partial remote responses and a stale manifest paired with newer bytes leave the bundle intact',async()=>{
+  const old=fixture(),incoming=fixture('ba'),newer=fixture('cba');
+  const [,manifestURL,bodyURL]=downloads(first);
+  for(const [pair,statuses] of [
+    [incoming,{[manifestURL]:206}],[incoming,{[bodyURL]:206}],[{meta:incoming.meta,body:newer.body},{}]
+  ]){
+    const calls=[],browser=runtime(old,pair,{calls,statuses});
+    const original=await browser.load();
+    await assert.rejects(browser.latest());
+    assert.equal(await browser.load(),original);
+    checkPublisher(original,null);
+    checkDownloads(calls,[...bundled,refURL,manifestURL,...(statuses[manifestURL]?[]:[bodyURL])]);
+  }
+});
+test('failed or invalid main resolution never tries a mutable URL and can recover next minute',async()=>{
+  for(const failure of [
+    ()=>{throw Error('offline');},
+    ()=>new Response('',{status:403}),
+    ()=>Response.json(ref(first),{status:206}),
+    ()=>Response.json({...ref(first),ref:'refs/heads/other'}),
+    ()=>Response.json({...ref(first),object:{type:'tree',sha:first}}),
+    ()=>Response.json(ref('main')),
+    ()=>Response.json(ref('0'.repeat(40)))
+  ]){
+    const calls=[];
+    let time=0;
+    const browser=runtime(fixture(),fixture('ba'),{calls,now:()=>time,
+      readRef:()=>time?Response.json(ref(second)):failure()});
+    const original=await browser.load();
+    await assert.rejects(browser.latest());
+    await assert.rejects(browser.latest());
+    assert.equal(await browser.load(),original);
+    checkPublisher(original,null);
+    checkDownloads(calls,[...bundled,refURL]);
+    time+=60000;
+    checkPublisher(await browser.latest(),second);
+    checkDownloads(calls,[...bundled,refURL,...downloads(second)]);
+  }
+});
+test('an unavailable bundle and failed resolver can recover on a later check',async()=>{
+  const calls=[];
+  let time=0;
+  const browser=runtime(fixture(),fixture('ba'),{calls,now:()=>time,statuses:{[bundled[0]]:503},
+    readRef:()=>time?Response.json(ref(second)):new Response('',{status:503})});
+  await Promise.all([assert.rejects(browser.load()),assert.rejects(browser.latest())]);
+  checkDownloads(calls,[bundled[0],refURL]);
+  time+=60000;
+  const recovered=await browser.latest();
+  checkPublisher(recovered,second);
+  assert.equal(await browser.load(),recovered);
+  checkDownloads(calls.filter(call=>call.url.startsWith('https:')),[refURL,...downloads(second)]);
 });
 test('a stale, diverging or corrupted remote cannot replace an intact bundled snapshot',async()=>{
   const old=fixture(),current=fixture('ba'),broken=fixture('cba');
@@ -213,7 +392,7 @@ test('legacy archives can gain a pinned history at the same revision and cannot 
   const old=edition('cba',[-1,1,2]),incoming=pack(old);
   delete old.priorVersions;
   let time=0;
-  const browser=runtime(pack(old),incoming,[],{now:()=>time});
+  const browser=runtime(pack(old),incoming,{now:()=>time});
   assert.equal((await browser.load()).paths.get('proof.md').versions[2],null);
   const upgraded=await browser.latest();
   assert.equal(upgraded.paths.get('proof.md').versions[2].sha256,sha('a'));

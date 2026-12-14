@@ -2,7 +2,6 @@
 // The imported collection is independent of catalog status and review evidence.
 (() => {
   const source = 'blakestone-x/math';
-  const remote = 'https://raw.githubusercontent.com/blakestone-x/Finish-Math-Responsibly/main/dist/';
   const pathURL = path => path.split('/').map(encodeURIComponent).join('/');
   const validPath = p => typeof p==='string' && !/[\x00-\x1f\x7f\\]/.test(p) &&
     p.split('/').every(v => v && v!=='.' && v!=='..');
@@ -19,7 +18,8 @@
       && (!Object.hasOwn(m,'catalogIdsSha256') || hash(m.catalogIdsSha256))
       && (!Object.hasOwn(m,'priorVersionsSha256') || hash(m.priorVersionsSha256))
       && Number.isSafeInteger(m.size) && m.size>0 && m.size<=24*1024*1024
-      && Number.isSafeInteger(m.counts.commits) && m.counts.commits>0);
+      && ['commits','folders','active','archived'].every(key=>
+        Number.isSafeInteger(m.counts[key]) && m.counts[key]>=0) && m.counts.commits>0);
     return m;
   }
   // Align with edits. Deletions have no bytes. Legacy editions only identify
@@ -101,21 +101,26 @@
       return item;
     });
     assert(active===m.counts.active && (!prior || prior.size===0));
+    // Older manifests may omit the summary counts.
+    for(const ext of ['pdf','lean']){
+      if(Object.hasOwn(m.counts,ext))
+        assert(m.counts[ext]===files.filter(f=>!f.removed && f.path.toLowerCase().endsWith('.'+ext)).length);
+    }
+    if(Object.hasOwn(m.counts,'linkedFolders'))
+      assert(m.counts.linkedFolders===cards.filter(c=>c.related.length).length);
     for(const c of cards)assert(c.files.length && (!c.entry||paths.get(c.entry)?.folder===c.folder));
     cards.sort((a,b)=>a.latest-b.latest||a.title.localeCompare(b.title));
     files.sort((a,b)=>a.latest-b.latest||a.path.localeCompare(b.path));
     return {meta:m,commits,changes,cards,groups,paths,files,related};
   }
-  // Share one manifest cache entry per minute. Each compressed payload gets its
-  // own cache key so the previous edition cannot shadow a new digest.
-  function partURL(base,suffix,digest) {
-    const key=!base?'':suffix?'?sha256='+digest:'?minute='+Math.floor(Date.now()/60000);
-    return base+'math-feed.json'+suffix+key;
+  // A remote base always names one immutable FMR commit, including for downloads.
+  function partURL(base,suffix) {
+    return base+'math-feed.json'+suffix;
   }
-  async function fetchPart(base,suffix,digest){
-    const r=await fetch(partURL(base,suffix,digest),{credentials:'omit',cache:'no-cache',
+  async function fetchPart(base,suffix){
+    const r=await fetch(partURL(base,suffix),{credentials:'omit',cache:'no-cache',redirect:'error',
       signal:AbortSignal.timeout(base?13000:28000),referrerPolicy:'no-referrer'});
-    if(!r.ok)throw Error('Archive unavailable');
+    if(!r.ok || r.status!==200)throw Error('Archive unavailable');
     return suffix? r.arrayBuffer():metadata(await r.json());
   }
   async function digest(bytes){
@@ -183,14 +188,14 @@
       return {state:'invalid',ids:[],missing};
     return {state,ids,missing};
   }
-  async function open(base,m){
-    const bytes=await fetchPart(base,'.gz',m.sha256);
+  async function open(base,m,publisher=null){
+    const bytes=await fetchPart(base,'.gz');
     assert(bytes.byteLength===m.size && await digest(bytes)===m.sha256);
     const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
     const body=await new Response(stream).json();
     const data=unpack(m,body);
     if(m.priorVersionsSha256)assert(await digest(priorBytes(body.priorVersions))===m.priorVersionsSha256);
-    return Object.assign(data,{base});
+    return Object.assign(data,{base,publisher});
   }
   function checkHistory(baseline,incoming){
     const delta=incoming.commits.length-baseline.commits.length;
@@ -221,33 +226,48 @@
     }
     assert(retained===baseline.files.length);
   }
-  let initial, newer, checkedMinute, adopted;
-  function load() {
-    if(adopted)return Promise.resolve(adopted);
-    if(!initial)initial=fetchPart('','').then(m=>open('',m)).catch(async()=>open(remote,await fetchPart(remote,'')));
-    return initial;
+  function sameManifest(a,b){
+    const fields=['schema','source','revision','committed','sha256','size','catalogIdsSha256','priorVersionsSha256'];
+    return fields.every(key=>a[key]===b[key]) &&
+      Object.keys(a.counts).length===Object.keys(b.counts).length &&
+      Object.keys(a.counts).every(key=>Object.hasOwn(b.counts,key) && a.counts[key]===b.counts[key]);
   }
-  // Never replace a snapshot with an older branch, even if a commit date is skewed.
-  async function latest() {
-    const current=await load();
+  let initial, newer, checkedMinute, adopted, pending=false;
+  async function update(previous){
+    const {sha,base}=await window.FmrContinuity.resolveEdition();
+    const meta=await fetchPart(base,'');
+    if(previous && previous.meta.sha256===meta.sha256){
+      assert(sameManifest(previous.meta,meta));
+      // Reuse the checked bytes without changing the provenance of a view
+      // still on screen or making the reader lose their place.
+      return previous.base===base ? previous : {...previous,base,publisher:sha};
+    }
+    const incoming=await open(base,meta,sha);
+    if(previous)checkHistory(previous,incoming);
+    return incoming;
+  }
+  // Share the entire check, including recovery from a damaged local pair.
+  // A slow request crossing a minute boundary must never race a newer check.
+  function refresh(previous){
     const minute=Math.floor(Date.now()/60000);
-    if(!newer||checkedMinute!==minute){
+    if(!pending && (!newer || checkedMinute!==minute)){
+      pending=true;
       checkedMinute=minute;
-      newer=(async()=>{
-        const previous=adopted||current;
-        const meta=await fetchPart(remote,'');
-        if(meta.sha256===previous.meta.sha256){
-          assert(meta.catalogIdsSha256===previous.meta.catalogIdsSha256);
-          assert(meta.priorVersionsSha256===previous.meta.priorVersionsSha256);
-          return adopted||previous;
-        }
-        const incoming=await open(remote,meta);
-        checkHistory(adopted||current,incoming);
-        adopted=incoming;
-        return adopted;
-      })();
+      newer=update(previous).then(data=>adopted=data).finally(()=>{pending=false;});
     }
     return newer;
+  }
+  function load() {
+    if(adopted)return Promise.resolve(adopted);
+    if(!initial)initial=fetchPart('','').then(m=>open('',m)).catch(()=>refresh(null))
+      .catch(error=>{initial=null;throw error;});
+    return initial;
+  }
+  async function latest() {
+    // If load itself had to recover from GitHub, it already did this check.
+    const previous=adopted;
+    const current=await load();
+    return !previous && current.publisher ? current : refresh(adopted||current);
   }
   const api={load,latest,unpack,localCatalog,catalogLinks,fingerprint,norm,count,pathURL,validPath,partURL};
   if(typeof module!=='undefined')module.exports=api;

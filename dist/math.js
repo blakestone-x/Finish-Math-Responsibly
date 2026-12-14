@@ -47,9 +47,9 @@
     $('subtitle').textContent=subtitle;
     document.title=title+' · Finish Math Responsibly';
   }
-  function revision(index){
+  function revision(index,label=''){
     const [oid,t]=data.commits[index];
-    return a(root+'/commit/'+oid,oid.slice(0,9),'ar-code')+' · '+date(t,true);
+    return a(root+'/commit/'+oid,label+oid.slice(0,9),'ar-code')+' · '+date(t,true);
   }
   function labels(group){
     return group.signals.length?'<p class="ar-signals"><span>In the source</span> '+group.signals.map(esc).join(' · ')+'</p>':'';
@@ -129,6 +129,10 @@
   }
 
 
+  function unavailable(message){
+    $('work').innerHTML='<p class="ar-no" role="status">'+(ready?message:
+      '<span id="waitingForEdition">Checking the latest edition for this item…</span>')+'</p>';
+  }
   function viewFile(file, requested){
     const pinned=requested!==undefined;
     let f=file;
@@ -137,9 +141,7 @@
       const pin=file.versions[pos];
       if(!pin){
         header('Revision unavailable',file.path);
-        $('work').innerHTML='<p class="ar-no" role="status">'+(ready?
-          'This edition has no file digest for that edit. '+a(fileUrl(file.path),'Check the file history'):
-          'Checking the latest edition for this revision…')+'</p>';
+        unavailable('This edition has no file digest for that edit. '+a(fileUrl(file.path),'Check the file history'));
         return;
       }
       f={...file,...pin,rev:requested};
@@ -271,15 +273,31 @@
     showRelated(c);
   }
 
+  function showEdition(next){
+    // A different publishing commit can point to the same index. Preserve the
+    // reader, search controls and any pending catalog check in that case.
+    const changed=next.meta.sha256!==data?.meta.sha256;
+    const republished=next.publisher!==data?.publisher;
+    data=next;
+    if(changed)$('version').innerHTML=revision(0,'Math source ');
+    if(changed||republished){
+      $('manifest').href=partURL(data.base,'');
+      $('compressed').href=partURL(data.base,'.gz');
+      if(data.publisher){
+        $('publicationCommit').href=home+'/commit/'+data.publisher;
+        $('publicationCommit').textContent='Finish Math Responsibly commit '+data.publisher;
+      }
+      $('bundled').hidden=!!data.publisher;
+      $('pinned').hidden=!data.publisher;
+    }
+    if(changed||$('waitingForEdition'))render();
+  }
   function render(){
     const p=query();
     paused=false;
-    $('version').innerHTML=revision(0);
-    $('manifest').href=partURL(data.base,'');
-    $('compressed').href=partURL(data.base,'.gz',data.meta.sha256);
     if(p.file&&data.paths.has(p.file))viewFile(data.paths.get(p.file),p.rev);
     else if(p.file || (p.folder!==undefined&&!data.groups.has(p.folder))){
-      $('work').innerHTML='<p class="ar-no">'+(ready?'No matching item in this edition. '+a('math.html','Browse the archive'):'Checking the latest edition for this item…')+'</p>';
+      unavailable('No matching item in this edition. '+a('math.html','Browse the archive'));
     }else listing(p,data.groups.get(p.folder));
   }
   addEventListener('popstate',()=>{if(data)render();});
@@ -291,31 +309,32 @@
     history.pushState(null,'',link.href);
     render();scrollTo(0,0);$('content').focus({preventScroll:true});
   });
+  function deferUpdate(next,background){
+    if(next.meta.sha256===data.meta.sha256||$('waitingForEdition'))return false;
+    const {file,rev}=query();
+    return paused||document.activeElement?.matches('input,select,button')||
+      (background&&(file||scrollY>0||document.activeElement?.matches('a,summary')))||
+      (rev===undefined && file && data.paths.has(file) && data.paths.get(file).sha256!==next.paths.get(file)?.sha256);
+  }
   async function checkUpdate(background=false){
     try{
       const next=await latest();
       ready=true;
-      if(next!==data){
-        if(paused||document.activeElement?.matches('input,select,button')||
-           (background&&(query().file||scrollY>0||document.activeElement?.matches('a,summary')))||
-           (query().rev===undefined && query().file && data.paths.has(query().file) && data.paths.get(query().file)?.sha256!==next.paths.get(query().file)?.sha256)){
-          $('sync').innerHTML='A newer edition is available. <button id="refresh">Load updated archive</button>';
-          $('refresh').onclick=()=>{data=next;render();$('sync').textContent='Showing the newer GitHub edition.';};
-          return;
-        }
-        data=next;
-        render();
-      }else if(query().rev!==undefined && !$('copy'))render();
+      if(deferUpdate(next,background)){
+        if(!$('refresh'))$('sync').innerHTML='A newer edition is available. <button id="refresh">Load updated archive</button>';
+        $('refresh').onclick=()=>{showEdition(next);$('sync').textContent='Showing the newer GitHub edition.';};
+        return;
+      }
+      showEdition(next);
       $('sync').textContent='Checked against the public GitHub index. The scheduled import checks main every 15 minutes. GitHub may delay runs.';
     }catch{
       ready=true;
       if(!$('refresh'))$('sync').textContent='Showing the last checked edition. A newer GitHub snapshot could not be confirmed.';
-      if(query().rev!==undefined&&!$('copy')||query().file&&!data.paths.has(query().file)||query().folder!==undefined&&!data.groups.has(query().folder))render();
+      if($('waitingForEdition'))render();
     }
   }
   async function run(){
-    data=await load();
-    render();
+    showEdition(await load());
     await checkUpdate();
     // Keep an open archive current without moving someone who is reading.
     const updateIfVisible=()=>{if(!document.hidden)checkUpdate(true);};

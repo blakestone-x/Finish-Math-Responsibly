@@ -10,7 +10,7 @@ const sha256='a'.repeat(64), other='b'.repeat(64);
 const id='mo-123', byId=new Map([[id,{id}]]);
 const card={title:'Notes <1>',folder:'A & B',entry:'A & B/paper.md',index:'notes',files:[]};
 function edition(meta={catalogIdsSha256:sha256},targets=[id]){
-  return {meta,cards:[card],related:new Map(targets.map(key=>[key,[card]]))};
+  return {meta,cards:[card],files:[],related:new Map(targets.map(key=>[key,[card]]))};
 }
 function element(tag='div'){
   return {tag,children:[],isConnected:true,
@@ -18,7 +18,8 @@ function element(tag='div'){
     replaceChildren(...nodes){this.children=nodes;},
     setAttribute(key,value){this[key]=value;}};
 }
-const links=node=>node.tag==='a'?[node.href]:node.children.flatMap(links);
+const anchors=node=>node.tag==='a'?[node]:node.children.flatMap(anchors);
+const links=node=>anchors(node).map(link=>link.href);
 function status(node){
   const p=node.children[0].children.find(child=>child.role==='status');
   assert.ok(p);
@@ -88,6 +89,40 @@ test('fingerprints are lazy, shared in flight, and scoped to the displayed map',
   assert.equal(calls.length,2);
   assert.equal(calls[1],refreshed);
   assert.match(status(node),/different set/);
+});
+
+test('republishing the same archive preserves individual related and search links',async()=>{
+  let publish;
+  const newer=new Promise(resolve=>{publish=resolve;});
+  const data=edition(), node=element(), results=element();
+  const ui=reader(data,{latest:()=>newer});
+  ui.problem(node,id,byId);
+  ui.search(results,'Notes');
+  await settle();
+  const [related]=anchors(node), [result]=anchors(results);
+  assert.ok(related && result);
+  publish({...data,base:'new-publication/'});
+  await settle();
+  assert.equal(anchors(node)[0],related);
+  assert.equal(anchors(results)[0],result);
+});
+
+test('republishing the same archive keeps a pending catalog check active',async()=>{
+  let publish,finish;
+  const newer=new Promise(resolve=>{publish=resolve;});
+  const catalog=new Promise(resolve=>{finish=resolve;});
+  const data=edition(), node=element();
+  reader(data,{latest:()=>newer,fingerprint:()=>catalog}).problem(node,id,byId);
+  await settle();
+  const block=node.children[0];
+  assert.match(status(node),/Checking/);
+  publish({...data,base:'new-publication/'});
+  await settle();
+  assert.equal(node.children[0],block);
+  finish({ids:byId,sha256});
+  await settle();
+  assert.match(status(node),/reference the problem ID/);
+  assert.equal(links(node).length,2);
 });
 
 test('a newer archive can remove a suggestion during a pending check',async()=>{

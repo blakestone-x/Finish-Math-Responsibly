@@ -22,7 +22,7 @@ function edition(legacy, related = ['some-id'], fingerprint) {
   const commits = [tip, unrelated, removed, prior, first].map((oid, i) => [oid, 100 - i, 'Edit ' + i]);
   const header = {schema:1, source:'blakestone-x/math', revision:tip};
   if (fingerprint) header.catalogIdsSha256 = fingerprint;
-  const meta = {...header, committed:100, sha256:'f'.repeat(64), size:1,
+  const meta = {...header, committed:100,
     counts:{commits:commits.length, active:2, archived:1, folders:1}};
   // Commit 1 did not touch this file. The deletion occupies a slot but has no bytes.
   const body = {...header, commits,
@@ -35,7 +35,8 @@ function edition(legacy, related = ['some-id'], fingerprint) {
     meta.priorVersionsSha256 = 'e'.repeat(64);
     body.priorVersions = {[path]:[earlier, empty].map(pin => [pin.sha256, pin.size])};
   }
-  return {base:'', ...archive.unpack(meta, body)};
+  Object.assign(meta, pinFor(JSON.stringify(body)));
+  return {base:'', publisher:null, ...archive.unpack(meta, body)};
 }
 
 function visit(rev, legacy, latest) {
@@ -48,6 +49,10 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
   const children = new Map();
   const nodes = new Map([
     ['find', {value:params.q || ''}], ['sort', {value:'new'}], ['views', {querySelector:() => null}],
+    ['sync', {
+      set textContent(text) { this.text = text; this.innerHTML = ''; this.button = null; },
+      get textContent() { return this.text; }
+    }],
     ['work', {
       get innerHTML() { return this.html; },
       set innerHTML(html) { this.html = html; children.clear(); }
@@ -57,6 +62,8 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
   const opened = [], copied = [], listeners = {};
   function getElementById(id) {
     const marker = 'id="' + id + '"';
+    const sync = nodes.get('sync');
+    if (id === 'refresh' && sync.innerHTML?.includes(marker)) return sync.button ??= {};
     if (!shell.includes(marker) && !nodes.get('work')?.innerHTML?.includes(marker)) return null;
     if (nodes.has(id)) return nodes.get(id);
     const cache = shell.includes(marker) ? nodes : children;
@@ -69,7 +76,8 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
   const document = {documentElement:{dataset:{}}, getElementById, querySelectorAll:() => [],
     addEventListener(type, handler) { listeners[type] = handler; }};
   const location = new URL('https://example.org/math.html?' + new URLSearchParams(params));
-  const history = {pushState(state, title, href) { location.href = href; }};
+  const navigate = (state, title, href) => { location.href = new URL(href, location).href; };
+  const history = {pushState:navigate, replaceState:navigate};
   function click(href) {
     const link = new URL(href, location);
     let handled = false;
@@ -80,7 +88,7 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
     FmrArchive:{...archive, load:async () => data, latest:latest ?? (async () => data), localCatalog},
     FmrPaper:{open(container, options) { opened.push({container, ...options}); }}
   };
-  runInNewContext(script, {window, document, location, history, scrollTo() {}, URL, URLSearchParams,
+  runInNewContext(script, {window, document, location, history, scrollY:0, scrollTo() {}, URL, URLSearchParams,
     navigator:{clipboard:{writeText:async text => copied.push(text)}},
     addEventListener() {}, setInterval() {}, matchMedia:() => ({matches:false})},
     {filename:'math.js'});
@@ -89,8 +97,102 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
   // A renderer crash must not count as a successful refusal of an invalid pin.
   assert.ok(html);
   assert.doesNotMatch(html, /did not load or pass its integrity checks/);
-  return {html, opened, copied, getElementById, file:data.paths.get(path), click, document, location};
+  const checkAgain = async () => { listeners.visibilitychange(); await settle(); };
+  return {html, opened, copied, getElementById, file:data.paths.get(path), click, document, location, checkAgain};
 }
+
+const repository = 'blakestone-x/Finish-Math-Responsibly';
+const baseFor = sha => 'https://raw.githubusercontent.com/' + repository + '/' + sha + '/dist/';
+const published = (sha, legacy = false) => ({...edition(legacy), publisher:sha, base:baseFor(sha)});
+const publisher = '1'.repeat(40), replacement = '2'.repeat(40);
+
+function assertDownloads(get, sha) {
+  const base = sha ? baseFor(sha) : '';
+  assert.equal(get('manifest').href, base + 'math-feed.json');
+  assert.equal(get('compressed').href, base + 'math-feed.json.gz');
+  assert.equal(get('bundled').hidden, !!sha);
+  assert.equal(get('pinned').hidden, !sha);
+  if (sha) {
+    assert.equal(get('publicationCommit').href, 'https://github.com/' + repository + '/commit/' + sha);
+    assert.equal(get('publicationCommit').textContent, 'Finish Math Responsibly commit ' + sha);
+  }
+  assert.ok(get('version').innerHTML.includes('href="https://github.com/blakestone-x/math/commit/' + tip + '"'));
+  assert.match(get('version').innerHTML, /Math source/);
+}
+
+test('the archive loads the publisher resolver and announces the publication separately from the source', () => {
+  assert.match(shell, /connect-src 'self' https:\/\/raw\.githubusercontent\.com https:\/\/api\.github\.com"/);
+  assert.match(shell, /defer src="continuity\.js"[\s\S]*defer src="math-data\.js"[\s\S]*defer src="math\.js"/);
+  assert.match(shell, /id="publisher" role="status" aria-atomic="true"/);
+});
+
+test('a matching publication pins both downloads and preserves the reader and source citation', async () => {
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const {getElementById:get, opened, copied} = await visit(prior, false, () => pending);
+  const reader = get('reader');
+  assertDownloads(get, null);
+  finish(published(publisher));
+  await settle();
+  assertDownloads(get, publisher);
+  assert.equal(get('reader'), reader);
+  assert.equal(opened.length, 1);
+  assert.equal(get('refresh'), null);
+  await get('copy').onclick();
+  assert.ok(copied[0].includes(github(prior)));
+  assert.ok(!copied[0].includes(publisher));
+});
+
+test('an unchanged index can move to a new publishing commit while a search remains active', async () => {
+  let next = published(publisher);
+  const {getElementById:get, checkAgain, location} = await render({}, {latest:async () => next});
+  const find = get('find'), search = find.oninput;
+  find.value = 'latest';
+  search();
+  assertDownloads(get, publisher);
+  next = published(replacement);
+  await checkAgain();
+  assertDownloads(get, replacement);
+  assert.equal(get('refresh'), null);
+  assert.equal(get('find').oninput, search);
+  assert.equal(location.searchParams.get('q'), 'latest');
+  assert.match(get('result').textContent, /matching “latest”/);
+});
+
+test('a deferred archive update keeps the displayed publication and downloads together until accepted', async () => {
+  let next = published(publisher, true);
+  const {getElementById:get, checkAgain, opened} = await visit(undefined, true, async () => {
+    if (!next) throw Error('Offline');
+    return next;
+  });
+  next = published(replacement);
+  await checkAgain();
+  assertDownloads(get, publisher);
+  assert.equal(opened.length, 1);
+  const button = get('refresh');
+  assert.ok(button);
+  next = null;
+  await checkAgain();
+  assert.equal(get('refresh'), button);
+  assertDownloads(get, publisher);
+  button.onclick();
+  assertDownloads(get, replacement);
+  assert.equal(get('refresh'), null);
+  assert.equal(opened.length, 2);
+  await checkAgain();
+  assertDownloads(get, replacement);
+  assert.match(get('sync').textContent, /could not be confirmed/);
+});
+
+test('missing files, folders and edits settle even when the latest index is identical', async () => {
+  for (const params of [{file:'missing.md'}, {folder:'missing'}, {file:path, rev:removed}]) {
+    const {html, opened, getElementById:get} = await render(params, {latest:async () => published(publisher)});
+    assertDownloads(get, publisher);
+    assert.match(html, /No matching item|no file digest/);
+    assert.doesNotMatch(html, /Checking the latest edition/);
+    assert.deepEqual(opened, []);
+  }
+});
 
 async function findUpdate(revision, legacy = false) {
   const page = await render({tab:'changes', q:revision}, {legacy});
@@ -173,7 +275,16 @@ test('invalid, unknown, unrelated, deleted and unrecorded revisions never open o
 });
 
 test('a missing legacy digest can be filled by a newer edition and stays unavailable offline', async () => {
-  const updated = await visit(prior, true, async () => edition(false));
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const updated = await visit(prior, true, () => pending);
+  const theme = updated.getElementById('theme');
+  theme.matches = selector => selector.includes('button');
+  updated.document.activeElement = theme;
+  finish(published(publisher));
+  await settle();
+  assertDownloads(updated.getElementById, publisher);
+  assert.equal(updated.getElementById('refresh'), null);
   assert.deepEqual(updated.opened, [
     {container:updated.getElementById('reader'), revision:prior, path, ...earlier}
   ]);

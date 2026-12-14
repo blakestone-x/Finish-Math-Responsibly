@@ -17,7 +17,9 @@
     const render=(data,latest)=>{
       if(!active() || view.latest)return;
       view.latest=latest;
-      if(view.data===data)return;
+      // A new publication can reuse the same validated archive. Keep focused
+      // links and the original wrapper captured by any pending catalog check.
+      if(view.data && view.data.cards===data.cards && view.data.files===data.files)return;
       view.data=data;
       return draw(data,()=>active() && view.data===data);
     };

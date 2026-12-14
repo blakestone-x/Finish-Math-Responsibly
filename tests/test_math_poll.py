@@ -1,4 +1,4 @@
-"""Run the workflow's poll decision against local, synthetic Git trees."""
+"""Run the workflow's poll and publication guards against synthetic Git trees."""
 import os
 from pathlib import Path
 import subprocess
@@ -21,6 +21,9 @@ class MathPollTests(unittest.TestCase):
         start = workflow.index("          poll=false")
         stop = workflow.index('          if test "$poll"', start)
         script = textwrap.dedent(workflow[start:stop]) + 'echo "$poll"'
+        start = workflow.index('            git diff --quiet', workflow.index("  publish:"))
+        stop = workflow.index('            git checkout --detach', start)
+        publication = textwrap.dedent(workflow[start:stop]) + 'echo "publish"'
         with tempfile.TemporaryDirectory() as folder:
             def git(*args):
                 return subprocess.check_output(["git", *args], cwd=folder, text=True).strip()
@@ -39,18 +42,29 @@ class MathPollTests(unittest.TestCase):
                 return subprocess.check_output(["sh", "-eu", "-c", script], env=env,
                                                cwd=folder, text=True).strip()
 
+            def can_publish(before):
+                env = dict(os.environ, GITHUB_SHA=before, base=git("rev-parse", "HEAD"))
+                output = subprocess.check_output(["sh", "-eu", "-c", publication], env=env,
+                                                 cwd=folder, text=True)
+                return "publish" in output.splitlines()
+
             git("init", "-q")
             git("config", "user.name", "Test")
             git("config", "user.email", "test@example.invalid")
             git("commit", "-qm", "start", "--allow-empty")
             base = push("README.md")
             self.assertEqual(poll("push", base), "true")
+            self.assertTrue(can_publish(base))
             self.assertEqual(poll("schedule", ""), "true")
             self.assertEqual(poll("workflow_dispatch", ""), "false")
-            for path in ("tools/math_feed.py", "dist/math-feed.json.gz", "tests/test_math_poll.py",
-                         ".github/workflows/math-feed.yml", "dist/math.js", "dist/math-related.js",
+            for path in ("tools/math_feed.py", "tools/math_cards.py", "tools/math_links.py",
+                         "dist/math-feed.json.gz", "dist/math-feed.json", "tests/test_math_poll.py",
+                         ".github/workflows/math-feed.yml", "dist/math-data.js", "dist/math.js",
+                         "dist/math-related.js", "dist/continuity.js", "dist/math.html",
                          "tests/archive-catalog.test.cjs", "tests/archive-backlinks.test.cjs"):
                 with self.subTest(path=path):
-                    self.assertEqual(poll("push", push(path)), "false")
+                    before = push(path)
+                    self.assertEqual(poll("push", before), "false")
+                    self.assertFalse(can_publish(before))
             push("ROADMAP.md")
             self.assertEqual(poll("push", base), "false")

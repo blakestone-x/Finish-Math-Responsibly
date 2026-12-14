@@ -27,7 +27,7 @@ The [archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/ma
 
 On a file or folder, **Related problems** checks suggested IDs against this mirror’s catalog. If the sets differ, only IDs present here become links. Even an exact ID match needs a [statement comparison](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) before anyone can credit a result.
 
-Use **File history** to open and cite a specific edit. The [version guide](docs/MATH-ARCHIVE.md#verify-an-earlier-version) explains how to compare saved editions and check an earlier manuscript against its own SHA-256. The [import workflow](.github/workflows/math-feed.yml) is scheduled every 15 minutes, subject to GitHub delays. Source claims stay separate from locally verified results.
+Use **File history** to cite a specific edit. Under **About this edition**, the [archive downloads](docs/MATH-ARCHIVE.md#cite-the-index-and-the-manuscript) identify the FMR commit used for the index when GitHub is available. The [version guide](docs/MATH-ARCHIVE.md#verify-an-earlier-version) explains how to compare saved editions and check an earlier manuscript against its own SHA-256. The [import workflow](.github/workflows/math-feed.yml) is scheduled every 15 minutes, subject to GitHub delays. Source claims stay separate from locally verified results.
 
 ## What counts as evidence
 

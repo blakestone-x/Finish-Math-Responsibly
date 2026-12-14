@@ -146,6 +146,14 @@ A [pending report](BRIEFS.md#recover-during-research-intake) permits archival re
 
 Run `python3 -m unittest discover -s tests -p test_attestation.py` for synthetic data-only checks. [Claim matching](ATTESTATIONS.md#match-a-recorded-claim) requires the same problem, statement, artifact, submission and current round. Repeat after a challenge and check the replayed status. A successful comparison confers no approval.
 
+## Check an archive publication
+
+Run `node --test tests/archive*.test.cjs` and `python3 -m unittest discover -s tests -p test_math_poll.py`. The tests use controlled responses for a moving branch, inconsistent manifest metadata, unavailable downloads and a later successful refresh. The workflow tests check that a change to the shared commit resolver or the archive page forces a rebuild and defers publication from an older checkout.
+
+1. Open the [archive](https://finish-math-responsibly.blakeastone-dallas.chatgpt.site/math.html). Under **About this edition**, check that both download URLs contain the same full FMR commit as the publication link. Compare the downloaded manifest’s `revision` to the **math** source link at the top. Check the compressed bytes with `sha256sum math-feed.json.gz`.
+2. On a test mirror, block the GitHub API and reload. Expect local links and a usable bundled index. Unblock the API and reload. An identical payload should update the download links without replacing the search field or opening a refresh prompt.
+3. With an older mirror, open a manuscript that changed upstream. While the refresh offer is pending, the downloads must still match the visible edition. Accept the update and check both links again. If a cached manifest and body disagree, the reader must keep the last intact pair.
+
 ## Check archive suggestions
 
 Run `node --test tests/archive*.test.cjs` and `python3 -m unittest discover -s tests -p 'test_math_*.py'`. The [catalog tests](../tests/archive-catalog.test.cjs) compare the bundled IDs with an independent UTF-8 sort. Synthetic cases cover mixed editions, duplicate IDs, damaged gzip data and a contradictory suggestion in another folder.

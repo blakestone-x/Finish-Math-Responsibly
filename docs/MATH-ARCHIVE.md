@@ -12,6 +12,14 @@ For eligible `.md`, `.txt`, `.lean` and `.tex` files, the reader requests the se
 
 A matching digest connects the displayed bytes to this edition. It cannot authenticate the publisher or validate the mathematics. The index is a snapshot of paths and metadata. Earlier paths removed from main are kept as archived entries with their last visible version. Other branches, issues and release attachments are outside this feed. Keep a permitted copy of any artifact needed for long-term reproducibility. External files can become unavailable.
 
+## Cite the index and the manuscript
+
+The source commit at the top of the archive identifies the indexed snapshot of **blakestone-x/math**. A particular manuscript can have many versions. Use [File history](#verify-an-earlier-version) to cite the exact edit you read.
+
+For a reproducible copy of the index, open **About this edition**. After a successful remote check, the FMR commit link identifies a snapshot of **Finish-Math-Responsibly** containing the matching manifest. Save that link and both downloads. Compare the SHA-256 of the compressed file with `sha256` in the manifest before unpacking. Several FMR commits can contain the same index. The link identifies the edition checked, which may be later than its first publication.
+
+The browser resolves FMR main once per check and uses the full commit ID for both URLs. An unchanged manifest lets the browser reuse the bytes it already checked. This does not guarantee that GitHub will still serve the file. If the browser has only the bundled copy, the links point to this mirror and no FMR commit is inferred. Save both files together because a mirror can update between downloads. If a download is missing or mismatched, retain the last good pair and retry the complete check. Never combine files from different editions.
+
 ## Refresh the index
 
 The [workflow](../.github/workflows/math-feed.yml) is scheduled to check public `main` every 15 minutes. GitHub can delay or skip scheduled runs. The archive checks for newer editions on load, when a tab becomes visible and every 15 minutes while visible. It offers a refresh when an update would interrupt reading or filtering. The browser checks the digest and branch history before adopting a new edition. If it cannot validate an update, it keeps the last checked edition. Check the [run history](https://github.com/blakestone-x/Finish-Math-Responsibly/actions/workflows/math-feed.yml) and compare the displayed commit with [upstream history](https://github.com/blakestone-x/math/commits/main/). To request a refresh, choose **Run workflow** on the site's `main` branch. Publishing requires Actions to be enabled and the publication job to have permission to update the branch.
