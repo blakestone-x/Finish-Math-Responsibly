@@ -41,6 +41,8 @@ Use **File history** to cite a specific edit. Under **About this edition**, the 
 
 An imported label describes a source’s assessment. A paper, proof filename, vote, compiler run or submission alone cannot close a problem. A complete local review requires separate people to check the target and prior work, then the argument. The ledger excludes participants and declared conflicts by both GitHub login and account ID. Stewards still check independence and possible undisclosed relationships. Opposing approved conclusions on the same statement hash suspend verification. Challenges preserve the evidence and can reopen review.
 
+Use **Compare statements** on an archive file to copy the exact edit for an [offline comparison](docs/SCOPE.md). A reviewer can explain a partial result, record a mismatch or correct a finding while preserving the original report. A later edit needs its own comparison, even if it restores the same bytes.
+
 Check the [receipt history for one problem](docs/QA.md#check-for-pending-receipts) before citing a decision. For Lean and Mathlib evidence, [match the packet to one recorded submission](docs/ATTESTATIONS.md#match-a-recorded-claim) without executing its contents.
 
 ## Explore a record

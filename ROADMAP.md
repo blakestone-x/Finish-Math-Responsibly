@@ -53,7 +53,7 @@ Main pushes now provide a [fallback check](docs/MATH-ARCHIVE.md#check-suggestion
 
 The [math feed](docs/MATH-ARCHIVE.md#check-suggestions-against-the-catalog) now tracks catalog ID changes alongside public source revisions. Priority 4 remains open. The [reader checks](docs/QA.md#check-archive-suggestions) now cover lagging mirrors, unavailable catalogs, conflicting suggestions and earlier file versions. Keep inferred associations separate from credit, verification and status decisions.
 
-Next, record a review of the statement in a specific file version against an exact problem formulation. Test a partial result, an explicit mismatch and a correction. A later edit must retain the earlier finding without inheriting its approval.
+The [comparison tool](docs/SCOPE.md) now ties a local assessment to one catalog target, statement digest and exact archive edit. [Tests](docs/QA.md#check-a-statement-comparison) cover a partial result, a mismatch, a correction and a later edit restoring identical bytes. No public approval follows from this check. Priority 1 remains open. Next, test a consented pair of independent assessments, including a disagreement. Design a public receipt that authenticates each report digest and edit, preserves dissent and shows any missing predecessor before citing a finding.
 
 [Archive downloads](docs/MATH-ARCHIVE.md#cite-the-index-and-the-manuscript) now distinguish the FMR snapshot from the source commit. [Regression tests](docs/QA.md#check-an-archive-publication) exercise stale manifests, failed downloads and recovery. Independent preservation remains open. Rehearse recovery from a second mirror when a pinned GitHub file disappears.
 

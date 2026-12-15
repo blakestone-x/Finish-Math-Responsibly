@@ -18,7 +18,7 @@ const earlier = pinFor('# Old version β');
 const empty = pinFor('');
 const github = revision => 'https://github.com/blakestone-x/math/blob/' + revision + '/' + path;
 
-function edition(legacy, related = ['some-id'], fingerprint) {
+function edition(legacy, related = ['some-id'], fingerprint, otherPath = 'other/doc.md') {
   const commits = [tip, unrelated, removed, prior, first].map((oid, i) => [oid, 100 - i, 'Edit ' + i]);
   const header = {schema:1, source:'blakestone-x/math', revision:tip};
   if (fingerprint) header.catalogIdsSha256 = fingerprint;
@@ -28,7 +28,7 @@ function edition(legacy, related = ['some-id'], fingerprint) {
   const body = {...header, commits,
     files:[[path, current.sha256, current.size, [0, -3, 3, 4], 'Latest title'],
            ['gone.md', earlier.sha256, earlier.size, [-3, 3], 'Archived file'],
-           ['other/doc.md', current.sha256, current.size, [1], 'Other file']],
+           [otherPath, current.sha256, current.size, [1], 'Other file']],
     cards:[{folder:'', title:'Root', summary:'', related, signals:[]},
            {folder:'other', title:'Other', summary:'', related:['second&target'], signals:[]}]};
   if (!legacy) {
@@ -44,8 +44,8 @@ function visit(rev, legacy, latest) {
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
-async function render(params, {legacy, latest, related, fingerprint, localCatalog = async () => null} = {}) {
-  const data = edition(legacy, related, fingerprint);
+async function render(params, {legacy, latest, related, fingerprint, otherPath, localCatalog = async () => null} = {}) {
+  const data = edition(legacy, related, fingerprint, otherPath);
   const children = new Map();
   const nodes = new Map([
     ['find', {value:params.q || ''}], ['sort', {value:'new'}], ['views', {querySelector:() => null}],
@@ -88,8 +88,8 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
     FmrArchive:{...archive, load:async () => data, latest:latest ?? (async () => data), localCatalog},
     FmrPaper:{open(container, options) { opened.push({container, ...options}); }}
   };
-  runInNewContext(script, {window, document, location, history, scrollY:0, scrollTo() {}, URL, URLSearchParams,
-    navigator:{clipboard:{writeText:async text => copied.push(text)}},
+  const navigator = {clipboard:{writeText:async text => copied.push(text)}};
+  runInNewContext(script, {window, document, location, history, scrollY:0, scrollTo() {}, URL, URLSearchParams, navigator,
     addEventListener() {}, setInterval() {}, matchMedia:() => ({matches:false})},
     {filename:'math.js'});
   await settle();
@@ -98,7 +98,7 @@ async function render(params, {legacy, latest, related, fingerprint, localCatalo
   assert.ok(html);
   assert.doesNotMatch(html, /did not load or pass its integrity checks/);
   const checkAgain = async () => { listeners.visibilitychange(); await settle(); };
-  return {html, opened, copied, getElementById, file:data.paths.get(path), click, document, location, checkAgain};
+  return {html, opened, copied, getElementById, file:data.paths.get(path), click, document, location, navigator, checkAgain};
 }
 
 const repository = 'blakestone-x/Finish-Math-Responsibly';
@@ -263,12 +263,71 @@ test('an unpinned file still opens the current bytes, including on legacy editio
   }
 });
 
+test('Compare statements identifies the selected edit, including before deletion and on archived paths', async () => {
+  for (const [params, commit, pin] of [
+    [{file:path, rev:prior}, prior, earlier], [{file:path, rev:first}, first, empty],
+    [{file:path}, tip, current], [{file:'gone.md'}, prior, earlier]
+  ]) {
+    const {html, copied, getElementById:get} = await render(params);
+    const disclosure = html.split('<details><summary>Compare statements</summary>')[1].split('</details>')[0];
+    assert.match(disclosure, /grants no approval/);
+    assert.ok(disclosure.includes('href="https://github.com/' + repository + '/blob/main/docs/SCOPE.md"'));
+    assert.ok(disclosure.includes('>' + params.file + '</code>'));
+    assert.ok(disclosure.includes('>' + commit + '</code>'));
+    assert.match(disclosure, /role="status" id="editStatus"/);
+    await get('copyEdit').onclick();
+    assert.deepEqual(copied, [JSON.stringify({path:params.file, commit, ...pin})]);
+    assert.match(get('editStatus').textContent, /copied/);
+  }
+});
+
+test('a current file uses the last edit for comparison and keeps the repository tip for citation', async () => {
+  const file = 'other/doc.md';
+  for (const legacy of [false, true]) {
+    const {getElementById:get, opened, copied} = await render({file}, {legacy});
+    assert.equal(opened[0].revision, tip);
+    await get('copyEdit').onclick();
+    await get('copy').onclick();
+    assert.deepEqual(JSON.parse(copied[0]), {path:file, commit:unrelated, ...current});
+    assert.ok(copied[1].includes('/blob/' + tip + '/' + file));
+    assert.equal(get('copied').textContent, 'Reference copied.');
+  }
+});
+
+test('when clipboard access is missing or denied, edit JSON appears as plain text', async () => {
+  const file = 'other/<b>β  & "x".md';
+  for (const clipboard of [undefined, {async writeText() { throw Error('Denied'); }}]) {
+    const {html, navigator, getElementById:get} = await render({file}, {otherPath:file});
+    assert.ok(html.includes('other/&lt;b&gt;β  &amp; &quot;x&quot;.md'));
+    assert.ok(!html.includes(file));
+    navigator.clipboard = clipboard;
+    await get('copyEdit').onclick();
+    assert.equal(get('editStatus').textContent, JSON.stringify({path:file, commit:unrelated, ...current}));
+    assert.equal(get('editStatus').innerHTML, '');
+  }
+});
+
+test('pending clipboard results cannot change another file after navigation', async () => {
+  const {click, getElementById:get, navigator} = await visit(prior);
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  navigator.clipboard.writeText = () => pending;
+  const edit = get('copyEdit').onclick(), citation = get('copy').onclick();
+  assert.equal(click('math.html?file=other%2Fdoc.md'), true);
+  finish();
+  await Promise.all([edit, citation]);
+  assert.ok(!get('editStatus').textContent);
+  assert.ok(!get('copied').textContent);
+});
+
 test('invalid, unknown, unrelated, deleted and unrecorded revisions never open or cite current bytes', async () => {
   for (const [revision, legacy] of [[''], [prior.slice(0, 9)], ['f'.repeat(40)],
                                    [unrelated], [removed], [prior, true]]) {
     const {html, opened, getElementById} = await visit(revision, legacy);
     assert.deepEqual(opened, [], revision);
     assert.equal(getElementById('copy'), null, revision);
+    assert.equal(getElementById('copyEdit'), null, revision);
+    assert.doesNotMatch(html, /Compare statements/);
     assert.ok(!html.includes(current.sha256), revision);
     assert.doesNotMatch(html, /Checking the latest edition/);
   }

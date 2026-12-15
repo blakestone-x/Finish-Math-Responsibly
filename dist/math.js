@@ -133,19 +133,26 @@
     $('work').innerHTML='<p class="ar-no" role="status">'+(ready?message:
       '<span id="waitingForEdition">Checking the latest edition for this item…</span>')+'</p>';
   }
+  function copyButton(button,status,text,confirmation){
+    const note=$(status);
+    $(button).onclick=async()=>{
+      let message=confirmation;
+      try{await navigator.clipboard.writeText(text);}catch{message=text;}
+      if(note===$(status))note.textContent=message;
+    };
+  }
   function viewFile(file, requested){
     const pinned=requested!==undefined;
-    let f=file;
-    if(pinned){
-      const pos=file.edits.findIndex(i=>i>=0 && data.commits[i][0]===requested);
-      const pin=file.versions[pos];
-      if(!pin){
-        header('Revision unavailable',file.path);
-        unavailable('This edition has no file digest for that edit. '+a(fileUrl(file.path),'Check the file history'));
-        return;
-      }
-      f={...file,...pin,rev:requested};
+    const pos=file.edits.findIndex(i=>i>=0 && (!pinned || data.commits[i][0]===requested));
+    const pin=file.versions[pos];
+    if(!pin){
+      header('Revision unavailable',file.path);
+      unavailable('This edition has no file digest for that edit. '+a(fileUrl(file.path),'Check the file history'));
+      return;
     }
+    // A current citation can use the repository tip even if this file last changed earlier.
+    const commit=data.commits[file.edits[pos]][0];
+    const f=pinned?{...file,...pin,rev:commit}:file;
     const c=data.groups.get(f.folder);
     const q=f.path;
     const github=root+'/blob/'+f.rev+'/'+pathURL(q);
@@ -153,12 +160,10 @@
     const title=pinned?short(q):docName(f);
     header(title, pinned?'Pinned edit · '+requested.slice(0,9)+' · '+q:
       f.removed?'Archived source · Removed from main. The last available version is linked below.':q);
-    const first=f.edits.findIndex(v=>v>=0);
     const versions=f.edits.map((i,k)=>{
       const j=count(i),[oid,,subject]=data.commits[j];
       const pin=f.versions[k];
-      const selected=pinned?oid===requested:k===first;
-      const view=selected?'<strong aria-current="true">Selected version</strong>':
+      const view=k===pos?'<strong aria-current="true">Selected version</strong>':
         a(url({file:q,rev:oid}),'Open version '+oid.slice(0,9));
       const detail=i<0?'Deleted at this revision':!pin?
         a(root+'/blob/'+oid+'/'+pathURL(q),'View on GitHub')+' · Digest unavailable':
@@ -184,12 +189,16 @@
       (nearby.length?'<section><h2>Alongside this file</h2><div class="ar-stack">'+nearby.map(x=>a(fileUrl(x.path),short(x.path))).join('')+'</div></section>':'')+
       byline(related)+'<section><h2>Review and credit</h2><div id="reviewLinks" class="ar-stack">'+
       a(home+'/issues/new?'+new URLSearchParams({template:'correction.yml',source:github,title:'Research archive · '+short(q)}),'Report a correction')+
-      a('./#methods','Verification criteria')+'</div></section></aside></div>';
-    $('copy').onclick=async()=>{
-      const text=[title, 'blakestone-x/math · '+q, github, 'SHA-256 '+f.sha256].join('\n');
-      try{await navigator.clipboard.writeText(text);$('copied').textContent='Reference copied.';}
-      catch{$('copied').textContent=text;}
-    };
+      a('./#methods','Verification criteria')+'</div>'+
+      '<details><summary>Compare statements</summary>'+
+      '<p>Independently compare this edit with the original problem statement. Even an exact match grants no approval. '+
+      a(home+'/blob/main/docs/SCOPE.md','How to use tools/scope.py')+'</p>'+
+      '<p>File path <code class="ar-hash">'+esc(q)+'</code></p>'+
+      '<p>Edit commit <code class="ar-hash">'+esc(commit)+'</code></p>'+
+      '<div class="ar-stack"><button type="button" id="copyEdit" class="btn">Copy edit JSON</button>'+
+      '<code role="status" id="editStatus"></code></div></details></section></aside></div>';
+    copyButton('copy','copied',[title, 'blakestone-x/math · '+q, github, 'SHA-256 '+f.sha256].join('\n'),'Reference copied.');
+    copyButton('copyEdit','editStatus',JSON.stringify({path:q,commit,sha256:pin.sha256,size:pin.size}),'Edit JSON copied.');
     if($('getPdf'))$('getPdf').onclick=async e=>{
       const button=e.currentTarget, note=$('pdfStatus');
       button.disabled=true;

@@ -146,6 +146,24 @@ A [pending report](BRIEFS.md#recover-during-research-intake) permits archival re
 
 Run `python3 -m unittest discover -s tests -p test_attestation.py` for synthetic data-only checks. [Claim matching](ATTESTATIONS.md#match-a-recorded-claim) requires the same problem, statement, artifact, submission and current round. Repeat after a challenge and check the replayed status. A successful comparison confers no approval.
 
+## Check a statement comparison
+
+Run `python3 -m unittest discover -s tests -p 'test_scope*.py'` and `node --test tests/archive-view.test.cjs`. The [workflow tests](../tests/test_scope_cli.py) trace a partial finding, a mismatch and a correction. They also restore the same bytes at a different commit. The earlier report must still replay against its own edit and fail against the restored edit. Check that a trusted final digest detects truncation. A challenged ledger claim must remain challenged even if the local report says `exact`.
+
+For a real example, use these public files as data only. Save the raw files without changing line endings.
+
+- Save the entire [pinned Lean file](https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/616.lean#L44) as `616.lean`. The theorem asks for all ranks starting at three and contains a placeholder.
+- Save the [rank 31 README](https://github.com/blakestone-x/math/blob/d01f93011a03e1ccd4c19576148fb433d659f963/Erdos-616-rank-31/README.md) as `rank31.md`. Its authors describe partial progress.
+
+```sh
+python3 -I tools/scope.py prepare --problem Erdos616.erdos_616 \
+  --statement 616.lean --source 'https://github.com/google-deepmind/formal-conjectures/blob/9097e2f90e66d2f6244209cb1c07f7120d17ec53/FormalConjectures/ErdosProblems/616.lean#L44' \
+  --path Erdos-616-rank-31/README.md --commit d01f93011a03e1ccd4c19576148fb433d659f963 \
+  --artifact rank31.md
+```
+
+Expect a blank [comparison draft](SCOPE.md) for an 8,851-byte artifact. Substitute the [earlier README](https://github.com/blakestone-x/math/blob/a8db9b9eddd0078c23b5531dafecbeb1cda48f85/Erdos-616-rank-31/README.md) without changing the commit. The command must fail. These checks establish file identity only. No reviewer or finding is supplied.
+
 ## Check an archive publication
 
 Run `node --test tests/archive*.test.cjs` and `python3 -m unittest discover -s tests -p test_math_poll.py`. The tests use controlled responses for a moving branch, inconsistent manifest metadata, unavailable downloads and a later successful refresh. The workflow tests check that a change to the shared commit resolver or the archive page forces a rebuild and defers publication from an older checkout.

@@ -12,6 +12,8 @@ For eligible `.md`, `.txt`, `.lean` and `.tex` files, the reader requests the se
 
 A matching digest connects the displayed bytes to this edition. It cannot authenticate the publisher or validate the mathematics. The index is a snapshot of paths and metadata. Earlier paths removed from main are kept as archived entries with their last visible version. Other branches, issues and release attachments are outside this feed. Keep a permitted copy of any artifact needed for long-term reproducibility. External files can become unavailable.
 
+Under **Review and credit**, open **Compare statements** and choose **Copy edit JSON**. This identifies the selected file edit, even if the main branch advanced without changing the file. Compare the four fields with the `edit` object in your [offline review draft](SCOPE.md). The archive does not select a mathematical target or award credit.
+
 ## Cite the index and the manuscript
 
 The source commit at the top of the archive identifies the indexed snapshot of **blakestone-x/math**. A particular manuscript can have many versions. Use [File history](#verify-an-earlier-version) to cite the exact edit you read.

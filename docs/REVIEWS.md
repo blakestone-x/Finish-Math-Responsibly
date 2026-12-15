@@ -11,6 +11,8 @@ A receipt can reach the ledger before the next published review snapshot. On the
 
 Each reviewer must be a human independent of the authors and of the other review. Recuse yourself for authorship, material assistance, shared incentives or another conflict. A maintainer must check identities, independence, prior work, source equivalence, hashes and reports before merging. Role declarations and reproducibility links are public. The software authenticates GitHub receipts and checks the sequence of decisions. It cannot identify alternate accounts, establish human independence, determine mathematical truth, fetch arbitrary artifacts or run a proof checker.
 
+For work indexed in the research archive, use the [offline comparison guide](SCOPE.md) to document the exact file and statement reviewed. Keep disagreements and corrections. A local finding cannot substitute for the two public reviews.
+
 ## Record a submission
 
 1. Open a [claim issue](https://github.com/blakestone-x/Finish-Math-Responsibly/issues/new?template=proof.yml). Preserve any earlier discussion, attribution, independent submissions and artifact license. The claim identifier is `FMR-` followed by the issue number.
